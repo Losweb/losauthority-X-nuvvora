@@ -58,8 +58,8 @@ export interface EsitoPagamento {
 export function useSegnaPagato(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { pagato_il: string; importo: number; pdf: File | null }): Promise<EsitoPagamento> => {
-      const esito = await invocaEdge<EsitoPagamento>("contratti-admin", { azione: "segna_pagato", id, pagato_il: input.pagato_il, importo: input.importo });
+    mutationFn: async (input: { pagato_il: string; emessa_il: string; importo: number; pdf: File | null }): Promise<EsitoPagamento> => {
+      const esito = await invocaEdge<EsitoPagamento>("contratti-admin", { azione: "segna_pagato", id, pagato_il: input.pagato_il, emessa_il: input.emessa_il, importo: input.importo });
       if (input.pdf) {
         const path = `${esito.cliente_id}/${crypto.randomUUID()}.pdf`;
         const { error: upErr } = await supabase.storage.from("fatture").upload(path, input.pdf, { contentType: "application/pdf", upsert: false });

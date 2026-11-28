@@ -80,11 +80,16 @@ export async function registraPagamento(
   id: string,
   pagatoIl: unknown,
   importoIn?: unknown,
+  emessaIl?: unknown,
 ): Promise<EsitoPagamento> {
   const oggi = oggiInItalia();
   const pagato_il = typeof pagatoIl === "string" && pagatoIl.trim() ? pagatoIl.trim() : oggi;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(pagato_il)) throw new HttpError(400, "Data del pagamento non valida.");
   if (pagato_il > oggi) throw new HttpError(400, "La data del pagamento non può essere nel futuro.");
+  // Data della fattura (quella scritta sul PDF): spesso è il giorno del pagamento, ma può arrivare dopo.
+  const emessa_il = typeof emessaIl === "string" && emessaIl.trim() ? emessaIl.trim() : pagato_il;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(emessa_il)) throw new HttpError(400, "Data della fattura non valida.");
+  if (emessa_il > oggi) throw new HttpError(400, "La data della fattura non può essere nel futuro.");
 
   const c = await contrattoDa(admin, id);
   if (c.stato !== "firmato") throw new HttpError(409, "Si può segnare il pagamento solo di un contratto firmato.");
@@ -128,7 +133,7 @@ export async function registraPagamento(
   // Fattura incassata, come quando la si aggiunge dalla scheda (il PDF, se c'è, lo carica il gestionale dopo).
   const { data: fattura, error: errFatt } = await admin
     .from("fatture")
-    .insert({ cliente_id: clienteId, descrizione: `Programma ${c.programma}`, importo: incassato, emessa_il: pagato_il, pagata: true, pagata_il: pagato_il })
+    .insert({ cliente_id: clienteId, descrizione: `Programma ${c.programma}`, importo: incassato, emessa_il, pagata: true, pagata_il: pagato_il })
     .select("id")
     .single();
   if (errFatt || !fattura) {

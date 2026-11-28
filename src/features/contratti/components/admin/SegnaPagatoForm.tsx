@@ -33,6 +33,9 @@ function leggiImporto(testo: string): number | null {
 export function SegnaPagatoForm({ id, importo }: { id: string; importo: number }) {
   const oggi = oggiInItalia();
   const [pagatoIl, setPagatoIl] = useState(oggi);
+  // La data della fattura segue quella del pagamento finché non la si cambia a mano (fattura fatta dopo).
+  const [emessaIl, setEmessaIl] = useState<string | null>(null);
+  const dataFattura = emessaIl ?? pagatoIl;
   const [importoTesto, setImportoTesto] = useState(euroContratto(importo));
   const incassato = leggiImporto(importoTesto);
   const diverso = incassato !== null && Math.round(incassato * 100) !== Math.round(importo * 100);
@@ -50,7 +53,7 @@ export function SegnaPagatoForm({ id, importo }: { id: string; importo: number }
 
   return (
     <div className="grid gap-3.5">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <Label htmlFor="pagato-importo">Importo incassato (€)</Label>
           <Input
@@ -74,6 +77,15 @@ export function SegnaPagatoForm({ id, importo }: { id: string; importo: number }
           <Label htmlFor="pagato-il">Pagato il</Label>
           <Input id="pagato-il" type="date" value={pagatoIl} max={oggi} onChange={(e) => setPagatoIl(e.target.value)} required />
         </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <Label htmlFor="pagato-emessa">Fattura emessa il</Label>
+          <Input id="pagato-emessa" type="date" value={dataFattura} max={oggi} onChange={(e) => setEmessaIl(e.target.value)} required aria-describedby="pagato-emessa-nota" />
+          <p id="pagato-emessa-nota" className="text-xs text-muted-foreground">
+            La data scritta sulla fattura, se è diversa dal pagamento.
+          </p>
+        </div>
         <div className="grid gap-1.5">
           <Label htmlFor="pagato-pdf">PDF della fattura (facoltativo)</Label>
           <Input id="pagato-pdf" type="file" accept="application/pdf,.pdf" onChange={(e) => scegliFile(e.target.files?.[0] ?? null)} />
@@ -85,7 +97,7 @@ export function SegnaPagatoForm({ id, importo }: { id: string; importo: number }
         </p>
       ) : null}
       <div>
-        <Button disabled={segna.isPending || !pagatoIl || incassato === null} onClick={() => setConferma(true)}>
+        <Button disabled={segna.isPending || !pagatoIl || !dataFattura || incassato === null} onClick={() => setConferma(true)}>
           {segna.isPending ? "Registro…" : "Segna come pagato"}
         </Button>
       </div>
@@ -100,7 +112,7 @@ export function SegnaPagatoForm({ id, importo }: { id: string; importo: number }
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annulla</AlertDialogCancel>
-            <AlertDialogAction onClick={() => incassato !== null && segna.mutate({ pagato_il: pagatoIl, importo: incassato, pdf })}>Sì, è pagato</AlertDialogAction>
+            <AlertDialogAction onClick={() => incassato !== null && segna.mutate({ pagato_il: pagatoIl, emessa_il: dataFattura, importo: incassato, pdf })}>Sì, è pagato</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
