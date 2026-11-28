@@ -8,7 +8,8 @@
  *       nome/contatto (Clienti → «Nuovo contratto», senza lead): stessa precompilazione, e il contratto compare
  *       in Clienti «in attesa di contratto» finché non è pagato (poi l'account nasce dai dati che ha compilato lui).
  *   { azione: "salva_firma", firma }               admin    → { ok }   (valida la forma del tratto)
- *   { azione: "segna_pagato", id, pagato_il? }      finance  → { ok, cliente_id, fattura_id }
+ *   { azione: "segna_pagato", id, pagato_il?, importo? }  finance  → { ok, cliente_id, fattura_id }
+ *       importo = euro davvero incassati (sconto, offerta speciale) → va sulla fattura; se manca, il prezzo del contratto.
  *   { azione: "attiva", id, consegne: string[] }    finance  → { ok, cliente_id, email, password?, nome, scade_il, recesso_fino_al }
  *   { azione: "pdf", id }                           finance  → { ok, url, nome_file }  (URL firmato 60 s, PDF rigenerato se manca)
  *   Registro attività (attivita_team, 20/10/2026): segna_pagato, attiva e salva_firma scrivono la riga per conto del chiamante;
@@ -35,6 +36,7 @@ type Body = {
   firma?: unknown;
   id?: unknown;
   pagato_il?: unknown;
+  importo?: unknown;
   consegne?: unknown;
 };
 
@@ -178,7 +180,7 @@ Deno.serve(async (req: Request) => {
       case "salva_firma":
         return await salvaFirma(body, c);
       case "segna_pagato":
-        return json({ ok: true, ...(await registraPagamento(adminClient(), c, idValido(body.id), body.pagato_il)) });
+        return json({ ok: true, ...(await registraPagamento(adminClient(), c, idValido(body.id), body.pagato_il, body.importo)) });
       case "attiva":
         return json({ ok: true, ...(await attivaProgramma(adminClient(), c, idValido(body.id), body.consegne)) });
       case "pdf":

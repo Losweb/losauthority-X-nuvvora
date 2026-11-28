@@ -16,10 +16,26 @@ import {
 import { euroContratto, oggiInItalia } from "@contratti/documento.ts";
 import { useSegnaPagato } from "../../hooks/useContrattoAzioni";
 
-/** «Segna come pagato»: registra l'incasso e crea la scheda del cliente. Al cliente non parte nulla: gli accessi si aprono con «Attiva». */
+/** «1.500,50» / «1500.5» → 1500.5; null se non è un importo valido (> 0, max due decimali). */
+function leggiImporto(testo: string): number | null {
+  const pulito = testo.replace(/[€\s]/g, "");
+  // Con la virgola i punti sono migliaia (1.500,50); senza, «1.500» è migliaia e «1500.5» è un decimale.
+  const normale = pulito.includes(",") ? pulito.replace(/\./g, "").replace(",", ".") : /^\d{1,3}(\.\d{3})+$/.test(pulito) ? pulito.replace(/\./g, "") : pulito;
+  if (!/^\d+(\.\d{1,2})?$/.test(normale)) return null;
+  const n = Number(normale);
+  return n > 0 ? n : null;
+}
+
+/**
+ * «Segna come pagato»: registra l'incasso e crea la scheda del cliente. Al cliente non parte nulla: gli accessi si aprono con «Attiva».
+ * L'importo incassato parte dal prezzo del contratto e si corregge per sconti e offerte speciali: va sulla fattura, il contratto resta com'è.
+ */
 export function SegnaPagatoForm({ id, importo }: { id: string; importo: number }) {
   const oggi = oggiInItalia();
   const [pagatoIl, setPagatoIl] = useState(oggi);
+  const [importoTesto, setImportoTesto] = useState(euroContratto(importo));
+  const incassato = leggiImporto(importoTesto);
+  const diverso = incassato !== null && Math.round(incassato * 100) !== Math.round(importo * 100);
   const [pdf, setPdf] = useState<File | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
   const [conferma, setConferma] = useState(false);
@@ -34,7 +50,26 @@ export function SegnaPagatoForm({ id, importo }: { id: string; importo: number }
 
   return (
     <div className="grid gap-3.5">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-1.5">
+          <Label htmlFor="pagato-importo">Importo incassato (€)</Label>
+          <Input
+            id="pagato-importo"
+            inputMode="decimal"
+            value={importoTesto}
+            onChange={(e) => setImportoTesto(e.target.value)}
+            aria-invalid={incassato === null}
+            aria-describedby="pagato-importo-nota"
+            required
+          />
+          <p id="pagato-importo-nota" className={incassato === null ? "text-xs text-status-churn" : "text-xs text-muted-foreground"}>
+            {incassato === null
+              ? "Scrivi un importo valido, ad esempio 1.500,00."
+              : diverso
+                ? `Contratto: ${euroContratto(importo)} € · differenza ${euroContratto(incassato - importo)} €`
+                : "Cambialo se hai fatto uno sconto o un'offerta speciale."}
+          </p>
+        </div>
         <div className="grid gap-1.5">
           <Label htmlFor="pagato-il">Pagato il</Label>
           <Input id="pagato-il" type="date" value={pagatoIl} max={oggi} onChange={(e) => setPagatoIl(e.target.value)} required />
@@ -50,19 +85,22 @@ export function SegnaPagatoForm({ id, importo }: { id: string; importo: number }
         </p>
       ) : null}
       <div>
-        <Button disabled={segna.isPending || !pagatoIl} onClick={() => setConferma(true)}>
+        <Button disabled={segna.isPending || !pagatoIl || incassato === null} onClick={() => setConferma(true)}>
           {segna.isPending ? "Registro…" : "Segna come pagato"}
         </Button>
       </div>
       <AlertDialog open={conferma} onOpenChange={setConferma}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confermi di aver incassato {euroContratto(importo)} €?</AlertDialogTitle>
-            <AlertDialogDescription>Verranno creati la scheda del cliente e la fattura incassata. Al cliente non parte nessuna comunicazione.</AlertDialogDescription>
+            <AlertDialogTitle>Confermi di aver incassato {euroContratto(incassato ?? importo)} €?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {diverso ? `Il contratto è di ${euroContratto(importo)} €: la fattura incassata sarà di ${euroContratto(incassato ?? importo)} €. ` : null}
+              Verranno creati la scheda del cliente e la fattura incassata. Al cliente non parte nessuna comunicazione.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annulla</AlertDialogCancel>
-            <AlertDialogAction onClick={() => segna.mutate({ pagato_il: pagatoIl, pdf })}>Sì, è pagato</AlertDialogAction>
+            <AlertDialogAction onClick={() => incassato !== null && segna.mutate({ pagato_il: pagatoIl, importo: incassato, pdf })}>Sì, è pagato</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

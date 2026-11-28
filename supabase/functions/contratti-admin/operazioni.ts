@@ -2,6 +2,8 @@
  * Le due operazioni che seguono la firma, dal gestionale:
  *   registraPagamento — incasso ricevuto: account del cliente (se non c'è), scheda con
  *                       da_attivare, fattura incassata, contratto → pagato. Al cliente non parte nulla.
+ *                       La fattura porta l'importo davvero incassato (sconti, offerte speciali): di
+ *                       base è il prezzo del contratto, che resta com'è stato firmato.
  *   attivaProgramma   — Wesley ha aperto gli accessi a mano: contratto → attivo, scadenza a
  *                       durata_mesi, recesso 14 giorni (solo privati), password se l'account è nuovo.
  */
@@ -62,7 +64,23 @@ export interface EsitoPagamento {
   fattura_id: string;
 }
 
-export async function registraPagamento(admin: SupabaseClient, chi: Chiamante, id: string, pagatoIl: unknown): Promise<EsitoPagamento> {
+/** Importo incassato: euro con al massimo due decimali, maggiore di zero. Se manca vale il prezzo del contratto. */
+export function importoIncassato(v: unknown, prezzo: number): number {
+  if (v === undefined || v === null || v === "") return prezzo;
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v.trim().replace(",", ".")) : NaN;
+  if (!Number.isFinite(n) || n <= 0) throw new HttpError(400, "L'importo incassato deve essere maggiore di zero.");
+  if (n > 1_000_000) throw new HttpError(400, "Importo incassato non valido.");
+  if (Math.abs(n * 100 - Math.round(n * 100)) > 1e-6) throw new HttpError(400, "L'importo incassato può avere al massimo due decimali.");
+  return Math.round(n * 100) / 100;
+}
+
+export async function registraPagamento(
+  admin: SupabaseClient,
+  chi: Chiamante,
+  id: string,
+  pagatoIl: unknown,
+  importoIn?: unknown,
+): Promise<EsitoPagamento> {
   const oggi = oggiInItalia();
   const pagato_il = typeof pagatoIl === "string" && pagatoIl.trim() ? pagatoIl.trim() : oggi;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(pagato_il)) throw new HttpError(400, "Data del pagamento non valida.");
@@ -71,6 +89,8 @@ export async function registraPagamento(admin: SupabaseClient, chi: Chiamante, i
   const c = await contrattoDa(admin, id);
   if (c.stato !== "firmato") throw new HttpError(409, "Si può segnare il pagamento solo di un contratto firmato.");
   if (!c.tipo || !c.cliente_email) throw new HttpError(409, "Al contratto mancano i dati del cliente.");
+  const prezzo = Number(c.prezzo);
+  const incassato = importoIncassato(importoIn, prezzo);
 
   const dati = c.dati as DatiCliente;
   const email = c.cliente_email.toLowerCase();
@@ -108,7 +128,7 @@ export async function registraPagamento(admin: SupabaseClient, chi: Chiamante, i
   // Fattura incassata, come quando la si aggiunge dalla scheda (il PDF, se c'è, lo carica il gestionale dopo).
   const { data: fattura, error: errFatt } = await admin
     .from("fatture")
-    .insert({ cliente_id: clienteId, descrizione: `Programma ${c.programma}`, importo: c.prezzo, emessa_il: pagato_il, pagata: true, pagata_il: pagato_il })
+    .insert({ cliente_id: clienteId, descrizione: `Programma ${c.programma}`, importo: incassato, emessa_il: pagato_il, pagata: true, pagata_il: pagato_il })
     .select("id")
     .single();
   if (errFatt || !fattura) {
@@ -133,7 +153,10 @@ export async function registraPagamento(admin: SupabaseClient, chi: Chiamante, i
   // Registro attività: il trigger non vede chi è (service role), lo scriviamo noi.
   await registraAttivita(admin, chi, {
     azione: "contratto_pagato",
-    descrizione: `ha segnato come pagato il contratto ${c.programma} di «${nomePartecipante(c.tipo, dati)}» (${euroContratto(c.prezzo)} €)`,
+    descrizione:
+      Math.round(incassato * 100) === Math.round(prezzo * 100)
+        ? `ha segnato come pagato il contratto ${c.programma} di «${nomePartecipante(c.tipo, dati)}» (${euroContratto(c.prezzo)} €)`
+        : `ha segnato come pagato il contratto ${c.programma} di «${nomePartecipante(c.tipo, dati)}»: incassati ${euroContratto(incassato)} € su ${euroContratto(c.prezzo)} € del contratto`,
     entita: "contratto",
     entita_id: id,
     cliente_id: clienteId,
