@@ -10,6 +10,8 @@ export interface RigaPiano {
   stato: "in_corso" | "pronto" | "errore";
   errore: string | null;
   richiesta: string | null;
+  /** Il nome scelto dal cliente (29/11/2026); null = «Settimana del …». */
+  nome: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -25,7 +27,7 @@ export function usePianiStories(clienteId: string | undefined) {
     queryFn: async (): Promise<RigaPiano[]> => {
       const { data, error } = await supabase
         .from("piano_stories")
-        .select("id, cliente_id, contenuto, stato, errore, richiesta, created_at, updated_at")
+        .select("id, cliente_id, contenuto, stato, errore, richiesta, nome, created_at, updated_at")
         .eq("cliente_id", clienteId ?? "")
         .order("created_at", { ascending: false })
         .limit(12);
@@ -90,5 +92,28 @@ export function useEliminaPiano() {
     },
     onSettled: invalida,
     onError: erroreMutation("Non è stato possibile eliminare il piano"),
+  });
+}
+
+/** Rinomina un piano (solo il nome: il resto lo scrive Aura). Il nome cambia subito a schermo. */
+export function useRinominaPiano(clienteId: string) {
+  const queryClient = useQueryClient();
+  const chiave = chiavePiani(clienteId);
+  return useMutation({
+    mutationFn: async (m: { id: string; nome: string | null }) => {
+      const { error } = await supabase.from("piano_stories").update({ nome: m.nome }).eq("id", m.id);
+      if (error) throw error;
+    },
+    onMutate: async (m) => {
+      await queryClient.cancelQueries({ queryKey: chiave });
+      const prima = queryClient.getQueryData<RigaPiano[]>(chiave);
+      queryClient.setQueryData<RigaPiano[]>(chiave, (lista) => lista?.map((p) => (p.id === m.id ? { ...p, nome: m.nome } : p)));
+      return { prima };
+    },
+    onError: (e, _m, contesto) => {
+      if (contesto?.prima) queryClient.setQueryData(chiave, contesto.prima);
+      erroreMutation("Nome non salvato")(e);
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: chiave }),
   });
 }

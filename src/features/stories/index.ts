@@ -1,8 +1,11 @@
 export { CalendarioStories } from "./components/CalendarioStories";
 export { InizioPiano } from "./components/InizioPiano";
 export { PortaNelCalendarioDialog } from "./components/PortaNelCalendarioDialog";
+export { RinominaPianoDialog } from "./components/RinominaPianoDialog";
+export { ScegliSettimana } from "./components/ScegliSettimana";
 export { SchedaPiano } from "./components/SchedaPiano";
 export { SchedaStoriesDialog } from "./components/SchedaStoriesDialog";
+export { StorieOggi } from "./components/StorieOggi";
 export { ETICHETTA_STATO_STORIA, type GiornoCalendarioStories, type StatoStoria } from "./calendario";
 export { chiaveCalendarioStories, useAggiornaGiornoStories, useCalendarioStories, useEliminaGiornoStories, usePortaPianoNelCalendario } from "./hooks/useCalendarioStories";
 export {
@@ -11,9 +14,12 @@ export {
   useCreaPiano,
   useDomandePiano,
   useEliminaPiano,
+  useRinominaPiano,
   usePianiStories,
   type DomandaPiano,
   type RigaPiano,
   type RispostaPiano,
 } from "./hooks/usePianoStories";
+export { nomePiano, quandoPiano } from "./nomePiano";
+export { chiaveOggi, useChiediOggi, usePortaOggiNelCalendario, useStorieOggi, useSvuotaOggi, type MessaggioOggi } from "./hooks/useStorieOggi";
 export type { PianoStories } from "@stories-forma/forma";

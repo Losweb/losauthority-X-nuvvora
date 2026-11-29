@@ -1,14 +1,28 @@
-import { useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, CalendarCheck, CalendarPlus, Trash2, WandSparkles, X } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, CalendarCheck, CalendarDays, CalendarPlus, MessageSquareText, Pencil, Trash2, WandSparkles, X } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/features/auth";
 import { useMappaAvatar } from "@/features/avatar";
 import { PensieroAura } from "@/features/idee";
 import { useOffertaCliente } from "@/features/offerta";
 import { usePosizionamento } from "@/features/posizionamento";
 import { primoNome } from "@/features/scheda";
-import { InizioPiano, PortaNelCalendarioDialog, SchedaPiano, useCambiaPiano, useCreaPiano, useEliminaPiano, usePianiStories, type RigaPiano } from "@/features/stories";
-import { AuraSfera } from "@/shared/components/brand/AuraSfera";
+import {
+  InizioPiano,
+  nomePiano,
+  PortaNelCalendarioDialog,
+  RinominaPianoDialog,
+  ScegliSettimana,
+  SchedaPiano,
+  StorieOggi,
+  useCambiaPiano,
+  useCreaPiano,
+  useEliminaPiano,
+  usePianiStories,
+  useRinominaPiano,
+  useSvuotaOggi,
+  type RigaPiano,
+} from "@/features/stories";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,56 +34,21 @@ import {
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
-import { Textarea } from "@/shared/components/ui/textarea";
+import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { ErroreCaricamento, SkeletonBlocco } from "@/shared/components/layout/StatoCaricamento";
 import { AltreAzioni } from "../components/AltreAzioni";
+import { CampoCambia, Riquadro } from "../components/PezziPianoStories";
 
 const FASI = ["Rileggo il tuo avatar e la tua offerta", "Scelgo la promessa della settimana", "Decido che segnale manda ogni storia", "Scrivo le storie, una per una", "Scrivo i messaggi del dopo"] as const;
-
-const giornoMese = (iso: string) => new Date(iso).toLocaleDateString("it-IT", { day: "numeric", month: "long" });
-
-/** Il riquadro centrale degli stati senza piano (prima l'avatar, crea, errore, Aura scrive). */
-function Riquadro({ titolo, testo, children, sfera = true }: { titolo: string; testo: string; children: ReactNode; sfera?: boolean }) {
-  return (
-    <section className="grid w-full max-w-[680px] gap-5 rounded-2xl border bg-card/70 p-6 md:p-8">
-      <div className="flex items-start gap-4">
-        {sfera ? <AuraSfera dimensione={56} conNome={false} /> : null}
-        <div className="grid gap-2">
-          <h2 className="text-[22px] leading-tight font-bold">{titolo}</h2>
-          <p className="text-[15px] leading-relaxed text-muted-foreground">{testo}</p>
-        </div>
-      </div>
-      <div className="border-t pt-5">{children}</div>
-    </section>
-  );
-}
-
-/** «Cosa vuoi cambiare?»: la richiesta ad Aura su un piano già scritto. */
-function CampoCambia({ onInvia }: { onInvia: (t: string) => void }) {
-  const [testo, setTesto] = useState("");
-  function invia(e: FormEvent) {
-    e.preventDefault();
-    if (testo.trim().length >= 3) onInvia(testo.trim());
-  }
-  return (
-    <form onSubmit={invia} className="grid gap-3">
-      <label htmlFor="richiesta-cambia" className="pr-8 text-[15px] font-semibold">
-        Cosa vuoi cambiare?
-      </label>
-      <Textarea id="richiesta-cambia" autoFocus rows={3} maxLength={1500} value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Es. meno video parlati, il giovedì parla del prezzo, togli la sequenza del venerdì" />
-      <Button type="submit" className="justify-self-start" disabled={testo.trim().length < 3}>
-        Chiedi ad Aura
-      </Button>
-    </form>
-  );
-}
 
 /**
  * /area/piano-stories (29/11/2026, richiesta di Wesley): una settimana di storie Instagram
  * disegnata storia per storia. Si inizia con le domande di Aura (`InizioPiano`), poi lei la scrive
  * in un colpo da avatar, offerta, posizionamento e risposte; il cliente la cambia chiedendo ad Aura.
- * Ogni piano resta: si sceglie dalla riga in alto.
+ * Ogni piano resta: si sceglie dall'elenco «Le tue settimane».
+ * Due schede (29/11/2026, richiesta di Wesley): «Settimana» (il piano) e «Oggi» (`StorieOggi`: la chat in
+ * cui Aura dà il set di storie del giorno). La scheda sta nell'indirizzo: «Oggi» è quella di partenza, `?vista=settimana` il piano.
  */
 export default function PianoStoriesPage() {
   const { utente } = useAuth();
@@ -81,12 +60,19 @@ export default function PianoStoriesPage() {
   const crea = useCreaPiano();
   const cambia = useCambiaPiano();
   const elimina = useEliminaPiano();
+  const rinomina = useRinominaPiano(utente?.id ?? "");
   const [scelto, setScelto] = useState<string | null>(null);
   const [cambiaAperto, setCambiaAperto] = useState(false);
   const [nuova, setNuova] = useState(false);
   const [daPortare, setDaPortare] = useState<RigaPiano | null>(null);
   const navigate = useNavigate();
+  const [parametri, setParametri] = useSearchParams();
+  // «Oggi» è la scheda di partenza (29/11/2026, Wesley: «prima il tasto di oggi, poi settimana»).
+  const vista = parametri.get("vista") === "settimana" ? "settimana" : "oggi";
+  const svuota = useSvuotaOggi(utente?.id ?? "");
+  const [svuotaAperto, setSvuotaAperto] = useState(false);
   const [daEliminare, setDaEliminare] = useState<RigaPiano | null>(null);
+  const [daRinominare, setDaRinominare] = useState<RigaPiano | null>(null);
   if (!utente) return null;
 
   const intestazione = (azioni?: ReactNode) => (
@@ -95,12 +81,23 @@ export default function PianoStoriesPage() {
         <ArrowLeft className="size-3.5" aria-hidden /> Il tuo percorso
       </Link>
       <PageHeader titolo="Piano Stories" azioni={azioni} />
+      <Tabs value={vista} onValueChange={(v) => setParametri(v === "settimana" ? { vista: "settimana" } : {}, { replace: true })}>
+        <TabsList aria-label="Quali storie" className="pointer-coarse:min-h-[42px]">
+          <TabsTrigger value="oggi" className="pointer-coarse:min-h-9">
+            <MessageSquareText aria-hidden /> Oggi
+          </TabsTrigger>
+          <TabsTrigger value="settimana" className="pointer-coarse:min-h-9">
+            <CalendarDays aria-hidden /> Settimana
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
     </>
   );
 
   if (piani.isLoading || avatar.isLoading || offerta.isLoading) return <div className="grid gap-7">{intestazione()}<SkeletonBlocco altezza="h-96" /></div>;
   if (piani.isError) return <div className="grid gap-7">{intestazione()}<ErroreCaricamento /></div>;
 
+  const handle = posizionamento.data?.contenuto.profilo?.utente || nome?.toLowerCase() || "il_tuo_profilo";
   const tutti = piani.data ?? [];
   const pronti = tutti.filter((p) => p.stato === "pronto" && (p.contenuto.giorni?.length ?? 0) > 0);
   const ultimo = tutti[0];
@@ -121,6 +118,30 @@ export default function PianoStoriesPage() {
             {avatarPronto ? "Vai all'offerta" : "Vai all'avatar"} <ArrowRight aria-hidden />
           </Link>
         </Riquadro>
+      </div>
+    );
+  }
+
+  // «Oggi»: la chat del set di storie del giorno.
+  if (vista === "oggi") {
+    return (
+      <div className="grid gap-6">
+        {intestazione(<AltreAzioni voci={[{ etichetta: "Cancella la chat", icona: Trash2, onClick: () => setSvuotaAperto(true), distruttiva: true, disabilitata: svuota.isPending }]} />)}
+        <StorieOggi clienteId={utente.id} utente={handle} nome={nome ?? undefined} />
+        <AlertDialog open={svuotaAperto} onOpenChange={setSvuotaAperto}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Cancellare la chat di «Oggi»?</AlertDialogTitle>
+              <AlertDialogDescription>Si cancellano i messaggi e le storie che non hai portato nel calendario. Quelle già nel calendario restano.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Annulla</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={() => svuota.mutate(undefined, { onSuccess: () => setSvuotaAperto(false) })}>
+                Cancella
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     );
   }
@@ -158,7 +179,6 @@ export default function PianoStoriesPage() {
   }
 
   const piano = pronti.find((p) => p.id === scelto) ?? pronti[0];
-  const handle = posizionamento.data?.contenuto.profilo?.utente || nome?.toLowerCase() || "il_tuo_profilo";
 
   const azioni = (
     <>
@@ -171,6 +191,7 @@ export default function PianoStoriesPage() {
       <AltreAzioni
         voci={[
           { etichetta: "Nuova settimana", icona: CalendarPlus, onClick: () => setNuova(true), disabilitata: auraScrive },
+          { etichetta: "Rinomina questa settimana", icona: Pencil, onClick: () => setDaRinominare(piano), disabilitata: auraScrive },
           { etichetta: "Elimina questo piano", icona: Trash2, onClick: () => setDaEliminare(piano), distruttiva: true, disabilitata: auraScrive },
         ]}
       />
@@ -181,15 +202,15 @@ export default function PianoStoriesPage() {
     <div className="grid gap-6">
       {intestazione(azioni)}
 
-      {pronti.length > 1 ? (
-        <nav aria-label="Le tue settimane" className="flex flex-wrap items-center gap-1.5">
-          {pronti.map((p) => (
-            <Button key={p.id} variant={p.id === piano.id ? "secondary" : "ghost"} size="sm" aria-pressed={p.id === piano.id} onClick={() => setScelto(p.id)}>
-              Creato il {giornoMese(p.created_at)}
-            </Button>
-          ))}
-        </nav>
-      ) : null}
+      <ScegliSettimana
+        piani={pronti}
+        apertoId={piano.id}
+        bloccato={auraScrive}
+        onApri={setScelto}
+        onRinomina={setDaRinominare}
+        onElimina={setDaEliminare}
+        onNuova={() => setNuova(true)}
+      />
 
       {cambiaAperto || cambia.isPending ? (
         <section aria-label="Chiedi ad Aura di cambiare" className="relative grid max-w-[860px] gap-3 rounded-2xl border bg-card/70 p-4 md:p-5">
@@ -218,11 +239,21 @@ export default function PianoStoriesPage() {
         }}
       />
 
+      <RinominaPianoDialog
+        piano={daRinominare}
+        predefinito={daRinominare ? nomePiano({ ...daRinominare, nome: null }, pronti) : ""}
+        onChiudi={() => setDaRinominare(null)}
+        onSalva={(n) => {
+          if (daRinominare) rinomina.mutate({ id: daRinominare.id, nome: n });
+          setDaRinominare(null);
+        }}
+      />
+
       <AlertDialog open={!!daEliminare} onOpenChange={(v) => (v ? null : setDaEliminare(null))}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Eliminare questo piano?</AlertDialogTitle>
-            <AlertDialogDescription>Le storie di questa settimana si perdono. Gli altri piani restano.</AlertDialogDescription>
+            <AlertDialogTitle>Eliminare «{daEliminare ? nomePiano(daEliminare, pronti) : ""}»?</AlertDialogTitle>
+            <AlertDialogDescription>Le storie di questa settimana si perdono e non si recuperano. Le altre settimane restano, e anche i giorni che hai già portato nel calendario.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annulla</AlertDialogCancel>
@@ -231,10 +262,12 @@ export default function PianoStoriesPage() {
               disabled={elimina.isPending}
               onClick={() => {
                 if (!daEliminare) return;
-                elimina.mutate(daEliminare.id, {
+                const id = daEliminare.id;
+                elimina.mutate(id, {
                   onSuccess: () => {
                     setDaEliminare(null);
-                    setScelto(null);
+                    // Se si elimina il piano aperto si torna al più recente; altrimenti resta quello che si guarda.
+                    setScelto((s) => (s === id ? null : s));
                   },
                 });
               }}
