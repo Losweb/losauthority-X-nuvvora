@@ -35,8 +35,8 @@ function dataRoma(giorni: number, adesso = new Date()): string {
 }
 
 /**
- * Il calendario delle stories attorno a oggi (3 giorni prima, 4 dopo): è il piano DAVVERO in uso.
- * Serve a non ripetere una sequenza già pubblicata e a non fare una richiesta il giorno prima di un invito.
+ * Il calendario delle stories attorno a oggi (3 giorni prima, 4 dopo). Serve SOLO quando il cliente non
+ * ha idee: Aura propone tre varianti su quello che c'è in calendario (regola di Wesley, 29/11/2026).
  */
 async function calendarioVicino(admin: SupabaseClient, clienteId: string): Promise<string> {
   const { data } = await admin
@@ -54,10 +54,18 @@ async function calendarioVicino(admin: SupabaseClient, clienteId: string): Promi
   return righe.length ? righe.join("\n") : "(niente nel calendario in questi giorni)";
 }
 
+/** Un'idea proposta quando il cliente non sa cosa pubblicare (29/11/2026): lui sceglie, Aura scrive il set. */
+export interface IdeaOggi {
+  titolo: string;
+  perche: string;
+  scena: string;
+}
+
 interface RigaChat {
   ruolo: "cliente" | "aura";
   testo: string;
   giorno: GiornoPiano | null;
+  idee?: IdeaOggi[] | null;
 }
 
 /** La chat di prima in testo: l'ultimo set di Aura intero (per «cambia la terza»), gli altri in breve. */
@@ -67,22 +75,37 @@ export function testoStoria(righe: RigaChat[]): string {
     .map((r, i) => {
       if (r.ruolo === "cliente") return `CLIENTE: ${r.testo}`;
       const set = r.giorno ? (i === ultimoSet ? `\nSET (intero): ${JSON.stringify(r.giorno)}` : `\nSET: «${r.giorno.titolo}», ${r.giorno.storie.length} storie`) : "";
-      return `AURA: ${r.testo}${set}`;
+      const idee = r.idee?.length ? `\nIDEE PROPOSTE:\n${r.idee.map((x, k) => `${k + 1}. «${x.titolo}»: ${x.perche} Scena: ${x.scena}`).join("\n")}` : "";
+      return `AURA: ${r.testo}${set}${idee}`;
     })
     .join("\n\n");
 }
 
 /** Legge il blocco <dati>: il messaggio e il set (se c'è e ha storie). null se non si legge niente. */
-export function estraiOggi(testo: string, chiave: Giorno): { messaggio: string; giorno: GiornoPiano | null } | null {
+const pezzo = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** Le idee lette dalla risposta: titolo e scena obbligatori, al massimo 3. */
+export function pulisciIdee(v: unknown): IdeaOggi[] {
+  return (Array.isArray(v) ? v : [])
+    .map((x) => {
+      const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+      return { titolo: pezzo(o.titolo, 90), perche: pezzo(o.perche, 240), scena: pezzo(o.scena, 200) };
+    })
+    .filter((x) => x.titolo && x.scena)
+    .slice(0, 3);
+}
+
+export function estraiOggi(testo: string, chiave: Giorno): { messaggio: string; giorno: GiornoPiano | null; idee: IdeaOggi[] } | null {
   const m = testo.match(/<dati>\s*([\s\S]*?)\s*<\/dati>/) ?? testo.match(/(\{[\s\S]*\})/);
   if (!m) return null;
   try {
-    const o = JSON.parse(m[1]) as { messaggio?: unknown; giorno?: unknown };
+    const o = JSON.parse(m[1]) as { messaggio?: unknown; giorno?: unknown; idee?: unknown };
     const g = o.giorno && typeof o.giorno === "object" && !Array.isArray(o.giorno) ? pulisciGiorno({ ...(o.giorno as Record<string, unknown>), giorno: chiave }) : null;
     const giorno = g && g.storie.length > 0 ? g : null;
+    const idee = giorno ? [] : pulisciIdee(o.idee);
     const messaggio = riga(o.messaggio, 600);
-    if (!messaggio && !giorno) return null;
-    return { messaggio: messaggio || "Ecco le storie di oggi.", giorno };
+    if (!messaggio && !giorno && !idee.length) return null;
+    return { messaggio: messaggio || (idee.length ? "Ecco tre strade per oggi: scegline una." : "Ecco le storie di oggi."), giorno, idee };
   } catch {
     return null;
   }
@@ -90,7 +113,7 @@ export function estraiOggi(testo: string, chiave: Giorno): { messaggio: string; 
 
 /** Il cliente chiede le storie di oggi: salva la domanda, fa scrivere Aura, salva la risposta. */
 export async function storieOggi(admin: SupabaseClient, clienteId: string, richiesta: string, signal: AbortSignal): Promise<{ messaggio_id: string }> {
-  const { data: prima } = await admin.from("storie_oggi").select("ruolo, testo, giorno").eq("cliente_id", clienteId).eq("stato", "completato").order("created_at", { ascending: false }).limit(MESSAGGI_STORIA);
+  const { data: prima } = await admin.from("storie_oggi").select("ruolo, testo, giorno, idee").eq("cliente_id", clienteId).eq("stato", "completato").order("created_at", { ascending: false }).limit(MESSAGGI_STORIA);
   const storia = testoStoria(((prima ?? []) as RigaChat[]).reverse());
 
   const { error: errCliente } = await admin.from("storie_oggi").insert({ cliente_id: clienteId, ruolo: "cliente", testo: richiesta });
@@ -106,7 +129,7 @@ export async function storieOggi(admin: SupabaseClient, clienteId: string, richi
     const [dati, fatti, calendario] = await Promise.all([datiCliente(admin, clienteId), fattiVeri(admin, clienteId), calendarioVicino(admin, clienteId)]);
     const testo = await streamAnthropicText({
       system: SYSTEM_OGGI,
-      user: costruisciPromptOggi({ ...dati, fatti, calendario, settimana: dati.precedente, oggi: oggi.testo, storia, richiesta }),
+      user: costruisciPromptOggi({ ...dati, fatti, calendario, oggi: oggi.testo, storia, richiesta }),
       // Un giorno solo (3-6 storie): ~1.500-2.500 token di uscita, 20-40 secondi con il ragionamento.
       maxTokens: 5000,
       model: MODELLO_OGGI,
@@ -129,7 +152,7 @@ export async function storieOggi(admin: SupabaseClient, clienteId: string, richi
     await admin.from("storie_oggi").update({ stato: "errore", errore: "Aura non è riuscita a rispondere" }).eq("id", id);
     throw new HttpError(502, "Aura non è riuscita a scrivere le storie. Riprova tra poco.");
   }
-  const { error: errSalva } = await admin.from("storie_oggi").update({ testo: risposta.messaggio, giorno: risposta.giorno, stato: "completato", errore: null }).eq("id", id);
+  const { error: errSalva } = await admin.from("storie_oggi").update({ testo: risposta.messaggio, giorno: risposta.giorno, idee: risposta.idee.length ? risposta.idee : null, stato: "completato", errore: null }).eq("id", id);
   if (errSalva) throw errSalva;
 
   // Si tengono gli ultimi MAX_MESSAGGI: i più vecchi escono (i giorni già nel calendario restano lì).

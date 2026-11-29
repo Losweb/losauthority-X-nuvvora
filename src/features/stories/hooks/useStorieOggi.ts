@@ -4,12 +4,20 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { erroreMutation, invocaEdge } from "@/shared/utils/invocaEdge";
 
-/** Un messaggio della chat «Storie per oggi» (29/11/2026). Aura risponde con due righe e, di solito, il set del giorno. */
+/** Un'idea proposta da Aura quando il cliente non sa cosa pubblicare: lui sceglie, lei scrive il set. */
+export interface IdeaOggi {
+  titolo: string;
+  perche: string;
+  scena: string;
+}
+
+/** Un messaggio della chat «Storie per oggi» (29/11/2026). Aura risponde con due righe e il set del giorno, o con 3 idee. */
 export interface MessaggioOggi {
   id: string;
   ruolo: "cliente" | "aura";
   testo: string;
   giorno: GiornoPiano | null;
+  idee: IdeaOggi[] | null;
   stato: "in_corso" | "completato" | "errore";
   errore: string | null;
   /** Il giorno del calendario in cui il set è stato portato (null = non ancora, o tolto dal calendario). */
@@ -28,13 +36,17 @@ export function useStorieOggi(clienteId: string | undefined) {
     queryFn: async (): Promise<MessaggioOggi[]> => {
       const { data, error } = await supabase
         .from("storie_oggi")
-        .select("id, ruolo, testo, giorno, stato, errore, calendario_id, created_at")
+        .select("id, ruolo, testo, giorno, idee, stato, errore, calendario_id, created_at")
         .eq("cliente_id", clienteId ?? "")
         .order("created_at", { ascending: false })
         .limit(80);
       if (error) throw error;
-      return ((data ?? []) as unknown as (Omit<MessaggioOggi, "giorno"> & { giorno: unknown })[])
-        .map((m) => ({ ...m, giorno: m.giorno && typeof m.giorno === "object" ? pulisciGiorno(m.giorno as Record<string, unknown>) : null }))
+      return ((data ?? []) as unknown as (Omit<MessaggioOggi, "giorno" | "idee"> & { giorno: unknown; idee: unknown })[])
+        .map((m) => ({
+          ...m,
+          giorno: m.giorno && typeof m.giorno === "object" ? pulisciGiorno(m.giorno as Record<string, unknown>) : null,
+          idee: Array.isArray(m.idee) ? (m.idee as IdeaOggi[]).filter((x) => x?.titolo) : null,
+        }))
         .reverse();
     },
   });

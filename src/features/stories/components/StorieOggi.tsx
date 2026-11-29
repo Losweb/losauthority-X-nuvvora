@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { format, isToday, isYesterday, parseISO } from "date-fns";
 import { it } from "date-fns/locale";
-import { CalendarCheck, CalendarPlus, RotateCcw } from "lucide-react";
+import { CalendarCheck, CalendarPlus, PenLine, RotateCcw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ComposerAura, PensieroAura } from "@/features/idee";
 import { AuraSfera } from "@/shared/components/brand/AuraSfera";
 import { Button } from "@/shared/components/ui/button";
 import { ErroreCaricamento, SkeletonBlocco } from "@/shared/components/layout/StatoCaricamento";
-import { useChiediOggi, useStorieOggi, type MessaggioOggi } from "../hooks/useStorieOggi";
+import { useChiediOggi, useStorieOggi, type IdeaOggi, type MessaggioOggi } from "../hooks/useStorieOggi";
 import { GiornoStories } from "./GiornoStories";
 import { PortaOggiDialog } from "./PortaOggiDialog";
 
 const FASI = ["Leggo cosa fai oggi", "Scelgo il segnale che ti serve", "Scrivo le storie, una per una"] as const;
 
 /** Gli spunti della chat vuota: riempiono il campo, il cliente li completa e manda. */
-const SPUNTI = ["Fai tu: scegli tu cosa mi serve oggi", "Oggi ho una call con un cliente", "Oggi lavoro al computer tutto il giorno", "Voglio che oggi qualcuno mi scriva"] as const;
+const SPUNTI = ["Non ho idee: proponimi tu", "Oggi ho una call con un cliente", "Oggi voglio far capire come lavoro", "Oggi voglio che qualcuno mi scriva"] as const;
 
 function etichettaGiorno(iso: string) {
   const d = parseISO(iso);
@@ -40,8 +40,32 @@ function BollaAura({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Una risposta di Aura: le due righe e, se c'è, il set con «Porta nel calendario». */
-function RispostaAura({ m, utente, onPorta, onRiprova, occupato }: { m: MessaggioOggi; utente: string; onPorta: () => void; onRiprova: () => void; occupato: boolean }) {
+/** Le tre strade proposte quando il cliente non ha idee: si sceglie con «Scrivi questa». */
+function IdeeProposte({ idee, onScegli, occupato }: { idee: IdeaOggi[]; onScegli: (idea: IdeaOggi) => void; occupato: boolean }) {
+  return (
+    <ol className="grid gap-2.5 md:ml-[42px]">
+      {idee.map((idea, i) => (
+        <li key={i} className="grid gap-2 rounded-2xl border bg-card/70 p-4">
+          <p className="flex items-baseline gap-2 text-[16px] leading-snug font-bold">
+            <span className="text-muted-foreground tabular-nums">{i + 1}.</span>
+            {idea.titolo}
+          </p>
+          {idea.perche ? <p className="text-[14px] leading-snug text-muted-foreground">{idea.perche}</p> : null}
+          <p className="text-[14px] leading-snug">
+            <span className="font-semibold">Cosa giri: </span>
+            {idea.scena}
+          </p>
+          <Button variant="outline" className="mt-1 w-full sm:w-fit" disabled={occupato} onClick={() => onScegli(idea)}>
+            <PenLine aria-hidden /> Scrivi questa
+          </Button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Una risposta di Aura: le due righe e il set con «Porta nel calendario», oppure le tre idee. */
+function RispostaAura({ m, utente, onPorta, onRiprova, onScegli, occupato }: { m: MessaggioOggi; utente: string; onPorta: () => void; onRiprova: () => void; onScegli: (idea: IdeaOggi) => void; occupato: boolean }) {
   if (m.stato === "errore") {
     return (
       <BollaAura>
@@ -81,13 +105,15 @@ function RispostaAura({ m, utente, onPorta, onRiprova, occupato }: { m: Messaggi
           </div>
         </div>
       ) : null}
+      {!m.giorno && m.idee?.length ? <IdeeProposte idee={m.idee} onScegli={onScegli} occupato={occupato} /> : null}
     </div>
   );
 }
 
 /**
  * «Storie per oggi» (29/11/2026, richiesta di Wesley: «creami un set di storie per oggi, e questo
- * glielo dà in chat direttamente; se lo vuole usare lo porta in calendario»). Una chat sola: il
+ * glielo dà in chat direttamente; se lo vuole usare lo porta in calendario»). Se il cliente non ha idee
+ * Aura propone 3 strade (varianti sul calendario, o idee dalle sue informazioni) e lui ne sceglie una. Una chat sola: il
  * cliente dice cosa fa oggi (o «fai tu»), Aura risponde con due righe e il set disegnato come sul
  * telefono; si chiede una modifica scrivendo ancora. I messaggi sono divisi per giorno.
  */
@@ -137,7 +163,7 @@ export function StorieOggi({ clienteId, utente, nome }: { clienteId: string; ute
             <div className="grid gap-2">
               <h2 className="text-[22px] leading-tight font-bold">{nome ? `${nome}, cosa fai oggi?` : "Cosa fai oggi?"}</h2>
               <p className="text-[15px] leading-relaxed text-muted-foreground">
-                Dimmi cosa fai oggi e ti preparo le storie da pubblicare, una per una. Se ti piacciono le porti nel calendario. Se non sai cosa dire, scrivi «fai tu».
+                Dimmi cosa fai oggi o cosa vuoi far arrivare a chi ti segue: ti preparo le storie, una per una, e se ti piacciono le porti nel calendario. Se non hai idee, ti propongo io tre strade.
               </p>
             </div>
           </div>
@@ -164,7 +190,7 @@ export function StorieOggi({ clienteId, utente, nome }: { clienteId: string; ute
                 ) : m.stato === "in_corso" ? (
                   <PensieroAura fasi={FASI} stima="Di solito meno di un minuto." intervalloMs={9000} />
                 ) : (
-                  <RispostaAura m={m} utente={utente} occupato={auraScrive} onPorta={() => setDaPortare(m)} onRiprova={() => riprova(m)} />
+                  <RispostaAura m={m} utente={utente} occupato={auraScrive} onPorta={() => setDaPortare(m)} onRiprova={() => riprova(m)} onScegli={(idea) => manda(`Scrivimi le storie di questa idea: «${idea.titolo}»`)} />
                 )}
               </div>
             );
@@ -186,7 +212,7 @@ export function StorieOggi({ clienteId, utente, nome }: { clienteId: string; ute
           onInvia={manda}
           suggerito={spunto}
           onSuggeritoUsato={() => setSpunto(undefined)}
-          placeholder={conSet ? "Chiedi una modifica o altre storie" : "Cosa fai oggi? O scrivi «fai tu»"}
+          placeholder={conSet ? "Chiedi una modifica o altre storie" : "Cosa fai o cosa vuoi trasmettere oggi?"}
         />
       </div>
 

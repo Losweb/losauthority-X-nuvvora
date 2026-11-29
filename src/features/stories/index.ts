@@ -21,5 +21,5 @@ export {
   type RispostaPiano,
 } from "./hooks/usePianoStories";
 export { nomePiano, quandoPiano } from "./nomePiano";
-export { chiaveOggi, useChiediOggi, usePortaOggiNelCalendario, useStorieOggi, useSvuotaOggi, type MessaggioOggi } from "./hooks/useStorieOggi";
+export { chiaveOggi, useChiediOggi, usePortaOggiNelCalendario, useStorieOggi, useSvuotaOggi, type IdeaOggi, type MessaggioOggi } from "./hooks/useStorieOggi";
 export type { PianoStories } from "@stories-forma/forma";

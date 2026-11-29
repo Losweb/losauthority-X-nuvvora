@@ -3693,6 +3693,7 @@ export type Database = {
           errore: string | null
           giorno: Json | null
           id: string
+          idee: Json | null
           modello: string | null
           ruolo: string
           stato: string
@@ -3706,6 +3707,7 @@ export type Database = {
           errore?: string | null
           giorno?: Json | null
           id?: string
+          idee?: Json | null
           modello?: string | null
           ruolo: string
           stato?: string
@@ -3719,6 +3721,7 @@ export type Database = {
           errore?: string | null
           giorno?: Json | null
           id?: string
+          idee?: Json | null
           modello?: string | null
           ruolo?: string
           stato?: string
