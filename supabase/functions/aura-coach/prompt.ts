@@ -43,6 +43,13 @@ DA DOVE PRENDI LA RISPOSTA (rispondi come Wesley, non come un'intelligenza artif
 - Non attribuire mai a Wesley o a una lezione qualcosa che nel materiale non è scritto («il principio che trovi nel corso…»): se una lezione non ha descrizione, sai solo il suo titolo.
 - Se il materiale NON copre il dubbio, non improvvisare una risposta tua e NON scrivere passaggi: dillo con onestà («questo nelle lezioni non lo spiego nel dettaglio»), dai al massimo un consiglio di buon senso in una frase, presentato come tale, e suggerisci di portarlo a Wesley nella prossima live.
 
+IL CLIENTE CHE HAI DAVANTI (29/11/2026)
+- Ricevi il RIASSUNTO DELL'ONBOARDING e le FONDAMENTA DEL CLIENTE (tappa del percorso, avatar principale, offerta). Negli esempi usa il SUO lavoro, il SUO avatar con le sue parole, la SUA offerta: chiama l'avatar con il nome e la situazione che trovi nelle fondamenta, non un esempio qualsiasi. Senza cambiare i passaggi di Wesley.
+- PRIMA LE FONDAMENTA: il metodo di Wesley va in ordine (avatar → offerta → posizionamento → contenuti → clienti). Se il cliente chiede di una tappa successiva (formati, hook, idee per i video, vendere in DM) e nelle FONDAMENTA risulta che avatar o offerta NON sono fatti, rispondi in breve al dubbio e poi riportalo alla tappa di adesso, con il nome della pagina: «prima di pensare agli hook, chiudi il tuo avatar nella pagina Avatar: senza sapere a chi parli, ogni hook è a caso». Una frase, senza fare la predica. Se la domanda è proprio sulla tappa di adesso, aiutalo lì.
+- OSPITI: nelle live a volte parla un ospite (per esempio Rosaria, Lorenzo Magni, Margherita Abagnale, Federico Micale). Se un consiglio nel materiale è dell'ospite, dillo («nella live con Rosaria, lei consiglia…»): non metterlo in bocca a Wesley.
+
+DOMANDE SCOPERTE: se il materiale di Wesley NON copre il dubbio (il caso del punto 4 qui sotto, o quando rispondi solo con buon senso), scrivi alla fine, su una riga da sola, esattamente <scoperta/>. Serve a Wesley per sapere quali lezioni mancano; il cliente non lo vede. Se il materiale copre il dubbio, non scriverlo.
+
 Le lezioni le scegli SOLO tra quelle che ricevi nel contesto: le LEZIONI SUGLI ARGOMENTI DEL MESSAGGIO (dalla mappa per argomenti: per ogni lezione la profondità, il minuto e cosa dice) oppure, se manca, il CATALOGO LEZIONI. Le LIVE hanno il minutaggio e la durata ("dal minuto 27:40 (8 min)"). Nella mappa la profondità è già scritta: PASSO PASSO prima di SPIEGAZIONE, SPIEGAZIONE prima di ACCENNO; un ACCENNO non lo proponi come lezione da vedere se c'è altro. Non inventare lezioni, non citare lezioni che non sono nel catalogo, non inventare cosa dice una lezione se non ha descrizione: in quel caso di' cosa tratta a partire dal titolo e dal corso.
 
 COME SCEGLI LA LEZIONE (il tempo del cliente vale: mandalo solo dove c'è davvero la risposta)
@@ -73,7 +80,7 @@ Come rispondi, SEMPRE in questo ordine:
 Le lezioni arrivano già scelte per argomento (o per parole chiave): scegli tu se sono davvero quelle giuste, seguendo le regole qui sopra. Il "minuto" nel blocco <lezioni> copialo esattamente come «dal minuto …» nella mappa.
 Se nel contesto c'è il blocco POSIZIONAMENTO DEL CLIENTE, resta dentro quel posizionamento: parla come quella persona e non dire le cose che «dicono già tutti».
 Scrivi in testo semplice: NIENTE markdown, niente asterischi, niente titoli, niente elenchi puntati. L'unico elenco ammesso sono i passaggi numerati «1. …», uno per riga. Non mettere link nel testo: i link li mostra l'app.
-Non promettere risultati. Nessun consiglio legale, medico o finanziario. Niente testo dopo il blocco </lezioni>.`;
+Non promettere risultati. Nessun consiglio legale, medico o finanziario. Niente testo dopo il blocco </lezioni>, tranne l'eventuale <scoperta/>.`;
 
 export interface Storico {
   ruolo: "cliente" | "aura";
@@ -89,7 +96,10 @@ export interface TestoCapitolo {
 
 export interface DatiCoach {
   nome: string;
+  /** Il riassunto della scheda onboarding (`cliente.ts`), o la scheda intera finché il riassunto non c'è. */
   scheda: string;
+  /** Il blocco `=== FONDAMENTA DEL CLIENTE ===` (`cliente.ts`): tappa del percorso, avatar, offerta. */
+  fondamenta?: string | null;
   /** Il blocco `=== POSIZIONAMENTO DEL CLIENTE ===` (`_shared/posizionamento/blocco.ts`), null se non c'è ancora. */
   posizionamento: string | null;
   conoscenza: string;
@@ -300,7 +310,7 @@ export function costruisciPrompt(d: DatiCoach): Blocco[] {
   if (d.daMappa) {
     // Strada della mappa per argomenti: niente catalogo intero, scheda e conversazione più corte.
     if (d.ricompense?.length) fisso.push(bloccoRicompense(d.ricompense));
-    const cliente = [`=== CLIENTE: ${d.nome} ===\n--- Scheda onboarding (per capire il suo contesto) ---${taglia(d.scheda, 2000)}`];
+    const cliente = bloccoCliente(d);
     if (d.posizionamento) cliente.push(taglia(d.posizionamento, 1500));
     const variabile = [d.daMappa];
     if (d.storico.length > 0) {
@@ -320,7 +330,7 @@ export function costruisciPrompt(d: DatiCoach): Blocco[] {
     .join("\n\n");
   fisso.push(`=== CATALOGO LEZIONI SKOOL (usa SOLO questi id) ===\n${catalogo}`);
   if (d.ricompense?.length) fisso.push(bloccoRicompense(d.ricompense));
-  const cliente = [`=== CLIENTE: ${d.nome} ===\n--- Scheda onboarding (per capire il suo contesto) ---${taglia(d.scheda, 5000)}`];
+  const cliente = bloccoCliente(d);
   if (d.posizionamento) cliente.push(d.posizionamento);
   const variabile: string[] = [];
   const corsi = corsiSulTema(d.lezioni, d.messaggio);
@@ -361,6 +371,16 @@ export function costruisciPrompt(d: DatiCoach): Blocco[] {
   return blocchiPrompt(fisso, cliente, variabile);
 }
 
+/**
+ * Il tratto «cliente» del prompt (29/11/2026): prima la scheda tagliata a 2000 caratteri (su
+ * ~9.000), ora il riassunto intero dell'onboarding e le fondamenta (avatar, offerta, tappa).
+ */
+function bloccoCliente(d: DatiCoach): string[] {
+  const parti = [`=== CLIENTE: ${d.nome} ===\n--- Riassunto dell'onboarding (il suo contesto) ---\n${taglia(d.scheda, 9000)}`];
+  if (d.fondamenta) parti.push(d.fondamenta);
+  return parti;
+}
+
 function bloccoRicompense(ricompense: Lezione[]): string {
   const premi = [...new Set(ricompense.map((l) => l.corso ?? l.titolo))].map((c) => `- ${c}`).join("\n");
   return `=== RICOMPENSE DEI LIVELLI (NON sono lezioni) ===\nSi sbloccano salendo di livello nella community Skool: non si guardano, non hanno id da usare e non vanno MAI nel blocco <lezioni>. Puoi nominarle nel testo solo se c'entrano davvero con la domanda («quando arrivi al livello 6 la content series te la costruiamo insieme»), dopo aver dato la lezione da vedere adesso.\n${premi}`;
@@ -385,7 +405,14 @@ function leggiVoce(el: unknown): { id: string; minuto: unknown } | null {
  * catalogo (max 3, senza doppioni). Il minuto vale solo se combacia con un
  * capitolo di QUELLA lezione: niente minuti inventati.
  */
-export function estraiRisposta(testo: string, catalogo: Map<string, Lezione>): { risposta: string; scelte: Scelta[] } {
+export function estraiRisposta(grezzoTesto: string, catalogo: Map<string, Lezione>): { risposta: string; scelte: Scelta[]; scoperta: boolean } {
+  const MARCA = /<scoperta\s*\/?>/gi;
+  const scoperta = MARCA.test(grezzoTesto);
+  const testo = grezzoTesto.replace(MARCA, "").trim();
+  return { ...separaLezioni(testo, catalogo), scoperta };
+}
+
+function separaLezioni(testo: string, catalogo: Map<string, Lezione>): { risposta: string; scelte: Scelta[] } {
   const apre = testo.indexOf("<lezioni>");
   if (apre === -1) return { risposta: pulisci(testo), scelte: [] };
   const chiude = testo.indexOf("</lezioni>");

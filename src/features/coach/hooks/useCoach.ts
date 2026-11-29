@@ -61,3 +61,29 @@ export function useInviaAlCoach(clienteId: string) {
     onError: erroreMutation("Il coach non ha risposto"),
   });
 }
+
+/**
+ * Il pollice del cliente sotto una risposta (RPC `coach_valuta`, 29/11/2026): 1 utile, -1 no,
+ * null toglie il voto. Ottimista: il pollice cambia subito e torna indietro se il salvataggio fallisce.
+ */
+export function useValutaCoach(clienteId: string) {
+  const queryClient = useQueryClient();
+  const chiave = chiaviCoach.messaggi(clienteId);
+  return useMutation({
+    mutationFn: async ({ id, voto }: { id: string; voto: 1 | -1 | null }) => {
+      const { error } = await supabase.rpc("coach_valuta", { p_messaggio: id, p_voto: voto as number });
+      if (error) throw error;
+    },
+    onMutate: async ({ id, voto }) => {
+      await queryClient.cancelQueries({ queryKey: chiave });
+      const prima = queryClient.getQueryData<MessaggioCoach[]>(chiave);
+      queryClient.setQueryData<MessaggioCoach[]>(chiave, (lista) => lista?.map((m) => (m.id === id ? { ...m, valutazione: voto } : m)));
+      return { prima };
+    },
+    onError: (err, _v, ctx) => {
+      if (ctx?.prima) queryClient.setQueryData(chiave, ctx.prima);
+      erroreMutation("Non sono riuscito a salvare il voto")(err);
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: chiave }),
+  });
+}

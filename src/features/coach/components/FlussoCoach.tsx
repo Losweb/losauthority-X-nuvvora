@@ -5,6 +5,7 @@ import { AuraSfera } from "@/shared/components/brand/AuraSfera";
 import { Button } from "@/shared/components/ui/button";
 import { FASI_COACH, leggiCapitolo, type LezioneCoach, type MessaggioCoach } from "../types";
 import { CardLezione } from "./CardLezione";
+import { VotoRisposta } from "./VotoRisposta";
 
 interface FlussoCoachProps {
   messaggi: MessaggioCoach[];
@@ -75,6 +76,7 @@ export function FlussoCoach({ messaggi, lezioni, pendente, occupato, onRiprova }
                 ))}
               </div>
             ) : null}
+            {m.stato === "completato" && m.contenuto ? <VotoRisposta messaggio={m} /> : null}
           </div>
         );
       })}

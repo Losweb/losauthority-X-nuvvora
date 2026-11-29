@@ -53,6 +53,30 @@ export type Database = {
           },
         ]
       }
+      argomenti: {
+        Row: {
+          created_at: string
+          descrizione: string | null
+          id: string
+          nome: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          descrizione?: string | null
+          id?: string
+          nome: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          descrizione?: string | null
+          id?: string
+          nome?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       attivita_team: {
         Row: {
           azione: string
@@ -103,6 +127,57 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      aura_confronti: {
+        Row: {
+          cache_lettura_tokens: number
+          cache_scrittura_tokens: number
+          created_at: string
+          effort: string | null
+          funzione: string
+          id: string
+          input_tokens: number
+          millisecondi: number | null
+          modello: string
+          modello_originale: string
+          output_tokens: number
+          testo: string | null
+          testo_originale: string | null
+          user_id: string | null
+        }
+        Insert: {
+          cache_lettura_tokens?: number
+          cache_scrittura_tokens?: number
+          created_at?: string
+          effort?: string | null
+          funzione: string
+          id?: string
+          input_tokens?: number
+          millisecondi?: number | null
+          modello: string
+          modello_originale: string
+          output_tokens?: number
+          testo?: string | null
+          testo_originale?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          cache_lettura_tokens?: number
+          cache_scrittura_tokens?: number
+          created_at?: string
+          effort?: string | null
+          funzione?: string
+          id?: string
+          input_tokens?: number
+          millisecondi?: number | null
+          modello?: string
+          modello_originale?: string
+          output_tokens?: number
+          testo?: string | null
+          testo_originale?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
       }
       aura_conoscenza: {
         Row: {
@@ -180,6 +255,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      aura_crediti_extra: {
+        Row: {
+          created_at: string
+          creato_da: string | null
+          crediti: number
+          id: string
+          mese: string
+          nota: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          creato_da?: string | null
+          crediti: number
+          id?: string
+          mese: string
+          nota?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          creato_da?: string | null
+          crediti?: number
+          id?: string
+          mese?: string
+          nota?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       aura_usage: {
         Row: {
@@ -740,8 +845,8 @@ export type Database = {
           account_personale: boolean
           created_at: string
           da_attivare: boolean
-          data_inizio: string | null
           data_fine: string | null
+          data_inizio: string | null
           fase: string
           hub_creato_il: string | null
           id: string
@@ -766,8 +871,8 @@ export type Database = {
           account_personale?: boolean
           created_at?: string
           da_attivare?: boolean
-          data_inizio?: string | null
           data_fine?: string | null
+          data_inizio?: string | null
           fase?: string
           hub_creato_il?: string | null
           id: string
@@ -792,8 +897,8 @@ export type Database = {
           account_personale?: boolean
           created_at?: string
           da_attivare?: boolean
-          data_inizio?: string | null
           data_fine?: string | null
+          data_inizio?: string | null
           fase?: string
           hub_creato_il?: string | null
           id?: string
@@ -835,8 +940,11 @@ export type Database = {
           lezioni_ids: string[]
           modello: string | null
           ruolo: string
+          scoperta: boolean
           stato: string
           updated_at: string
+          valutata_il: string | null
+          valutazione: number | null
         }
         Insert: {
           cliente_id: string
@@ -848,8 +956,11 @@ export type Database = {
           lezioni_ids?: string[]
           modello?: string | null
           ruolo: string
+          scoperta?: boolean
           stato?: string
           updated_at?: string
+          valutata_il?: string | null
+          valutazione?: number | null
         }
         Update: {
           cliente_id?: string
@@ -861,8 +972,11 @@ export type Database = {
           lezioni_ids?: string[]
           modello?: string | null
           ruolo?: string
+          scoperta?: boolean
           stato?: string
           updated_at?: string
+          valutata_il?: string | null
+          valutazione?: number | null
         }
         Relationships: [
           {
@@ -876,6 +990,111 @@ export type Database = {
             foreignKeyName: "coach_messaggi_cliente_id_fkey"
             columns: ["cliente_id"]
             isOneToOne: false
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coach_prove: {
+        Row: {
+          cliente_id: string
+          created_at: string
+          domanda: string
+          errore: string | null
+          giro: string
+          id: string
+          lezioni: Json
+          metodo_hash: string | null
+          modello: string | null
+          ordine: number
+          risposta: string | null
+          scoperta: boolean
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          created_at?: string
+          domanda: string
+          errore?: string | null
+          giro: string
+          id?: string
+          lezioni?: Json
+          metodo_hash?: string | null
+          modello?: string | null
+          ordine: number
+          risposta?: string | null
+          scoperta?: boolean
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          created_at?: string
+          domanda?: string
+          errore?: string | null
+          giro?: string
+          id?: string
+          lezioni?: Json
+          metodo_hash?: string | null
+          modello?: string | null
+          ordine?: number
+          risposta?: string | null
+          scoperta?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coach_prove_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coach_prove_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coach_riassunti: {
+        Row: {
+          cliente_id: string
+          created_at: string
+          fonte_hash: string
+          modello: string | null
+          riassunto: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          created_at?: string
+          fonte_hash: string
+          modello?: string | null
+          riassunto: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          created_at?: string
+          fonte_hash?: string
+          modello?: string | null
+          riassunto?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coach_riassunti_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: true
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coach_riassunti_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: true
             referencedRelation: "vista_clienti"
             referencedColumns: ["id"]
           },
@@ -2636,6 +2855,95 @@ export type Database = {
         }
         Relationships: []
       }
+      lezioni_argomenti: {
+        Row: {
+          argomento_id: string
+          created_at: string
+          durata_min: number | null
+          id: string
+          inizio_sec: number | null
+          lezione_id: string
+          origine: string
+          profondita: string
+          riassunto: string
+          updated_at: string
+        }
+        Insert: {
+          argomento_id: string
+          created_at?: string
+          durata_min?: number | null
+          id?: string
+          inizio_sec?: number | null
+          lezione_id: string
+          origine?: string
+          profondita: string
+          riassunto: string
+          updated_at?: string
+        }
+        Update: {
+          argomento_id?: string
+          created_at?: string
+          durata_min?: number | null
+          id?: string
+          inizio_sec?: number | null
+          lezione_id?: string
+          origine?: string
+          profondita?: string
+          riassunto?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lezioni_argomenti_argomento_id_fkey"
+            columns: ["argomento_id"]
+            isOneToOne: false
+            referencedRelation: "argomenti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lezioni_argomenti_lezione_id_fkey"
+            columns: ["lezione_id"]
+            isOneToOne: false
+            referencedRelation: "lezioni"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lezioni_indice: {
+        Row: {
+          errore: string | null
+          fonte_hash: string
+          indicizzata_il: string
+          lezione_id: string
+          stato: string
+          updated_at: string
+        }
+        Insert: {
+          errore?: string | null
+          fonte_hash: string
+          indicizzata_il?: string
+          lezione_id: string
+          stato: string
+          updated_at?: string
+        }
+        Update: {
+          errore?: string | null
+          fonte_hash?: string
+          indicizzata_il?: string
+          lezione_id?: string
+          stato?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lezioni_indice_lezione_id_fkey"
+            columns: ["lezione_id"]
+            isOneToOne: true
+            referencedRelation: "lezioni"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       offerta: {
         Row: {
           ancora: string | null
@@ -3743,6 +4051,13 @@ export type Database = {
             referencedRelation: "clienti"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "storie_oggi_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
         ]
       }
       sync_stati: {
@@ -4010,6 +4325,10 @@ export type Database = {
             }
             Returns: boolean
           }
+      coach_valuta: {
+        Args: { p_messaggio: string; p_voto: number }
+        Returns: undefined
+      }
       crm_accetta: {
         Args: { p_caselle: boolean[]; p_versione: number }
         Returns: string
