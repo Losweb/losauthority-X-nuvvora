@@ -69,48 +69,54 @@ export function GiornoStories({
         ) : null}
       </header>
 
-      {/* Sul telefono le storie scorrono di lato, come su Instagram (si vede l'inizio della prossima);
-          da sm in su, fuori dalla chat, stanno in griglia. */}
-      <ol
-        aria-label={`${totale} storie`}
-        className={cn(
-          "flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]",
-          compatto ? "-mx-1 px-1" : "-mx-4 scroll-px-4 px-4 sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-x-4 sm:gap-y-6 sm:overflow-visible sm:px-0 sm:pb-0",
-        )}
-      >
-        {g.storie.map((s, i) => (
-          <li key={i} className={cn("grid shrink-0 snap-start content-start gap-2.5", compatto ? "w-[min(66vw,230px)] sm:w-[210px]" : "w-[min(72vw,250px)] sm:w-auto sm:max-w-[270px]")}>
-            <TelefonoStoria s={s} indice={i} totale={totale} utente={utente} />
-            <div className="grid gap-1.5 text-[13.5px] leading-snug">
-              {s.quando ? (
-                <p className="flex items-center gap-1.5 text-[14px] font-semibold">
-                  <Clock className="size-3.5 shrink-0" aria-hidden /> {s.quando}
+      {/* Sul telefono le storie scorrono di lato una alla volta, CENTRATE (29/11/2026, Wesley: «vedo una storia
+          e metà dell'altra»): ogni telefono è l'80% della larghezza, si ferma al centro e ai lati si vede solo
+          un filo della precedente e della successiva. Le misure sono in cqw (larghezza del contenitore),
+          così vale anche dentro la chat e la scheda del calendario. Da sm: griglia, o striscia nella chat. */}
+      <div className={cn("@container", compatto ? "-mx-1" : "-mx-4 sm:mx-0")}>
+        <ol
+          aria-label={`${totale} storie`}
+          className={cn(
+            "flex snap-x snap-mandatory gap-3 overflow-x-auto px-[calc((100cqw_-_min(80cqw,280px))/2)] pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            compatto
+              ? "sm:px-1 sm:[scrollbar-width:thin]"
+              : "sm:grid sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-x-4 sm:gap-y-6 sm:overflow-visible sm:px-0 sm:pb-0",
+          )}
+        >
+          {g.storie.map((s, i) => (
+            <li key={i} className={cn("grid w-[min(80cqw,280px)] shrink-0 snap-center content-start gap-2.5", compatto ? "sm:w-[210px] sm:snap-start" : "sm:w-auto sm:max-w-[270px]")}>
+              <TelefonoStoria s={s} indice={i} totale={totale} utente={utente} />
+              <div className="grid gap-1.5 text-[13.5px] leading-snug">
+                {s.quando ? (
+                  <p className="flex items-center gap-1.5 text-[14px] font-semibold">
+                    <Clock className="size-3.5 shrink-0" aria-hidden /> {s.quando}
+                  </p>
+                ) : null}
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-bold">
+                    Storia {i + 1} di {totale}
+                  </span>
+                  {s.segnale ? <span className="rounded-full border bg-card px-2 py-px text-[11.5px] font-semibold">{s.segnale}</span> : null}
                 </p>
-              ) : null}
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="font-bold">
-                  Storia {i + 1} di {totale}
-                </span>
-                {s.segnale ? <span className="rounded-full border bg-card px-2 py-px text-[11.5px] font-semibold">{s.segnale}</span> : null}
-              </p>
-              {s.formato ? <p className="text-muted-foreground">{s.formato}</p> : null}
-              {s.fonte ? <p className="text-[12.5px] text-muted-foreground">Da: {s.fonte}</p> : null}
-              {s.voce ? (
-                <p className="rounded-r-lg border-l-[3px] border-foreground/60 bg-card px-2.5 py-1.5">
-                  <span className="mb-0.5 block text-[11px] font-semibold tracking-wide text-muted-foreground">COSA DICI</span>
-                  <ConSegnaposto testo={s.voce} />
-                </p>
-              ) : null}
-              {s.alternativa ? (
-                <p className="rounded-r-lg border-l-[3px] border-border bg-card px-2.5 py-1.5">
-                  <span className="mb-0.5 block text-[11px] font-semibold tracking-wide text-muted-foreground">ALTERNATIVA</span>
-                  <ConSegnaposto testo={s.alternativa} />
-                </p>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ol>
+                {s.formato ? <p className="text-muted-foreground">{s.formato}</p> : null}
+                {s.fonte ? <p className="text-[12.5px] text-muted-foreground">Da: {s.fonte}</p> : null}
+                {s.voce ? (
+                  <p className="rounded-r-lg border-l-[3px] border-foreground/60 bg-card px-2.5 py-1.5">
+                    <span className="mb-0.5 block text-[11px] font-semibold tracking-wide text-muted-foreground">COSA DICI</span>
+                    <ConSegnaposto testo={s.voce} />
+                  </p>
+                ) : null}
+                {s.alternativa ? (
+                  <p className="rounded-r-lg border-l-[3px] border-border bg-card px-2.5 py-1.5">
+                    <span className="mb-0.5 block text-[11px] font-semibold tracking-wide text-muted-foreground">ALTERNATIVA</span>
+                    <ConSegnaposto testo={s.alternativa} />
+                  </p>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
 
       {g.dopo.length ? (
         compatto ? (
