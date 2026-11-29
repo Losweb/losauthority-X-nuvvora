@@ -29,12 +29,12 @@ function ConversazioneDopo({ righe }: { righe: RigaDopo[] }) {
  * Un giorno del piano: titolo della sequenza, a chi parla, cosa deve succedere alla fine,
  * poi le storie disegnate una per una e la conversazione del dopo.
  */
-export function GiornoStories({ g, utente }: { g: GiornoPiano; utente: string }) {
+export function GiornoStories({ g, utente, senzaTitolo = false }: { g: GiornoPiano; utente: string; /** Il titolo è già scritto sopra (la scheda del calendario). */ senzaTitolo?: boolean }) {
   const totale = g.storie.length;
   return (
     <section className="grid gap-4">
       <header className="grid gap-1.5">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <div className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1", senzaTitolo && "hidden")}>
           {/* Il giorno è già scritto nella scheda scelta sopra: qui basta il nome della sequenza. */}
           <h3 className="text-[20px] leading-tight font-bold">{g.titolo || NOME_GIORNO[g.giorno]}</h3>
           {g.per ? <span className="rounded-full border bg-card px-2.5 py-0.5 text-[12px] font-semibold">per {g.per}</span> : null}

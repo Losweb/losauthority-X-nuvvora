@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { PianoStories } from "@stories-forma/forma";
+import { pulisciPiano, type PianoStories } from "@stories-forma/forma";
 import { supabase } from "@/integrations/supabase/client";
 import { erroreMutation, invocaEdge } from "@/shared/utils/invocaEdge";
 
@@ -30,7 +30,8 @@ export function usePianiStories(clienteId: string | undefined) {
         .order("created_at", { ascending: false })
         .limit(12);
       if (error) throw error;
-      return (data ?? []) as unknown as RigaPiano[];
+      // Il contenuto si ripulisce anche in lettura: i piani scritti prima di una correzione della forma restano in ordine.
+      return ((data ?? []) as unknown as RigaPiano[]).map((r) => ({ ...r, contenuto: pulisciPiano(r.contenuto) }));
     },
   });
 }

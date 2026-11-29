@@ -3606,6 +3606,82 @@ export type Database = {
           },
         ]
       }
+      storie_calendario: {
+        Row: {
+          cliente_id: string
+          created_at: string
+          data: string
+          dopo: Json
+          fine: string | null
+          giorno: string | null
+          id: string
+          note: string | null
+          per: string | null
+          piano_id: string | null
+          reel: string | null
+          stato: string
+          storie: Json
+          titolo: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          created_at?: string
+          data: string
+          dopo?: Json
+          fine?: string | null
+          giorno?: string | null
+          id?: string
+          note?: string | null
+          per?: string | null
+          piano_id?: string | null
+          reel?: string | null
+          stato?: string
+          storie?: Json
+          titolo: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          created_at?: string
+          data?: string
+          dopo?: Json
+          fine?: string | null
+          giorno?: string | null
+          id?: string
+          note?: string | null
+          per?: string | null
+          piano_id?: string | null
+          reel?: string | null
+          stato?: string
+          storie?: Json
+          titolo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storie_calendario_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storie_calendario_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storie_calendario_piano_id_fkey"
+            columns: ["piano_id"]
+            isOneToOne: false
+            referencedRelation: "piano_stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sync_stati: {
         Row: {
           chiave: string

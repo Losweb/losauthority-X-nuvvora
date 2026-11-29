@@ -1,13 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, CalendarPlus, Trash2, WandSparkles, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ArrowLeft, ArrowRight, CalendarCheck, CalendarPlus, Trash2, WandSparkles, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth";
 import { useMappaAvatar } from "@/features/avatar";
 import { PensieroAura } from "@/features/idee";
 import { useOffertaCliente } from "@/features/offerta";
 import { usePosizionamento } from "@/features/posizionamento";
 import { primoNome } from "@/features/scheda";
-import { InizioPiano, SchedaPiano, useCambiaPiano, useCreaPiano, useEliminaPiano, usePianiStories, type RigaPiano } from "@/features/stories";
+import { InizioPiano, PortaNelCalendarioDialog, SchedaPiano, useCambiaPiano, useCreaPiano, useEliminaPiano, usePianiStories, type RigaPiano } from "@/features/stories";
 import { AuraSfera } from "@/shared/components/brand/AuraSfera";
 import {
   AlertDialog,
@@ -84,6 +84,8 @@ export default function PianoStoriesPage() {
   const [scelto, setScelto] = useState<string | null>(null);
   const [cambiaAperto, setCambiaAperto] = useState(false);
   const [nuova, setNuova] = useState(false);
+  const [daPortare, setDaPortare] = useState<RigaPiano | null>(null);
+  const navigate = useNavigate();
   const [daEliminare, setDaEliminare] = useState<RigaPiano | null>(null);
   if (!utente) return null;
 
@@ -160,7 +162,10 @@ export default function PianoStoriesPage() {
 
   const azioni = (
     <>
-      <Button disabled={auraScrive} onClick={() => setCambiaAperto((v) => !v)}>
+      <Button disabled={auraScrive} onClick={() => setDaPortare(piano)}>
+        <CalendarCheck aria-hidden /> Porta nel calendario
+      </Button>
+      <Button variant="outline" disabled={auraScrive} onClick={() => setCambiaAperto((v) => !v)}>
         <WandSparkles aria-hidden /> Cambia con Aura
       </Button>
       <AltreAzioni
@@ -202,6 +207,16 @@ export default function PianoStoriesPage() {
       ) : null}
 
       <SchedaPiano p={piano.contenuto} utente={handle} />
+
+      <PortaNelCalendarioDialog
+        clienteId={utente.id}
+        piano={daPortare}
+        onChiudi={() => setDaPortare(null)}
+        onFatto={() => {
+          setDaPortare(null);
+          navigate("/area/workflow?tipo=stories");
+        }}
+      />
 
       <AlertDialog open={!!daEliminare} onOpenChange={(v) => (v ? null : setDaEliminare(null))}>
         <AlertDialogContent>
