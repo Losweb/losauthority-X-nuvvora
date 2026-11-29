@@ -40,7 +40,7 @@ export function PortaNelCalendarioDialog({ clienteId, piano, onChiudi, onFatto }
           <Input type="date" value={scelta} onChange={(e) => setScelta(e.target.value)} className="w-fit font-normal" />
         </label>
         {lunedi ? (
-          <ul className="grid gap-1 text-[14px]">
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-1 text-[14px]">
             {giorni.map((g) => (
               <li key={g.giorno} className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 truncate">

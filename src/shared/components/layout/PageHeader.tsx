@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 interface PageHeaderProps {
   titolo: string;
@@ -6,12 +7,14 @@ interface PageHeaderProps {
   /** Occhiello sopra il titolo (es. "La tua area · Marco"). */
   occhiello?: string;
   azioni?: ReactNode;
+  /** Per le pagine che gestiscono da sé lo spazio sotto (es. «mb-0»). */
+  className?: string;
 }
 
 /** Intestazione di pagina (Seto): occhiello, titolo display (28–32px, 700), sottotitolo in body-sm e azioni a destra. */
-export function PageHeader({ titolo, sottotitolo, occhiello, azioni }: PageHeaderProps) {
+export function PageHeader({ titolo, sottotitolo, occhiello, azioni, className }: PageHeaderProps) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className={cn("mb-6 flex flex-wrap items-end justify-between gap-4", className)}>
       <div className="grid min-w-0 gap-1.5">
         {occhiello ? <p className="eyebrow">{occhiello}</p> : null}
         <h2 className="text-[28px] leading-[1.15] break-words sm:text-[32px]">{titolo}</h2>

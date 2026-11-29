@@ -74,7 +74,7 @@ function RispostaAura({ m, utente, onPorta, onRiprova, occupato }: { m: Messaggi
                 </Link>
               </>
             ) : (
-              <Button size="sm" onClick={onPorta}>
+              <Button className="w-full sm:w-auto" onClick={onPorta}>
                 <CalendarPlus aria-hidden /> Porta nel calendario
               </Button>
             )}

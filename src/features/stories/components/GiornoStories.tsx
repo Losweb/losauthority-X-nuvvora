@@ -69,28 +69,30 @@ export function GiornoStories({
         ) : null}
       </header>
 
+      {/* Sul telefono le storie scorrono di lato, come su Instagram (si vede l'inizio della prossima);
+          da sm in su, fuori dalla chat, stanno in griglia. */}
       <ol
+        aria-label={`${totale} storie`}
         className={cn(
-          compatto
-            ? "-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]"
-            : "grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-4 gap-y-6",
+          "flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]",
+          compatto ? "-mx-1 px-1" : "-mx-4 scroll-px-4 px-4 sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-x-4 sm:gap-y-6 sm:overflow-visible sm:px-0 sm:pb-0",
         )}
       >
         {g.storie.map((s, i) => (
-          <li key={i} className={cn("grid content-start gap-2.5", compatto ? "w-[180px] shrink-0 snap-start sm:w-[200px]" : "max-w-[270px]")}>
+          <li key={i} className={cn("grid shrink-0 snap-start content-start gap-2.5", compatto ? "w-[min(66vw,230px)] sm:w-[210px]" : "w-[min(72vw,250px)] sm:w-auto sm:max-w-[270px]")}>
             <TelefonoStoria s={s} indice={i} totale={totale} utente={utente} />
             <div className="grid gap-1.5 text-[13.5px] leading-snug">
+              {s.quando ? (
+                <p className="flex items-center gap-1.5 text-[14px] font-semibold">
+                  <Clock className="size-3.5 shrink-0" aria-hidden /> {s.quando}
+                </p>
+              ) : null}
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-bold">
                   Storia {i + 1} di {totale}
                 </span>
                 {s.segnale ? <span className="rounded-full border bg-card px-2 py-px text-[11.5px] font-semibold">{s.segnale}</span> : null}
               </p>
-              {s.quando ? (
-                <p className="flex items-center gap-1.5 font-semibold">
-                  <Clock className="size-3.5 shrink-0" aria-hidden /> {s.quando}
-                </p>
-              ) : null}
               {s.formato ? <p className="text-muted-foreground">{s.formato}</p> : null}
               {s.fonte ? <p className="text-[12.5px] text-muted-foreground">Da: {s.fonte}</p> : null}
               {s.voce ? (

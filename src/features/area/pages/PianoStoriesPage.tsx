@@ -75,27 +75,28 @@ export default function PianoStoriesPage() {
   const [daRinominare, setDaRinominare] = useState<RigaPiano | null>(null);
   if (!utente) return null;
 
+  // Sul telefono: titolo, poi le due schede a tutta larghezza (sono la scelta principale della pagina).
   const intestazione = (azioni?: ReactNode) => (
-    <>
+    <div className="grid gap-3">
       <Link to="/area/dashboard" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-coarse:-my-2 pointer-coarse:min-h-9 pointer-coarse:py-2">
         <ArrowLeft className="size-3.5" aria-hidden /> Il tuo percorso
       </Link>
-      <PageHeader titolo="Piano Stories" azioni={azioni} />
+      <PageHeader titolo="Piano Stories" azioni={azioni} className="mb-0 items-center" />
       <Tabs value={vista} onValueChange={(v) => setParametri(v === "settimana" ? { vista: "settimana" } : {}, { replace: true })}>
-        <TabsList aria-label="Quali storie" className="pointer-coarse:min-h-[42px]">
-          <TabsTrigger value="oggi" className="pointer-coarse:min-h-9">
+        <TabsList aria-label="Quali storie" className="grid w-full grid-cols-2 sm:inline-flex sm:w-fit pointer-coarse:min-h-[46px]">
+          <TabsTrigger value="oggi" className="sm:px-5 pointer-coarse:min-h-10">
             <MessageSquareText aria-hidden /> Oggi
           </TabsTrigger>
-          <TabsTrigger value="settimana" className="pointer-coarse:min-h-9">
+          <TabsTrigger value="settimana" className="sm:px-5 pointer-coarse:min-h-10">
             <CalendarDays aria-hidden /> Settimana
           </TabsTrigger>
         </TabsList>
       </Tabs>
-    </>
+    </div>
   );
 
-  if (piani.isLoading || avatar.isLoading || offerta.isLoading) return <div className="grid gap-7">{intestazione()}<SkeletonBlocco altezza="h-96" /></div>;
-  if (piani.isError) return <div className="grid gap-7">{intestazione()}<ErroreCaricamento /></div>;
+  if (piani.isLoading || avatar.isLoading || offerta.isLoading) return <div className="grid gap-5">{intestazione()}<SkeletonBlocco altezza="h-96" /></div>;
+  if (piani.isError) return <div className="grid gap-5">{intestazione()}<ErroreCaricamento /></div>;
 
   const handle = posizionamento.data?.contenuto.profilo?.utente || nome?.toLowerCase() || "il_tuo_profilo";
   const tutti = piani.data ?? [];
@@ -108,7 +109,7 @@ export default function PianoStoriesPage() {
   // Prima avatar e offerta: le storie parlano a una persona precisa e portano a un'offerta precisa.
   if (!pronti.length && (!avatarPronto || !offertaPronta)) {
     return (
-      <div className="grid gap-7">
+      <div className="grid gap-5">
         {intestazione()}
         <Riquadro
           titolo={avatarPronto ? "Prima la tua offerta" : "Prima il tuo avatar"}
@@ -149,7 +150,7 @@ export default function PianoStoriesPage() {
   // Aura sta scrivendo un piano nuovo (non c'è ancora niente da mostrare, o ne ha appena chiesto un altro).
   if (auraScrive && (crea.isPending || ultimo?.stato === "in_corso" || !pronti.length)) {
     return (
-      <div className="grid gap-7">
+      <div className="grid gap-5">
         {intestazione()}
         <Riquadro sfera={false} titolo="Aura sta scrivendo la tua settimana di storie" testo="Rilegge avatar e offerta, sceglie la promessa della settimana e scrive le storie una per una.">
           <PensieroAura fasi={FASI} stima="Può volerci un paio di minuti." intervalloMs={18000} />
@@ -161,7 +162,7 @@ export default function PianoStoriesPage() {
   // Nessun piano ancora, o ne vuole uno nuovo: si inizia dalle domande di Aura.
   if (!pronti.length || nuova) {
     return (
-      <div className="grid gap-7">
+      <div className="grid gap-5">
         {intestazione()}
         <InizioPiano
           nome={nome ?? undefined}
@@ -180,37 +181,42 @@ export default function PianoStoriesPage() {
 
   const piano = pronti.find((p) => p.id === scelto) ?? pronti[0];
 
-  const azioni = (
-    <>
-      <Button disabled={auraScrive} onClick={() => setDaPortare(piano)}>
-        <CalendarCheck aria-hidden /> Porta nel calendario
-      </Button>
-      <Button variant="outline" disabled={auraScrive} onClick={() => setCambiaAperto((v) => !v)}>
-        <WandSparkles aria-hidden /> Cambia con Aura
-      </Button>
-      <AltreAzioni
-        voci={[
-          { etichetta: "Nuova settimana", icona: CalendarPlus, onClick: () => setNuova(true), disabilitata: auraScrive },
-          { etichetta: "Rinomina questa settimana", icona: Pencil, onClick: () => setDaRinominare(piano), disabilitata: auraScrive },
-          { etichetta: "Elimina questo piano", icona: Trash2, onClick: () => setDaEliminare(piano), distruttiva: true, disabilitata: auraScrive },
-        ]}
-      />
-    </>
-  );
-
   return (
-    <div className="grid gap-6">
-      {intestazione(azioni)}
+    <div className="grid gap-5">
+      {intestazione()}
 
-      <ScegliSettimana
-        piani={pronti}
-        apertoId={piano.id}
-        bloccato={auraScrive}
-        onApri={setScelto}
-        onRinomina={setDaRinominare}
-        onElimina={setDaEliminare}
-        onNuova={() => setNuova(true)}
-      />
+      {/* Le azioni della settimana: sul telefono su due righe (quale settimana + ⋯, poi i due tasti), da md in una. */}
+      <div className="grid gap-2 md:flex md:items-center md:gap-3">
+        <div className="flex min-w-0 items-center gap-2 md:flex-1">
+          <div className="min-w-0 flex-1">
+            <ScegliSettimana
+              piani={pronti}
+              apertoId={piano.id}
+              bloccato={auraScrive}
+              onApri={setScelto}
+              onRinomina={setDaRinominare}
+              onElimina={setDaEliminare}
+              onNuova={() => setNuova(true)}
+            />
+          </div>
+          <AltreAzioni
+            voci={[
+              { etichetta: "Nuova settimana", icona: CalendarPlus, onClick: () => setNuova(true), disabilitata: auraScrive },
+              { etichetta: "Rinomina questa settimana", icona: Pencil, onClick: () => setDaRinominare(piano), disabilitata: auraScrive },
+              { etichetta: "Elimina questo piano", icona: Trash2, onClick: () => setDaEliminare(piano), distruttiva: true, disabilitata: auraScrive },
+            ]}
+          />
+        </div>
+        <div className="flex gap-2">
+          <Button className="flex-1 md:flex-none" disabled={auraScrive} onClick={() => setDaPortare(piano)}>
+            <CalendarCheck aria-hidden /> Porta nel calendario
+          </Button>
+          <Button variant="outline" disabled={auraScrive} aria-expanded={cambiaAperto} onClick={() => setCambiaAperto((v) => !v)}>
+            <WandSparkles aria-hidden /> <span className="sm:hidden">Cambia</span>
+            <span className="hidden sm:inline">Cambia con Aura</span>
+          </Button>
+        </div>
+      </div>
 
       {cambiaAperto || cambia.isPending ? (
         <section aria-label="Chiedi ad Aura di cambiare" className="relative grid max-w-[860px] gap-3 rounded-2xl border bg-card/70 p-4 md:p-5">

@@ -35,7 +35,9 @@ export function SchedaPiano({ p, utente }: { p: PianoStories; utente: string }) 
   function apri(g: Giorno) {
     setScelto(g);
     const el = barra.current;
-    if (el && el.getBoundingClientRect().top < 8) el.scrollIntoView({ block: "start" });
+    // Sul telefono la barra del sito resta in alto (64 px): la barra dei giorni si attacca subito sotto.
+    const alto = window.matchMedia("(min-width: 768px)").matches ? 8 : 72;
+    if (el && el.getBoundingClientRect().top < alto) el.scrollIntoView({ block: "start" });
   }
 
   const haAngolo = !!(p.promessa || p.per_chi || p.segnale || p.regalo);
@@ -45,7 +47,7 @@ export function SchedaPiano({ p, utente }: { p: PianoStories; utente: string }) 
       {haAngolo || p.da_preparare?.length ? (
         <section className="max-w-[860px] divide-y rounded-2xl border bg-card/70 px-4 md:px-5">
           {haAngolo ? (
-            <Dettaglio titolo="Angolo della settimana" riassunto={`${totale} storie in ${giorni.length} giorni`}>
+            <Dettaglio titolo="Angolo della settimana" riassunto={`${totale} storie`}>
               {p.promessa ? <p className="text-[18px] leading-snug font-bold">{p.promessa}</p> : null}
               <dl className="grid gap-3">
                 {p.per_chi ? <Voce etichetta="A chi parla" testo={p.per_chi} /> : null}
@@ -68,7 +70,7 @@ export function SchedaPiano({ p, utente }: { p: PianoStories; utente: string }) 
       ) : null}
 
       {giorni.length > 1 ? (
-        <div ref={barra} role="tablist" aria-label="Giorni del piano" className="sticky top-0 z-10 -mx-1 flex gap-1.5 overflow-x-auto bg-background/95 px-1 py-2.5 backdrop-blur-sm [scrollbar-width:none]">
+        <div ref={barra} role="tablist" aria-label="Giorni del piano" className="sticky top-(--header-h) z-10 -mx-4 flex scroll-mt-(--header-h) gap-1.5 overflow-x-auto bg-background/95 px-4 py-2.5 backdrop-blur-sm [scrollbar-width:none] md:top-0 md:-mx-1 md:scroll-mt-0 md:px-1">
           {giorni.map((g, i) => {
             const attivo = i === indice;
             return (
@@ -97,9 +99,13 @@ export function SchedaPiano({ p, utente }: { p: PianoStories; utente: string }) 
         <div id="giorno-aperto" role={giorni.length > 1 ? "tabpanel" : undefined} aria-labelledby={giorni.length > 1 ? `scheda-${giorno.giorno}` : undefined} className="grid grid-cols-1 gap-6">
           <GiornoStories key={giorno.giorno} g={giorno} utente={utente} />
           {dopo ? (
-            <Button variant="outline" className="justify-self-start" onClick={() => apri(dopo.giorno)}>
-              {NOME_GIORNO[dopo.giorno]}
-              {dopo.titolo ? `: ${dopo.titolo}` : ""} <ArrowRight aria-hidden />
+            <Button variant="outline" className="h-auto min-h-10 w-full justify-between py-2 text-left whitespace-normal sm:w-auto sm:justify-self-start" onClick={() => apri(dopo.giorno)}>
+              <span className="min-w-0">
+                <span className="block text-[12px] font-normal text-muted-foreground">Giorno dopo</span>
+                {NOME_GIORNO[dopo.giorno]}
+                {dopo.titolo ? `: ${dopo.titolo}` : ""}
+              </span>
+              <ArrowRight aria-hidden />
             </Button>
           ) : null}
         </div>
