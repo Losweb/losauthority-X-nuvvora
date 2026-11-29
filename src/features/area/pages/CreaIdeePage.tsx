@@ -210,8 +210,11 @@ export default function CreaIdeePage() {
       ) : null}
 
       <section className="flex min-h-0 min-w-0 flex-col" aria-label="Studio di Aura">
-        <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        {/* Sul telefono scorre la pagina (29/11/2026, Wesley: «devo risalire tutta la chat per arrivare ai tasti»):
+            l'intestazione si «scioglie» (max-md:contents) e la riga di sessione e «Salvate» resta attaccata sotto
+            la barra del sito; il titolo scorre via. Da md la chat scorre nel suo riquadro e non serve. */}
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3 max-md:contents">
+          <div className="flex items-center gap-3 max-md:mb-3">
             {!railAperto ? (
               <Button
                 size="icon"
@@ -229,8 +232,8 @@ export default function CreaIdeePage() {
               <h2 className="text-[28px] leading-tight">Idee</h2>
             </div>
           </div>
-          {/* Su telefono il gruppo va a capo e si stringe (la select per prima): «Salvate» resta visibile. */}
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+          {/* Su telefono il gruppo si stringe (la select per prima): «Salvate» resta visibile. */}
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-md:sticky max-md:top-(--header-h) max-md:z-20 max-md:-mx-4 max-md:mb-3 max-md:justify-between max-md:bg-background/95 max-md:px-4 max-md:py-2 max-md:backdrop-blur-sm">
             {!railAperto ? (
               <Button size="sm" variant="outline" className="hidden lg:inline-flex" disabled={sessioneId === null} onClick={() => apriSessione(null)}>
                 <Plus aria-hidden /> Nuova sessione

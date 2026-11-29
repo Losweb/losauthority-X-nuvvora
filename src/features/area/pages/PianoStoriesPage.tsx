@@ -78,20 +78,18 @@ export default function PianoStoriesPage() {
   const [daRinominare, setDaRinominare] = useState<RigaPiano | null>(null);
   if (!utente) return null;
 
-  // Sul telefono: titolo, poi le due schede a tutta larghezza (sono la scelta principale della pagina).
-  // Con `fissa` (la chat di «Oggi», 29/11/2026: «devo scorrere tutta la chat per arrivare ai tasti») le
-  // schede restano attaccate sotto la barra del sito mentre si scorre: sono un fratello diretto del
-  // contenitore della pagina, così lo «sticky» vale per tutta la chat e non solo per l'intestazione.
+  // Titolo, poi le due schede a tutta larghezza. Con `fissa` (chat di «Oggi», 29/11/2026) schede e ⋯ restano
+  // attaccate in alto mentre si scorre: sono figlie dirette della pagina, così lo «sticky» vale per tutta la chat.
   const intestazione = (azioni?: ReactNode, fissa = false) => (
     <>
       <div className="grid gap-3">
         <Link to="/area/dashboard" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-coarse:-my-2 pointer-coarse:min-h-9 pointer-coarse:py-2">
           <ArrowLeft className="size-3.5" aria-hidden /> Il tuo percorso
         </Link>
-        <PageHeader titolo="Piano Stories" azioni={azioni} className="mb-0 items-center" />
+        <PageHeader titolo="Piano Stories" azioni={fissa ? undefined : azioni} className="mb-0 items-center" />
       </div>
-      <div className={cn("-mt-2", fissa && "sticky top-(--header-h) z-20 -mx-4 bg-background/95 px-4 py-2 backdrop-blur-sm md:top-0 md:-mx-1 md:px-1")}>
-        <Tabs value={vista} onValueChange={(v) => setParametri(v === "settimana" ? { vista: "settimana" } : {}, { replace: true })}>
+      <div className={cn("-mt-2", fissa && "sticky top-(--header-h) z-20 -mx-4 flex items-center gap-2 bg-background/95 px-4 py-2 backdrop-blur-sm md:top-0 md:-mx-1 md:px-1")}>
+        <Tabs className={cn(fissa && "min-w-0 flex-1")} value={vista} onValueChange={(v) => setParametri(v === "settimana" ? { vista: "settimana" } : {}, { replace: true })}>
           <TabsList aria-label="Quali storie" className="grid w-full grid-cols-2 sm:inline-flex sm:w-fit pointer-coarse:min-h-[46px]">
             <TabsTrigger value="oggi" className="sm:px-5 pointer-coarse:min-h-10">
               <MessageSquareText aria-hidden /> Oggi
@@ -101,6 +99,7 @@ export default function PianoStoriesPage() {
             </TabsTrigger>
           </TabsList>
         </Tabs>
+        {fissa ? azioni : null}
       </div>
     </>
   );
