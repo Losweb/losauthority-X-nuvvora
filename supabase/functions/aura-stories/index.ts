@@ -21,7 +21,7 @@ import { logError } from "../_shared/log.ts";
 import { controllaCrediti } from "../_shared/crediti.ts";
 import { contaStorie, pulisciPiano, type PianoStories } from "../_shared/stories/forma.ts";
 import { avatarDi } from "../aura-offerta/avatar.ts";
-import { datiCliente, offertaDi, riga } from "./dati.ts";
+import { datiCliente, fattiVeri, offertaDi, riga } from "./dati.ts";
 import { costruisciPrompt, costruisciPromptDomande, SYSTEM, SYSTEM_DOMANDE } from "./prompt.ts";
 import { storieOggi } from "./oggi.ts";
 
@@ -101,10 +101,10 @@ function estrai(testo: string): PianoStories | null {
 
 /** Fa scrivere il piano ad Aura e lo salva nella riga `pianoId`. Lancia HttpError se non riesce. */
 async function scrivi(admin: SupabaseClient, clienteId: string, pianoId: string, richiesta: string | undefined, attuale: PianoStories | undefined, signal: AbortSignal) {
-  const dati = await datiCliente(admin, clienteId, pianoId);
+  const [dati, fatti] = await Promise.all([datiCliente(admin, clienteId, pianoId), fattiVeri(admin, clienteId)]);
   const testo = await streamAnthropicText({
     system: SYSTEM,
-    user: costruisciPrompt({ ...dati, richiesta, attuale: attuale ? JSON.stringify(attuale) : undefined }),
+    user: costruisciPrompt({ ...dati, fatti, richiesta, attuale: attuale ? JSON.stringify(attuale) : undefined }),
     // Il piano è lungo (una ventina di storie): spazio largo e poco ragionamento, o la risposta si taglia
     // e supera i 150 s della Edge Function (prima prova, 29/11/2026: 13.000 token in 115 s, JSON troncato).
     maxTokens: 10000,

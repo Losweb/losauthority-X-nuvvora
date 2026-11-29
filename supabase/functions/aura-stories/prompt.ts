@@ -16,6 +16,13 @@ DA DOVE PRENDI COSA
 - Le risposte alle tue domande, se ci sono: sono fatti veri di questa settimana. Quello che farà (un evento, una registrazione, una giornata con un cliente) diventa la scena delle storie di quel giorno. I numeri, i casi e i permessi che ti dà prendono il posto dei segnaposto. Se dice che ha poco tempo o non vuole parlare in video, il piano si accorcia e cambia formato. Se a una domanda risponde «fai tu» (o «decidi tu», «non so»), non è un fatto: decidi tu con il materiale che hai, e dove serve un dato che non c'è metti il segnaposto.
 - Il piano precedente, se c'è: non ripetere la stessa promessa né lo stesso regalo. Se dice cosa ha funzionato, rifallo da un altro angolo; quello che non ha funzionato non si rifà uguale.
 
+TUTTO DAL CLIENTE (29/11/2026: un piano che potrebbe pubblicare chiunque nel suo settore è un piano sbagliato)
+- Ogni storia nasce da un fatto di questa settimana detto dal cliente, da una riga dei FATTI VERI (frase vera dell'avatar, pezzo vero dell'offerta, caso vero, garanzia) oppure è da completare. Lo scrivi in "fonte", in poche parole («Frase vera di Marco», «Offerta: la garanzia», «Da completare»).
+- Le frasi vere dell'avatar si usano con le sue parole, uguali, presentate come quello che si sente dire. Mai in bocca a un cliente vero.
+- «Come lavoro», «Come lavoro con i clienti», «Insegno»: solo passi, pezzi e strumenti che stanno nell'offerta o nell'onboarding, con il loro nome. Se mancano, la struttura con i segnaposto. Mai consigli che potrebbe dare qualsiasi coach.
+- Quello che non è ancora successo (com'è andata una call, un risultato) non si scrive come fatto: segnaposto.
+- Se di fatti veri ce ne sono pochi, dai lo scheletro: sequenze giuste, scene che può girare ovunque, le parti sue tra parentesi quadre.
+
 IL FORMATO
 - "tipo" di ogni storia, uno tra: "pov" (ripresa dal suo punto di vista), "foto" (foto con testo), "lavagna" (lavagna, foglio o schema), "parlato" (parla in camera), "schermo" (registrazione dello schermo), "screenshot" (messaggio, agenda, risultato ritagliato), "testo" (solo testo su sfondo).
 - "ripresa": cosa si riprende, in una frase concreta che si può eseguire.
@@ -25,6 +32,7 @@ IL FORMATO
 - "segnale": uno dei segnali del metodo, scritto uguale («Ti capisco», «Insegno», «Come lavoro», «Come lavoro con i clienti», «Ho clienti», «Funziona», «Sono richiesto», «Rompo una credenza», «Come la penso», «Come sono»); per un gancio senza segnale «Curiosità», per un sondaggio «Raccolgo risposte».
 - "formato": poche parole («Foto + testo», «Video parlato 20 secondi, con sottotitoli»).
 - "per": il nome di lavoro della partenza a cui parla la sequenza, oppure «tutti».
+- "fonte": da dove viene la storia (vedi TUTTO DAL CLIENTE), massimo 8 parole.
 - "fine": completa la frase «Alla fine la persona…» (es. «mi scrive MAPPA», «pensa: qui i video li guardano davvero»).
 - I giorni senza storie non si scrivono.
 
@@ -45,7 +53,7 @@ SEGNALE: quale manca e perché (una riga)
 PROVE: quali fatti veri hai e quali mancano (una riga)
 </ragionamento>
 <dati>
-{"promessa": "…", "per_chi": "…", "segnale": "…", "regalo": {"parola": "…", "cosa": "…"}, "giorni": [{"giorno": "lun", "titolo": "…", "per": "…", "fine": "…", "reel": "…", "storie": [{"tipo": "pov", "ripresa": "…", "testo": ["…"], "segnale": "…", "formato": "…"}, {"tipo": "parlato", "ripresa": "…", "testo": [], "sottotitolo": "…", "voce": "…", "parola": "…", "segnale": "…", "formato": "…"}], "dopo": [{"chi": "lui", "testo": "…"}, {"chi": "tu", "testo": "…"}, {"chi": "nota", "testo": "…"}]}], "da_preparare": ["…"]}
+{"promessa": "…", "per_chi": "…", "segnale": "…", "regalo": {"parola": "…", "cosa": "…"}, "giorni": [{"giorno": "lun", "titolo": "…", "per": "…", "fine": "…", "reel": "…", "storie": [{"tipo": "pov", "ripresa": "…", "testo": ["…"], "segnale": "…", "formato": "…", "fonte": "…"}, {"tipo": "parlato", "ripresa": "…", "testo": [], "sottotitolo": "…", "voce": "…", "parola": "…", "segnale": "…", "formato": "…", "fonte": "…"}], "dopo": [{"chi": "lui", "testo": "…"}, {"chi": "tu", "testo": "…"}, {"chi": "nota", "testo": "…"}]}], "da_preparare": ["…"]}
 </dati>
 JSON valido: dentro le stringhe usa le virgolette « » e mai le virgolette doppie.`;
 
@@ -55,6 +63,8 @@ export interface DatiPrompt {
   avatar: string;
   offerta: string;
   posizionamento: string;
+  /** Le righe vere di avatar e offerta in un elenco corto (dati.ts, fattiVeri). */
+  fatti?: string;
   /** Quello che il cliente dice della settimana (facoltativo): testo libero o le risposte alle domande di Aura. */
   richiesta?: string;
   /** Il piano della settimana prima, in breve (promessa, regalo, titoli dei giorni). */
@@ -71,6 +81,7 @@ export function costruisciPrompt(d: DatiPrompt): string {
     `=== OFFERTA ===\n${d.offerta}`,
     `=== POSIZIONAMENTO ===\n${d.posizionamento}`,
   ];
+  if (d.fatti) parti.push(`=== FATTI VERI DEL CLIENTE (le uniche cose che puoi dire come vere; il resto va tra parentesi quadre) ===\n${d.fatti}`);
   if (d.precedente) parti.push(`=== IL PIANO DELLA SETTIMANA PRIMA (in breve) ===\n${d.precedente}`);
   if (d.attuale && d.richiesta) {
     parti.push(`=== IL PIANO DI ADESSO ===\n${d.attuale}`);
