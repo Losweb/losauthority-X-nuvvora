@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { pulisciPiano, type PianoStories } from "@stories-forma/forma";
+import { pulisciPiano, type MixPilastri, type PianoStories } from "@stories-forma/forma";
 import { supabase } from "@/integrations/supabase/client";
 import { erroreMutation, invocaEdge } from "@/shared/utils/invocaEdge";
 
@@ -66,7 +66,7 @@ export function useDomandePiano() {
 export function useCreaPiano() {
   const invalida = useInvalida();
   return useMutation({
-    mutationFn: async (risposte: RispostaPiano[]) => invocaEdge<{ piano_id: string }>("aura-stories", { azione: "crea", risposte }),
+    mutationFn: async (m: { risposte: RispostaPiano[]; mix: MixPilastri }) => invocaEdge<{ piano_id: string }>("aura-stories", { azione: "crea", risposte: m.risposte, mix: m.mix }),
     onSettled: invalida,
     onError: erroreMutation("Aura non è riuscita a scrivere il piano"),
   });

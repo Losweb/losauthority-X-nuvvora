@@ -3,7 +3,12 @@ import { format, isToday, isYesterday, parseISO } from "date-fns";
 import { it } from "date-fns/locale";
 import { CalendarCheck, CalendarPlus, PenLine, RotateCcw } from "lucide-react";
 import { Link } from "react-router-dom";
+import { NOME_PILASTRO, type MixPilastri } from "@stories-forma/forma";
 import { ComposerAura, PensieroAura } from "@/features/idee";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
+import { cn } from "@/lib/utils";
+import { COLORE_PILASTRO } from "../pilastri";
+import { BarraMix, MixStorie } from "./MixStorie";
 import { AuraSfera } from "@/shared/components/brand/AuraSfera";
 import { Button } from "@/shared/components/ui/button";
 import { ErroreCaricamento, SkeletonBlocco } from "@/shared/components/layout/StatoCaricamento";
@@ -46,6 +51,12 @@ function IdeeProposte({ idee, onScegli, occupato }: { idee: IdeaOggi[]; onScegli
     <ol className="grid gap-2.5 md:ml-[42px]">
       {idee.map((idea, i) => (
         <li key={i} className="grid gap-2 rounded-2xl border bg-card/70 p-4">
+          {idea.pilastro ? (
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border bg-card px-2 py-0.5 text-[12px] font-semibold">
+              <span className={cn("size-2 rounded-full", COLORE_PILASTRO[idea.pilastro])} aria-hidden />
+              {NOME_PILASTRO[idea.pilastro]}
+            </span>
+          ) : null}
           <p className="flex items-baseline gap-2 text-[16px] leading-snug font-bold">
             <span className="text-muted-foreground tabular-nums">{i + 1}.</span>
             {idea.titolo}
@@ -117,7 +128,7 @@ function RispostaAura({ m, utente, onPorta, onRiprova, onScegli, occupato }: { m
  * cliente dice cosa fa oggi (o «fai tu»), Aura risponde con due righe e il set disegnato come sul
  * telefono; si chiede una modifica scrivendo ancora. I messaggi sono divisi per giorno.
  */
-export function StorieOggi({ clienteId, utente, nome }: { clienteId: string; utente: string; nome?: string }) {
+export function StorieOggi({ clienteId, utente, nome, mix, onMix }: { clienteId: string; utente: string; nome?: string; mix: MixPilastri; onMix: (m: MixPilastri) => void }) {
   const messaggi = useStorieOggi(clienteId);
   const chiedi = useChiediOggi(clienteId);
   const [inAttesa, setInAttesa] = useState<string | null>(null);
@@ -139,7 +150,7 @@ export function StorieOggi({ clienteId, utente, nome }: { clienteId: string; ute
 
   function manda(testo: string) {
     setInAttesa(testo);
-    chiedi.mutate(testo, {
+    chiedi.mutate({ richiesta: testo, mix }, {
       onSettled: () => setInAttesa(null),
       // Se fallisce il testo torna nel campo: basta un Invio per rimandarlo.
       onError: () => setSpunto(testo),
@@ -156,6 +167,19 @@ export function StorieOggi({ clienteId, utente, nome }: { clienteId: string; ute
 
   return (
     <section aria-label="Storie per oggi" className="grid w-full max-w-[880px] gap-6">
+      <Popover>
+        <PopoverTrigger render={<button type="button" className="grid w-full gap-1 rounded-xl border bg-card/70 px-4 py-2.5 text-left transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:max-w-[460px]" />}>
+          <span className="flex items-center justify-between text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">
+            Il tuo mix <span className="text-[13px] font-semibold tracking-normal text-foreground normal-case underline underline-offset-2">Cambia</span>
+          </span>
+          <BarraMix mix={mix} piccola />
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-[min(26rem,calc(100vw-2rem))] gap-3 p-4">
+          <p className="text-[14px] font-semibold">Quanto spazio a valore, connessione e vendita</p>
+          <MixStorie mix={mix} onChange={onMix} />
+        </PopoverContent>
+      </Popover>
+
       {vuota ? (
         <div className="grid gap-5 rounded-2xl border bg-card/70 p-6 md:p-8">
           <div className="flex items-start gap-4">

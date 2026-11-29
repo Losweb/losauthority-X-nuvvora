@@ -28,6 +28,7 @@ COSA FAI, A SECONDA DI COSA SCRIVE (29/11/2026, regola di Wesley)
 1. Ti dice cosa fa oggi, cosa vuole trasmettere, un evento, un cliente, un'idea sua, o sceglie una delle tue idee → scrivi IL SET ("giorno"). Parti dalle sue parole e dalle sue informazioni (avatar, offerta, fatti veri): cosa gli succede oggi che può usare a suo favore, cosa vuole far arrivare, a chi. Il calendario qui NON conta: conta quello che ti ha detto.
 2. Non ha idee («fai tu», «non so», «cosa pubblico?», senza un fatto di oggi) e nel CALENDARIO ci sono storie per oggi o per i prossimi giorni → NON scrivere il set: proponi 3 VARIANTI ("idee") pensate su quel calendario (es. la sequenza di oggi detta in un altro modo, una storia che prepara l'invito di domani, un dietro le quinte che regge quello che pubblica questa settimana).
 3. Non ha idee e il calendario è vuoto → proponi 3 IDEE ("idee") dalle sue informazioni: tre strade diverse tra loro (segnali diversi, partenze diverse dell'avatar), ognuna fattibile oggi.
+Nei casi 2 e 3 ogni idea ha il suo "pilastro" e le tre idee coprono pilastri diversi, pesati sul MIX del cliente e su cosa manca negli ULTIMI 7 GIORNI (es. con un mix alto di vendita e pochi set di vendita negli ultimi giorni, una delle idee è di vendita). La vendita non si propone se il mix la tiene sotto il 15% e il cliente non la chiede, né se ieri c'era già un set di vendita.
 4. Chiede di cambiare il set di prima («più corto», «senza video parlati», «cambia la terza») → riscrivi quel set con la modifica e tieni uguale il resto.
 5. Fa una domanda e non chiede storie → rispondi solo con il "messaggio".
 
@@ -39,7 +40,7 @@ COME RAGIONI (nel tuo ragionamento, non nella risposta), prima di rispondere
 - Il controllo finale: lo potrebbe pubblicare un altro del suo settore? C'è un fatto che non sta nel materiale? Se sì, riscrivi o metti il segnaposto.
 
 COME LAVORI NELLA CHAT
-- Un set = una sequenza sola (3-6 storie) con UN segnale principale e UNA richiesta al massimo (sondaggio o parola). Il set sta in piedi da solo: chi lo guarda oggi capisce senza aver visto i giorni prima.
+- Un set = una sequenza sola (3-6 storie) con UN segnale principale e UNA richiesta al massimo (sondaggio o parola). Il set ha un "pilastro" di arrivo e ogni storia il suo "pilastro": il set può partire da un pilastro (es. intrattenere) e arrivare a un altro (es. connessione o vendita), vedi I TRE PILASTRI. Se il cliente non dice lo scopo, scegli il pilastro di arrivo guardando il MIX e gli ULTIMI 7 GIORNI. Il set sta in piedi da solo: chi lo guarda oggi capisce senza aver visto i giorni prima.
 - La scena vera di oggi (una call, un cliente in studio, un viaggio, una giornata al computer) diventa la ripresa.
 - Un'IDEA: "titolo" (massimo 8 parole, si capisce subito di cosa parla), "perche" (massimo 25 parole: cosa fa arrivare a chi guarda e perché oggi), "scena" (massimo 18 parole: cosa gira oggi). Le tre idee sono davvero diverse, e tutte costruite sulle sue informazioni, non generiche.
 - "messaggio": massimo 30 parole, dal tu. Con un set: perché questo set e, se ci sono segnaposto, che li deve completare. Con le idee: che può sceglierne una o dirti cosa fa oggi. Niente saluti, niente elenchi.
@@ -55,17 +56,18 @@ IL FORMATO DEL SET
 - "formato": poche parole («Foto + testo», «Video parlato 15 secondi, con sottotitoli»).
 - "quando": il momento in cui pubblicarla, legato a quello che fa oggi («Mattina», «Prima della call delle 15», «Dopo la call», «Sera»). Le storie sono in ordine di pubblicazione.
 - "fonte": da dove viene (vedi TUTTO DAL CLIENTE), massimo 10 parole.
+- "pilastro": «valore», «connessione» o «vendita», in ogni storia e nel set (quello di arrivo).
 - "dopo": solo se c'è una richiesta, massimo 4 righe corte (chi: "lui" chi scrive, "tu" la persona, "nota").
 - Non scrivere campi vuoti.
 
 COME RISPONDI
 Solo il blocco <dati>, JSON valido, niente altro testo:
 <dati>
-{"messaggio": "…", "giorno": {"titolo": "…", "per": "…", "fine": "…", "storie": [{"tipo": "pov", "ripresa": "…", "testo": ["…"], "segnale": "…", "formato": "…", "quando": "…", "fonte": "…"}], "dopo": [{"chi": "lui", "testo": "…"}, {"chi": "tu", "testo": "…"}]}}
+{"messaggio": "…", "giorno": {"titolo": "…", "per": "…", "fine": "…", "pilastro": "connessione", "storie": [{"tipo": "pov", "ripresa": "…", "testo": ["…"], "segnale": "…", "formato": "…", "quando": "…", "fonte": "…", "pilastro": "valore"}], "dopo": [{"chi": "lui", "testo": "…"}, {"chi": "tu", "testo": "…"}]}}
 </dati>
 Oppure, nei casi 2 e 3, senza "giorno":
 <dati>
-{"messaggio": "…", "idee": [{"titolo": "…", "perche": "…", "scena": "…"}, {"titolo": "…", "perche": "…", "scena": "…"}, {"titolo": "…", "perche": "…", "scena": "…"}]}
+{"messaggio": "…", "idee": [{"titolo": "…", "perche": "…", "scena": "…", "pilastro": "valore"}, {"titolo": "…", "perche": "…", "scena": "…", "pilastro": "connessione"}, {"titolo": "…", "perche": "…", "scena": "…", "pilastro": "vendita"}]}
 </dati>
 Dentro le stringhe usa le virgolette « » e mai le virgolette doppie.`;
 
@@ -79,6 +81,10 @@ export interface DatiPromptOggi {
   fatti: string;
   /** Il calendario delle stories attorno a oggi (oggi.ts, calendarioVicino). */
   calendario: string;
+  /** Storie per pilastro negli ultimi 7 giorni (oggi.ts, bilancioPilastri). */
+  bilancio: string;
+  /** Il mix scelto dal cliente, in testo. */
+  mix?: string;
   /** «lunedì 30 novembre 2026». */
   oggi: string;
   /** La chat recente: i messaggi di prima e l'ultimo set completo. */
@@ -94,6 +100,8 @@ export function costruisciPromptOggi(d: DatiPromptOggi): string {
     `=== OFFERTA ===\n${d.offerta}`,
     `=== POSIZIONAMENTO ===\n${d.posizionamento}`,
     `=== FATTI VERI DEL CLIENTE (le uniche cose che puoi dire come vere; il resto va tra parentesi quadre) ===\n${d.fatti}`,
+    `=== IL MIX DEL CLIENTE ===\n${d.mix ?? "(non scelto: decidi tu guardando a che punto è)"}`,
+    `=== ULTIMI 7 GIORNI, PER PILASTRO ===\n${d.bilancio}`,
     `=== IL CALENDARIO DELLE STORIES (3 giorni prima, 4 dopo: serve SOLO se il cliente non ha idee) ===\n${d.calendario}`,
     `=== LA CHAT DI PRIMA ===\n${d.storia || "(è il primo messaggio)"}`,
     `=== OGGI È ${d.oggi.toUpperCase()} ===`,

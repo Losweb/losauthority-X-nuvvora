@@ -9,7 +9,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { HttpError } from "../_shared/http.ts";
 import { ANTHROPIC_MODEL, streamAnthropicText } from "../_shared/anthropic.ts";
 import { logError } from "../_shared/log.ts";
-import { GIORNI, pulisciGiorno, type Giorno, type GiornoPiano } from "../_shared/stories/forma.ts";
+import { comePilastro, GIORNI, mixDelleStorie, pulisciGiorno, type Giorno, type GiornoPiano, type MixPilastri, type Pilastro } from "../_shared/stories/forma.ts";
 import { datiCliente, fattiVeri, riga } from "./dati.ts";
 import { costruisciPromptOggi, SYSTEM_OGGI } from "./prompt-oggi.ts";
 
@@ -59,6 +59,24 @@ export interface IdeaOggi {
   titolo: string;
   perche: string;
   scena: string;
+  pilastro?: Pilastro;
+}
+
+/**
+ * Quante storie per pilastro negli ultimi 7 giorni (calendario + set della chat non portati nel
+ * calendario): Aura pende verso il pilastro che manca rispetto al mix del cliente.
+ */
+async function bilancioPilastri(admin: SupabaseClient, clienteId: string): Promise<string> {
+  const [{ data: cal }, { data: chat }] = await Promise.all([
+    admin.from("storie_calendario").select("storie").eq("cliente_id", clienteId).gte("data", dataRoma(-7)).lte("data", dataRoma(0)),
+    admin.from("storie_oggi").select("giorno").eq("cliente_id", clienteId).eq("ruolo", "aura").is("calendario_id", null).not("giorno", "is", null).gte("created_at", new Date(Date.now() - 7 * 86_400_000).toISOString()),
+  ]);
+  const storie = [
+    ...((cal ?? []) as { storie: { pilastro?: unknown }[] }[]).flatMap((r) => r.storie ?? []),
+    ...((chat ?? []) as { giorno: { storie?: { pilastro?: unknown }[] } }[]).flatMap((r) => r.giorno?.storie ?? []),
+  ].map((x) => ({ pilastro: comePilastro(x?.pilastro) }));
+  const { mix, contate } = mixDelleStorie(storie);
+  return contate ? `${contate} storie con pilastro: valore ${mix.valore}%, connessione ${mix.connessione}%, vendita ${mix.vendita}%` : "(nessuna storia con pilastro negli ultimi 7 giorni)";
 }
 
 interface RigaChat {
@@ -75,7 +93,7 @@ export function testoStoria(righe: RigaChat[]): string {
     .map((r, i) => {
       if (r.ruolo === "cliente") return `CLIENTE: ${r.testo}`;
       const set = r.giorno ? (i === ultimoSet ? `\nSET (intero): ${JSON.stringify(r.giorno)}` : `\nSET: «${r.giorno.titolo}», ${r.giorno.storie.length} storie`) : "";
-      const idee = r.idee?.length ? `\nIDEE PROPOSTE:\n${r.idee.map((x, k) => `${k + 1}. «${x.titolo}»: ${x.perche} Scena: ${x.scena}`).join("\n")}` : "";
+      const idee = r.idee?.length ? `\nIDEE PROPOSTE:\n${r.idee.map((x, k) => `${k + 1}. «${x.titolo}»${x.pilastro ? ` (${x.pilastro})` : ""}: ${x.perche} Scena: ${x.scena}`).join("\n")}` : "";
       return `AURA: ${r.testo}${set}${idee}`;
     })
     .join("\n\n");
@@ -89,7 +107,7 @@ export function pulisciIdee(v: unknown): IdeaOggi[] {
   return (Array.isArray(v) ? v : [])
     .map((x) => {
       const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
-      return { titolo: pezzo(o.titolo, 90), perche: pezzo(o.perche, 240), scena: pezzo(o.scena, 200) };
+      return { titolo: pezzo(o.titolo, 90), perche: pezzo(o.perche, 240), scena: pezzo(o.scena, 200), pilastro: comePilastro(o.pilastro) };
     })
     .filter((x) => x.titolo && x.scena)
     .slice(0, 3);
@@ -112,7 +130,7 @@ export function estraiOggi(testo: string, chiave: Giorno): { messaggio: string; 
 }
 
 /** Il cliente chiede le storie di oggi: salva la domanda, fa scrivere Aura, salva la risposta. */
-export async function storieOggi(admin: SupabaseClient, clienteId: string, richiesta: string, signal: AbortSignal): Promise<{ messaggio_id: string }> {
+export async function storieOggi(admin: SupabaseClient, clienteId: string, richiesta: string, signal: AbortSignal, mix: MixPilastri | null = null): Promise<{ messaggio_id: string }> {
   const { data: prima } = await admin.from("storie_oggi").select("ruolo, testo, giorno, idee").eq("cliente_id", clienteId).eq("stato", "completato").order("created_at", { ascending: false }).limit(MESSAGGI_STORIA);
   const storia = testoStoria(((prima ?? []) as RigaChat[]).reverse());
 
@@ -126,10 +144,10 @@ export async function storieOggi(admin: SupabaseClient, clienteId: string, richi
   let risposta: ReturnType<typeof estraiOggi> = null;
   let inizio: string | null = null;
   try {
-    const [dati, fatti, calendario] = await Promise.all([datiCliente(admin, clienteId), fattiVeri(admin, clienteId), calendarioVicino(admin, clienteId)]);
+    const [dati, fatti, calendario, bilancio] = await Promise.all([datiCliente(admin, clienteId), fattiVeri(admin, clienteId), calendarioVicino(admin, clienteId), bilancioPilastri(admin, clienteId)]);
     const testo = await streamAnthropicText({
       system: SYSTEM_OGGI,
-      user: costruisciPromptOggi({ ...dati, fatti, calendario, oggi: oggi.testo, storia, richiesta }),
+      user: costruisciPromptOggi({ ...dati, fatti, calendario, bilancio, mix: mix ? `valore ${mix.valore}%, connessione ${mix.connessione}%, vendita ${mix.vendita}%` : undefined, oggi: oggi.testo, storia, richiesta }),
       // Un giorno solo (3-6 storie): ~1.500-2.500 token di uscita, 20-40 secondi con il ragionamento.
       maxTokens: 5000,
       model: MODELLO_OGGI,

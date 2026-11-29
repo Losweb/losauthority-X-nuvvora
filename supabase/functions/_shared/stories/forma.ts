@@ -16,6 +16,40 @@ export const GIORNI = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"] as const
 export type Giorno = (typeof GIORNI)[number];
 export const NOME_GIORNO: Record<Giorno, string> = { lun: "Lunedì", mar: "Martedì", mer: "Mercoledì", gio: "Giovedì", ven: "Venerdì", sab: "Sabato", dom: "Domenica" };
 
+/** I tre scopi di una storia (29/11/2026, regola di Wesley): dare valore, creare connessione, vendere. */
+export const PILASTRI = ["valore", "connessione", "vendita"] as const;
+export type Pilastro = (typeof PILASTRI)[number];
+export const NOME_PILASTRO: Record<Pilastro, string> = { valore: "Valore", connessione: "Connessione", vendita: "Vendita" };
+
+/** Quanto spazio dare a ogni pilastro, in percentuale (somma 100). */
+export type MixPilastri = Record<Pilastro, number>;
+/** I due punti di partenza suggeriti da Wesley: chi inizia, e chi è già avviato / in lancio / vuole vendere. */
+export const MIX_INIZIO: MixPilastri = { valore: 70, connessione: 20, vendita: 10 };
+export const MIX_VENDERE: MixPilastri = { valore: 40, connessione: 20, vendita: 40 };
+
+export const comePilastro = (v: unknown): Pilastro | undefined => (typeof v === "string" && (PILASTRI as readonly string[]).includes(v.toLowerCase()) ? (v.toLowerCase() as Pilastro) : undefined);
+
+/** Un mix valido (numeri da 0 a 100 che fanno 100), oppure null. */
+export function pulisciMix(v: unknown): MixPilastri | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? Math.round(Math.min(100, Math.max(0, x))) : NaN);
+  const m = { valore: n(o.valore), connessione: n(o.connessione), vendita: n(o.vendita) };
+  if (Object.values(m).some(Number.isNaN) || m.valore + m.connessione + m.vendita !== 100) return null;
+  return m;
+}
+
+/** Il mix reale di un gruppo di storie, in percentuale (le storie senza pilastro non contano). */
+export function mixDelleStorie(storie: { pilastro?: Pilastro }[]): { mix: MixPilastri; contate: number } {
+  const conta: MixPilastri = { valore: 0, connessione: 0, vendita: 0 };
+  for (const s of storie) if (s.pilastro) conta[s.pilastro]++;
+  const tot = conta.valore + conta.connessione + conta.vendita;
+  if (!tot) return { mix: conta, contate: 0 };
+  const mix = { valore: Math.round((conta.valore * 100) / tot), connessione: Math.round((conta.connessione * 100) / tot), vendita: 0 };
+  mix.vendita = 100 - mix.valore - mix.connessione;
+  return { mix, contate: tot };
+}
+
 export interface Sondaggio {
   domanda: string;
   a: string;
@@ -41,6 +75,8 @@ export interface Storia {
   formato: string;
   /** Una versione di riserva (es. se manca il permesso di un cliente). */
   alternativa?: string;
+  /** Lo scopo della storia: valore, connessione o vendita (29/11/2026). */
+  pilastro?: Pilastro;
   /** Quando pubblicarla (29/11/2026, storie di oggi): «Prima della call», «Alle 16, dopo la call». */
   quando?: string;
   /** Da dove viene, nel materiale del cliente («Frase vera di Marco», «UPSCALE: call 1:1 di onboarding»). */
@@ -65,6 +101,8 @@ export interface GiornoPiano {
   reel?: string;
   /** Perché questo giorno, nella strategia della settimana (29/11/2026). */
   perche?: string;
+  /** Il pilastro di arrivo del set: dove porta chi guarda (può partire da un altro). */
+  pilastro?: Pilastro;
   storie: Storia[];
   dopo: RigaDopo[];
 }
@@ -96,6 +134,8 @@ export interface PianoStories {
   segnale?: string;
   regalo?: Regalo;
   strategia?: StrategiaSettimana;
+  /** Il mix scelto dal cliente quando ha chiesto il piano. */
+  mix?: MixPilastri;
   giorni?: GiornoPiano[];
   /** Cosa serve prima di partire (permessi, materiali, numeri veri). */
   da_preparare?: string[];
@@ -135,6 +175,7 @@ function pulisciStoria(o: Record<string, unknown>): Storia | null {
     alternativa: testo(o.alternativa, 300) ?? undefined,
     quando: testo(o.quando, 40) ?? undefined,
     fonte: testo(o.fonte, 120) ?? undefined,
+    pilastro: comePilastro(o.pilastro),
   };
 }
 
@@ -162,6 +203,7 @@ export function pulisciGiorno(o: Record<string, unknown>): GiornoPiano | null {
     // Aura a volte comincia con «Reel:»: l'etichetta la mette già la pagina.
     reel: testo(typeof o.reel === "string" ? o.reel.replace(/^\s*reel\s*(del giorno)?\s*:\s*/i, "") : o.reel, 160) ?? undefined,
     perche: testo(o.perche, 240) ?? undefined,
+    pilastro: comePilastro(o.pilastro),
     storie,
     dopo,
   };
@@ -192,6 +234,7 @@ export function pulisciPiano(v: unknown): PianoStories {
   const cosa = testo(r?.cosa, 300);
   if (parola && cosa) p.regalo = { parola, cosa };
   p.strategia = pulisciStrategia(o.strategia);
+  p.mix = pulisciMix(o.mix) ?? undefined;
   const visti = new Set<string>();
   const giorni = lista(o.giorni)
     .map(pulisciGiorno)

@@ -6,10 +6,10 @@
  * Body:
  *   { azione: "domande" }                         → le domande di inizio (3-4), NON salvate: cosa succede questa
  *                                                   settimana e quello che manca ad Aura. { ok, domande: [{domanda, esempio}] }
- *   { azione: "crea", risposte?, richiesta? }     → scrive un piano nuovo. risposte = [{domanda, risposta}] alle
+ *   { azione: "crea", risposte?, richiesta?, mix? } → scrive un piano nuovo (mix = {valore, connessione, vendita} in %). risposte = [{domanda, risposta}] alle
  *                                                   domande di inizio; richiesta = testo libero. { ok, piano_id }
  *   { azione: "cambia", piano_id, richiesta }     → Aura riscrive quel piano con la richiesta del cliente. { ok }
- *   { azione: "oggi", richiesta }                 → «Storie per oggi» (29/11/2026): la chat del set di storie del giorno
+ *   { azione: "oggi", richiesta, mix? }           → «Storie per oggi» (29/11/2026): la chat del set di storie del giorno
  *                                                   (oggi.ts, tabella storie_oggi). { ok, messaggio_id }
  * Rate limit: aura_help_allowed(user, 15, 3600, 'stories'); per «oggi» 30 l'ora nel suo ambito 'stories-oggi'.
  */
@@ -19,14 +19,17 @@ import { adminClient, richiediUtente } from "../_shared/supabase.ts";
 import { ANTHROPIC_MODEL, HAS_ANTHROPIC, streamAnthropicText } from "../_shared/anthropic.ts";
 import { logError } from "../_shared/log.ts";
 import { controllaCrediti } from "../_shared/crediti.ts";
-import { contaStorie, pulisciPiano, type PianoStories, type StrategiaSettimana } from "../_shared/stories/forma.ts";
+import { comePilastro, contaStorie, pulisciMix, pulisciPiano, type MixPilastri, type PianoStories, type StrategiaSettimana } from "../_shared/stories/forma.ts";
 import { avatarDi } from "../aura-offerta/avatar.ts";
 import { datiCliente, fattiVeri, offertaDi, riga } from "./dati.ts";
 import { costruisciPrompt, costruisciPromptDomande, SYSTEM, SYSTEM_DOMANDE } from "./prompt.ts";
 import { storieOggi } from "./oggi.ts";
 import { decidiStrategia } from "./strategia.ts";
 
-type Body = { azione?: unknown; richiesta?: unknown; piano_id?: unknown; risposte?: unknown };
+type Body = { azione?: unknown; richiesta?: unknown; piano_id?: unknown; risposte?: unknown; mix?: unknown };
+
+/** Il mix in testo per il prompt. */
+export const testoMix = (m: MixPilastri | null): string | undefined => (m ? `valore ${m.valore}%, connessione ${m.connessione}%, vendita ${m.vendita}%` : undefined);
 
 const MAX_RICHIESTA = 1500;
 /** Quanti piani si tengono per cliente: i più vecchi si cancellano quando ne nasce uno nuovo. */
@@ -108,11 +111,13 @@ function conStrategia(p: PianoStories | null, strategia: string | null, attuale:
     return p;
   }
   try {
-    const o = JSON.parse(strategia) as { diagnosi?: unknown; obiettivo?: unknown; arco?: unknown; giorni?: { giorno?: unknown; perche?: unknown }[] };
+    const o = JSON.parse(strategia) as { diagnosi?: unknown; obiettivo?: unknown; arco?: unknown; giorni?: { giorno?: unknown; perche?: unknown; pilastro?: unknown }[] };
     const decisa = pulisciPiano({ strategia: { diagnosi: o.diagnosi, obiettivo: o.obiettivo, arco: o.arco } }).strategia as StrategiaSettimana | undefined;
     if (decisa) p.strategia = decisa;
     const perche = new Map((o.giorni ?? []).map((g) => [g.giorno, typeof g.perche === "string" ? g.perche.slice(0, 240) : undefined]));
     for (const g of p.giorni ?? []) if (!g.perche && perche.get(g.giorno)) g.perche = perche.get(g.giorno);
+    const pil = new Map((o.giorni ?? []).map((g) => [g.giorno, g.pilastro]));
+    for (const g of p.giorni ?? []) if (!g.pilastro) g.pilastro = comePilastro(pil.get(g.giorno));
   } catch {
     // la strategia è un di più: il piano resta valido anche senza
   }
@@ -120,14 +125,16 @@ function conStrategia(p: PianoStories | null, strategia: string | null, attuale:
 }
 
 /** Fa scrivere il piano ad Aura e lo salva nella riga `pianoId`. Lancia HttpError se non riesce. */
-async function scrivi(admin: SupabaseClient, clienteId: string, pianoId: string, richiesta: string | undefined, attuale: PianoStories | undefined, signal: AbortSignal) {
+async function scrivi(admin: SupabaseClient, clienteId: string, pianoId: string, richiesta: string | undefined, attuale: PianoStories | undefined, signal: AbortSignal, mix: MixPilastri | null = null) {
+  // In una modifica vale il mix con cui il piano era nato.
+  const mixUsato = mix ?? attuale?.mix ?? null;
   const [dati, fatti] = await Promise.all([datiCliente(admin, clienteId, pianoId), fattiVeri(admin, clienteId)]);
   // Piano nuovo: prima la strategia (diagnosi, obiettivo, arco, perché di ogni giorno), poi le storie.
   // In una modifica la strategia resta quella del piano di adesso.
-  const strategia = attuale ? null : await decidiStrategia(admin, clienteId, { ...dati, fatti, richiesta }, signal);
+  const strategia = attuale ? null : await decidiStrategia(admin, clienteId, { ...dati, fatti, richiesta, mix: testoMix(mixUsato) }, signal);
   const testo = await streamAnthropicText({
     system: SYSTEM,
-    user: costruisciPrompt({ ...dati, fatti, richiesta, strategia: strategia ?? undefined, attuale: attuale ? JSON.stringify(attuale) : undefined }),
+    user: costruisciPrompt({ ...dati, fatti, richiesta, mix: testoMix(mixUsato), strategia: strategia ?? undefined, attuale: attuale ? JSON.stringify(attuale) : undefined }),
     // Il piano è lungo (una ventina di storie): spazio largo e poco ragionamento, o la risposta si taglia
     // e supera i 150 s della Edge Function (prima prova, 29/11/2026: 13.000 token in 115 s, JSON troncato).
     maxTokens: 10000,
@@ -141,6 +148,7 @@ async function scrivi(admin: SupabaseClient, clienteId: string, pianoId: string,
     timeoutMs: strategia ? 95_000 : 130_000,
   });
   const p = testo ? conStrategia(estrai(testo), strategia, attuale) : null;
+  if (p && mixUsato) p.mix = mixUsato;
   if (!p) {
     await logError("aura-stories:scrivi", new Error(testo ? "risposta senza dati" : "nessuna risposta"), { cliente: clienteId, inizio: testo?.slice(0, 200) ?? null }, { silent: true });
     // In una modifica resta il piano di prima; in uno nuovo la riga resta in errore (la pagina offre «Riprova»).
@@ -179,7 +187,7 @@ Deno.serve(async (req: Request) => {
 
     if (oggi) {
       if (libera.length < 2) throw new HttpError(400, "Scrivi cosa fai oggi, o «fai tu».");
-      return json({ ok: true, ...(await storieOggi(admin, c.id, libera, req.signal)) });
+      return json({ ok: true, ...(await storieOggi(admin, c.id, libera, req.signal, pulisciMix(body.mix))) });
     }
 
     if (body.azione === "crea") {
@@ -192,7 +200,7 @@ Deno.serve(async (req: Request) => {
         .single();
       if (error || !nuovo) throw error ?? new Error("piano non creato");
       const pianoId = (nuovo as { id: string }).id;
-      await scrivi(admin, c.id, pianoId, richiesta || undefined, undefined, req.signal);
+      await scrivi(admin, c.id, pianoId, richiesta || undefined, undefined, req.signal, pulisciMix(body.mix));
       // Si tengono gli ultimi MAX_PIANI: i più vecchi escono.
       const { data: vecchi } = await admin.from("piano_stories").select("id").eq("cliente_id", c.id).order("created_at", { ascending: false }).range(MAX_PIANI, MAX_PIANI + 50);
       const ids = ((vecchi ?? []) as { id: string }[]).map((r) => r.id);

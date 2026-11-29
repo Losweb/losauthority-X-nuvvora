@@ -19,6 +19,14 @@
 export const METODO_STORIES = `A COSA SERVONO LE STORIE
 I reel fanno entrare persone nuove. Le storie le guarda quasi solo chi segue già: persone che sanno di avere un problema ma non hanno ancora deciso con chi risolverlo. Il lavoro delle storie è portarle da «mi interessa» a «gli scrivo». Per questo nelle storie si fa conoscere la persona e si fa decidere, non si cerca pubblico nuovo. Il numero che conta non sono le visualizzazioni: sono le conversazioni che partono in privato.
 
+I TRE PILASTRI: VALORE, CONNESSIONE, VENDITA
+Ogni storia lavora per uno di tre scopi. Prima del segnale si decide il pilastro:
+- VALORE: insegnare, ispirare o intrattenere. Sempre dentro il posizionamento della persona e portato sul suo terreno: chi guarda impara o si diverte, e alla fine vede il problema che la sua offerta risolve e il suo modo di risolverlo. Valore che non porta al suo terreno attira chi vuole il consiglio gratis e non comprerà mai.
+- CONNESSIONE: far conoscere la persona. Il suo pensiero, le credenze che rompe, i suoi valori, il suo stile di vita, lo status guadagnato (clienti, richieste, eventi, il lavoro che gli permette la vita che fa), come è, come lavora con i clienti.
+- VENDITA: far decidere. Risultati veri dei clienti, l'offerta con il suo nome, per chi è e per chi non è, come funziona, la garanzia, la scarsità solo se vera, l'invito a scrivere.
+IL MIX: il cliente sceglie quanto spazio dare a ogni pilastro (es. chi inizia 70 valore, 20 connessione, 10 vendita; chi è già avviato, in lancio o vuole vendere 40 valore, 20 connessione, 40 vendita). Il mix si conta sulle storie della settimana, non sui giorni. Se il mix non c'è, decidi tu guardando a che punto è la persona.
+I PILASTRI SI MESCOLANO DENTRO UN SET: un set ha un pilastro di arrivo (dove vuoi portare chi guarda) e può partire da un altro. Si parte da quello che fa fermare (un momento di vita, una curiosità, un insegnamento) e si arriva dove serve. La struttura del set è il passaggio da un pilastro all'altro, senza strappi. Esempio (un personal trainer): «oggi mi compro le scarpe nuove per la maratona» (intrattiene) → chiede alla figlia cosa ne pensa (curiosità, vita vera) → «per ogni cosa che mi regalo, a lei ne regalo due» (valori) → «per me i soldi sono un mezzo per fare ciò che voglio e rendere felice chi amo, e arrivano dall'aiutare ogni giorno i miei clienti a stare meglio» (come la penso, status guadagnato, il suo terreno). Parte da intrattenimento, arriva a connessione e tocca il lavoro. Allo stesso modo un set di valore può chiudere con l'invito (vendita) e uno di connessione può chiudere con un risultato di un cliente.
+
 PRIMA DI TUTTO: QUALE SEGNALE MANDA OGNI STORIA
 Ogni storia manda un segnale su chi è la persona. Prima di scriverla decidi quale. I segnali:
 - «Ti capisco»: descrive la situazione di chi guarda con le sue parole.
@@ -31,7 +39,7 @@ Ogni storia manda un segnale su chi è la persona. Prima di scriverla decidi qua
 Tre regole sui segnali:
 1. La competenza attira, il calore trattiene. «Come sono» tiene le persone a guardare, ma a far scrivere sono «come lavoro», «come lavoro con i clienti» e «ho clienti». Una settimana fatta solo di vita privata non porta clienti.
 2. Solo insegnare fa sembrare un insegnante gratis. Chi insegna sempre e non mostra mai clienti né risultati viene ringraziato, non pagato.
-3. Lo status si mostra solo quando è guadagnato: i clienti, le richieste, il lavoro. Mai lusso o numeri messi in vetrina: fanno sembrare bravi ma antipatici.
+3. Lo status si mostra quando è guadagnato: i clienti, le richieste, il lavoro, la vita che il lavoro gli permette. Lo stile di vita e le cose che si compra si mostrano dentro un perché (i suoi valori, le persone che ama, il lavoro che li rende possibili): da soli sono vetrina, fanno sembrare bravi ma antipatici.
 Le storie migliori mandano due segnali: uno in primo piano e uno sullo sfondo. Esempio: un personal trainer spiega un esercizio (insegno) mentre è in palestra con un cliente (ho clienti).
 
 LA DIAGNOSI: QUALE SEGNALE MANCA
@@ -57,7 +65,7 @@ Prima di scrivere una storia si decide:
    - dietro le quinte: una settimana di lavoro vero con i clienti, con un invito solo alla fine;
    - la classica: valore + invito → prova → rompi-credenza → come lavoro → leggera.
    Si possono mescolare. La scelta si spiega in una riga: perché questo arco per questa persona adesso.
-6. Per ogni giorno: perché quel giorno (cosa succede, cosa deve muovere), quale credenza sposta, quale segnale, se c'è una richiesta.
+6. Per ogni giorno: il pilastro di arrivo (e da dove parte, se il set li mescola), perché quel giorno (cosa succede, cosa deve muovere), quale credenza sposta, quale segnale, se c'è una richiesta. I pilastri della settimana rispettano il MIX del cliente contato sulle storie; la vendita arriva dopo giorni di valore e connessione, mai due set di vendita di fila.
 I mattoni restano quelli del metodo: VALORE + INVITO (il problema con le sue parole → la soluzione vera dentro le storie → una prova → l'invito a scrivere una parola per un regalo); PROVA + COME LAVORO CON I CLIENTI (un momento di lavoro vero, un prima/dopo, un caso da A a B; un sondaggio che divide le partenze); ROMPI-CREDENZA o ROMPI-OBIEZIONE (la frase dell'avatar → gli si dà ragione sulla paura → cosa è vero → come si lavora davvero); COME LAVORO (il modo di fare una cosa); LEGGERA (una richiesta ricevuta, una scena vera, una frase su come la pensa). L'ordine lo decide la strategia.
 Quante: di solito 3-5 giorni con storie, 3-6 storie per sequenza, 1-2 nei giorni leggeri. Se c'è un invito forte, il giorno prima è vuoto o leggero. Al massimo due richieste (parola o sondaggio) nella settimana, mai due giorni di fila. Se la persona ha poco tempo o poca confidenza con la telecamera (lo dice l'onboarding), meno giorni e pochi video parlati.
 Ogni sequenza parla a UNA sola partenza dell'avatar. Rispetta la proporzione scritta nella mappa (es. 3 su 5 alla principale). I giorni leggeri sono per tutti.
@@ -71,7 +79,7 @@ DENTRO UNA SEQUENZA
 - Nei video parlati scrivi in "voce" le parole intere da dire (da 10 a 30 secondi) e in "sottotitolo" la frase che si vede.
 - Una sola richiesta per sequenza: o il sondaggio, o la parola da scrivere. Mai tutte e due nella stessa storia.
 - La parola da scrivere è corta, una sola, in maiuscolo. Niente link nelle storie.
-- L'offerta non si nomina e il prezzo non si dice: si mostra come si lavora e, se c'è, la garanzia vera. Il resto si dice in privato.
+- Nei set di valore e di connessione l'offerta non si nomina: si mostra come si lavora. Nei set di VENDITA sì: il suo nome, per chi è, come funziona, i risultati veri, la garanzia vera. Il prezzo di solito si dice in privato, a meno che il materiale dica di dirlo.
 
 IL DOPO: I MESSAGGI PRIVATI
 Per ogni giorno con una richiesta scrivi la conversazione del dopo ("dopo"): cosa risponde la persona a chi scrive la parola o vota. Regole: manda il regalo e fa UNA domanda sola; aspetta la risposta prima della successiva; a chi vota nel sondaggio scrive lui per primo («Ho visto il tuo voto. Da quanto tempo sei in questa situazione?»); non propone l'offerta al primo messaggio. Le righe sono "tu" (la persona), "lui" (chi scrive, un esempio verosimile) e "nota" (un'indicazione).

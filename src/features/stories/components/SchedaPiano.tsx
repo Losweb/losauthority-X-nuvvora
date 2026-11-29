@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { contaStorie, NOME_GIORNO, type Giorno, type PianoStories } from "@stories-forma/forma";
+import { contaStorie, mixDelleStorie, NOME_GIORNO, type Giorno, type PianoStories } from "@stories-forma/forma";
 import { Dettaglio } from "@/shared/components/layout/Dettaglio";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/lib/utils";
 import { GiornoStories } from "./GiornoStories";
+import { BarraMix } from "./MixStorie";
 
 /** Una riga dell'angolo della settimana: etichetta piccola e testo. */
 function Voce({ etichetta, testo }: { etichetta: string; testo: string }) {
@@ -42,6 +43,7 @@ export function SchedaPiano({ p, utente }: { p: PianoStories; utente: string }) 
 
   const haAngolo = !!(p.promessa || p.per_chi || p.segnale || p.regalo || p.strategia);
   const st = p.strategia;
+  const reale = mixDelleStorie(giorni.flatMap((g) => g.storie));
 
   return (
     <div className="grid grid-cols-1 gap-5">
@@ -70,6 +72,12 @@ export function SchedaPiano({ p, utente }: { p: PianoStories; utente: string }) 
                   </div>
                 ) : null}
                 {st?.arco ? <Voce etichetta="Come va la settimana" testo={st.arco} /> : null}
+                {p.mix || reale.contate ? (
+                  <div className="grid gap-3">
+                    {p.mix ? <BarraMix mix={p.mix} etichetta="Il mix che hai scelto" piccola /> : null}
+                    {reale.contate ? <BarraMix mix={reale.mix} etichetta="Il mix nelle storie del piano" piccola /> : null}
+                  </div>
+                ) : null}
                 {p.per_chi ? <Voce etichetta="A chi parla" testo={p.per_chi} /> : null}
                 {p.segnale ? <Voce etichetta="Il segnale della settimana" testo={p.segnale} /> : null}
                 {p.regalo ? <Voce etichetta={`Il regalo · parola ${p.regalo.parola}`} testo={p.regalo.cosa} /> : null}

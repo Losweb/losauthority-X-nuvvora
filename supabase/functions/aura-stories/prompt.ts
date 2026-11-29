@@ -33,6 +33,7 @@ IL FORMATO
 - "formato": poche parole («Foto + testo», «Video parlato 20 secondi, con sottotitoli»).
 - "per": il nome di lavoro della partenza a cui parla la sequenza, oppure «tutti».
 - "fonte": da dove viene la storia (vedi TUTTO DAL CLIENTE), massimo 8 parole.
+- "pilastro" di ogni storia: «valore», «connessione» o «vendita» (vedi I TRE PILASTRI). Ogni giorno ha anche il suo "pilastro" di arrivo. Le storie della settimana, contate per pilastro, rispettano il MIX DEL CLIENTE (scarto massimo 10 punti).
 - "fine": completa la frase «Alla fine la persona…» (es. «mi scrive MAPPA», «pensa: qui i video li guardano davvero»).
 - I giorni senza storie non si scrivono.
 
@@ -45,7 +46,7 @@ QUANTO SCRIVI (la risposta ha un tetto: se lo superi il piano si perde)
 - Non scrivere campi vuoti: se una storia non ha sondaggio, parola, voce o alternativa, quel campo non c'è.
 
 LA STRATEGIA
-Se nel materiale c'è LA STRATEGIA DECISA, segui quella: gli stessi giorni, lo stesso arco, la stessa promessa, lo stesso regalo, il ruolo e la scena di ogni giorno. Il tuo lavoro è scrivere bene le storie dentro quella strategia, non cambiarla. Copia il "perche" di ogni giorno. Se non c'è una strategia, decidila tu prima di scrivere (vedi LA SETTIMANA nel metodo).
+Se nel materiale c'è LA STRATEGIA DECISA, segui quella: gli stessi giorni, lo stesso arco, la stessa promessa, lo stesso regalo, il ruolo e la scena di ogni giorno. Il tuo lavoro è scrivere bene le storie dentro quella strategia, non cambiarla. Copia il "perche" e il "pilastro" di ogni giorno. Se non c'è una strategia, decidila tu prima di scrivere (vedi LA SETTIMANA nel metodo).
 
 PRIMA DI RISPONDERE, CONTROLLA (nel tuo ragionamento, non nella risposta)
 - Ogni storia: la potrebbe pubblicare un altro professionista del suo settore così com'è? Se sì, riscrivila con un fatto, una frase o un pezzo che sono solo suoi, o con un segnaposto.
@@ -56,7 +57,7 @@ PRIMA DI RISPONDERE, CONTROLLA (nel tuo ragionamento, non nella risposta)
 COME RISPONDI
 Solo il blocco <dati>, niente altro testo:
 <dati>
-{"promessa": "…", "per_chi": "…", "segnale": "…", "regalo": {"parola": "…", "cosa": "…"}, "giorni": [{"giorno": "lun", "titolo": "…", "per": "…", "perche": "…", "fine": "…", "reel": "…", "storie": [{"tipo": "pov", "ripresa": "…", "testo": ["…"], "segnale": "…", "formato": "…", "fonte": "…"}, {"tipo": "parlato", "ripresa": "…", "testo": [], "sottotitolo": "…", "voce": "…", "parola": "…", "segnale": "…", "formato": "…", "fonte": "…"}], "dopo": [{"chi": "lui", "testo": "…"}, {"chi": "tu", "testo": "…"}, {"chi": "nota", "testo": "…"}]}], "da_preparare": ["…"]}
+{"promessa": "…", "per_chi": "…", "segnale": "…", "regalo": {"parola": "…", "cosa": "…"}, "giorni": [{"giorno": "lun", "titolo": "…", "per": "…", "perche": "…", "pilastro": "valore", "fine": "…", "reel": "…", "storie": [{"tipo": "pov", "ripresa": "…", "testo": ["…"], "segnale": "…", "formato": "…", "fonte": "…", "pilastro": "valore"}, {"tipo": "parlato", "ripresa": "…", "testo": [], "sottotitolo": "…", "voce": "…", "parola": "…", "segnale": "…", "formato": "…", "fonte": "…", "pilastro": "vendita"}], "dopo": [{"chi": "lui", "testo": "…"}, {"chi": "tu", "testo": "…"}, {"chi": "nota", "testo": "…"}]}], "da_preparare": ["…"]}
 </dati>
 Se la strategia non ha un regalo, "regalo" non c'è. JSON valido: dentro le stringhe usa le virgolette « » e mai le virgolette doppie.`;
 
@@ -76,6 +77,8 @@ export interface DatiPrompt {
   attuale?: string;
   /** La strategia decisa nel primo tempo (strategia.ts), in JSON. */
   strategia?: string;
+  /** Il mix scelto dal cliente, in testo («valore 70%, connessione 20%, vendita 10%»). */
+  mix?: string;
 }
 
 export function costruisciPrompt(d: DatiPrompt): string {
@@ -86,6 +89,7 @@ export function costruisciPrompt(d: DatiPrompt): string {
     `=== OFFERTA ===\n${d.offerta}`,
     `=== POSIZIONAMENTO ===\n${d.posizionamento}`,
   ];
+  parti.push(`=== IL MIX DEL CLIENTE (quanto spazio a ogni pilastro, contato sulle storie) ===\n${d.mix ?? "(non scelto: decidi tu guardando a che punto è)"}`);
   if (d.fatti) parti.push(`=== FATTI VERI DEL CLIENTE (le uniche cose che puoi dire come vere; il resto va tra parentesi quadre) ===\n${d.fatti}`);
   if (d.precedente) parti.push(`=== IL PIANO DELLA SETTIMANA PRIMA (in breve) ===\n${d.precedente}`);
   if (d.attuale && d.richiesta) {

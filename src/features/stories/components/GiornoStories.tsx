@@ -3,6 +3,7 @@ import { contaSegnaposto, NOME_GIORNO, type GiornoPiano, type RigaDopo } from "@
 import { cn } from "@/lib/utils";
 import { Dettaglio } from "@/shared/components/layout/Dettaglio";
 import { ConSegnaposto } from "./ConSegnaposto";
+import { EtichettaPilastro } from "./EtichettaPilastro";
 import { TelefonoStoria } from "./TelefonoStoria";
 
 /** La conversazione privata del dopo: le bolle di chi scrive e le note. */
@@ -54,6 +55,7 @@ export function GiornoStories({
           {/* Il giorno è già scritto nella scheda scelta sopra: qui basta il nome della sequenza. */}
           <h3 className={cn("leading-tight font-bold", compatto ? "text-[17px]" : "text-[20px]")}>{g.titolo || NOME_GIORNO[g.giorno]}</h3>
           {g.per ? <span className="rounded-full border bg-card px-2.5 py-0.5 text-[12px] font-semibold">per {g.per}</span> : null}
+          {g.pilastro ? <EtichettaPilastro pilastro={g.pilastro} prefisso="Arriva a" className="px-2.5 py-0.5 text-[12px]" /> : null}
         </div>
         {g.fine ? (
           <p className="text-[15px]">
@@ -101,7 +103,8 @@ export function GiornoStories({
                   <span className="font-bold">
                     Storia {i + 1} di {totale}
                   </span>
-                  {s.segnale ? <span className="rounded-full border bg-card px-2 py-px text-[11.5px] font-semibold">{s.segnale}</span> : null}
+                  {s.pilastro ? <EtichettaPilastro pilastro={s.pilastro} /> : null}
+                {s.segnale ? <span className="rounded-full border bg-card px-2 py-px text-[11.5px] font-semibold">{s.segnale}</span> : null}
                 </p>
                 {s.formato ? <p className="text-muted-foreground">{s.formato}</p> : null}
                 {s.fonte ? <p className="text-[12.5px] text-muted-foreground">Da: {s.fonte}</p> : null}

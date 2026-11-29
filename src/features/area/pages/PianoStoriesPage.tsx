@@ -20,6 +20,7 @@ import {
   useEliminaPiano,
   usePianiStories,
   useRinominaPiano,
+  useMixStorie,
   useSvuotaOggi,
   type RigaPiano,
 } from "@/features/stories";
@@ -71,6 +72,7 @@ export default function PianoStoriesPage() {
   const vista = parametri.get("vista") === "settimana" ? "settimana" : "oggi";
   const svuota = useSvuotaOggi(utente?.id ?? "");
   const [svuotaAperto, setSvuotaAperto] = useState(false);
+  const [mix, setMix] = useMixStorie(utente?.id);
   const [daEliminare, setDaEliminare] = useState<RigaPiano | null>(null);
   const [daRinominare, setDaRinominare] = useState<RigaPiano | null>(null);
   if (!utente) return null;
@@ -128,7 +130,7 @@ export default function PianoStoriesPage() {
     return (
       <div className="grid gap-6">
         {intestazione(<AltreAzioni voci={[{ etichetta: "Cancella la chat", icona: Trash2, onClick: () => setSvuotaAperto(true), distruttiva: true, disabilitata: svuota.isPending }]} />)}
-        <StorieOggi clienteId={utente.id} utente={handle} nome={nome ?? undefined} />
+        <StorieOggi clienteId={utente.id} utente={handle} nome={nome ?? undefined} mix={mix} onMix={setMix} />
         <AlertDialog open={svuotaAperto} onOpenChange={setSvuotaAperto}>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -169,10 +171,12 @@ export default function PianoStoriesPage() {
           nuova={pronti.length > 0}
           errore={!pronti.length && ultimo?.stato === "errore"}
           onAnnulla={pronti.length ? () => setNuova(false) : undefined}
+          mix={mix}
+          onMix={setMix}
           onCrea={(risposte) => {
             setNuova(false);
             setScelto(null);
-            crea.mutate(risposte);
+            crea.mutate({ risposte, mix });
           }}
         />
       </div>

@@ -1,5 +1,6 @@
 export { CalendarioStories } from "./components/CalendarioStories";
 export { InizioPiano } from "./components/InizioPiano";
+export { BarraMix, MixStorie } from "./components/MixStorie";
 export { PortaNelCalendarioDialog } from "./components/PortaNelCalendarioDialog";
 export { RinominaPianoDialog } from "./components/RinominaPianoDialog";
 export { ScegliSettimana } from "./components/ScegliSettimana";
@@ -21,5 +22,6 @@ export {
   type RispostaPiano,
 } from "./hooks/usePianoStories";
 export { nomePiano, quandoPiano } from "./nomePiano";
+export { COLORE_PILASTRO, useMixStorie } from "./pilastri";
 export { chiaveOggi, useChiediOggi, usePortaOggiNelCalendario, useStorieOggi, useSvuotaOggi, type IdeaOggi, type MessaggioOggi } from "./hooks/useStorieOggi";
 export type { PianoStories } from "@stories-forma/forma";

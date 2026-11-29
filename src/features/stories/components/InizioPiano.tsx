@@ -3,7 +3,9 @@ import { ArrowLeft } from "lucide-react";
 import { ComposerAura, PensieroAura } from "@/features/idee";
 import { AuraSfera } from "@/shared/components/brand/AuraSfera";
 import { Button } from "@/shared/components/ui/button";
+import type { MixPilastri } from "@stories-forma/forma";
 import { useDomandePiano, type RispostaPiano } from "../hooks/usePianoStories";
+import { MixStorie } from "./MixStorie";
 
 const FASI_DOMANDE = ["Guardo cosa so già di te", "Scelgo cosa mi manca per la tua settimana"] as const;
 
@@ -16,6 +18,9 @@ interface InizioPianoProps {
   errore?: boolean;
   onCrea: (risposte: RispostaPiano[]) => void;
   onAnnulla?: () => void;
+  /** Quanto spazio a valore, connessione e vendita (29/11/2026). */
+  mix: MixPilastri;
+  onMix: (m: MixPilastri) => void;
 }
 
 /** Quello che dice Aura: a sinistra, con la sfera. */
@@ -44,7 +49,7 @@ function BollaCliente({ testo }: { testo: string }) {
  * chat con Aura. Non c'è «salta»: se non sa cosa dire scrive «fai tu» e decide Aura. Dopo l'ultima
  * risposta il piano parte da solo.
  */
-export function InizioPiano({ nome, nuova = false, errore = false, onCrea, onAnnulla }: InizioPianoProps) {
+export function InizioPiano({ nome, nuova = false, errore = false, onCrea, onAnnulla, mix, onMix }: InizioPianoProps) {
   const domande = useDomandePiano();
   const [risposte, setRisposte] = useState<string[]>([]);
   const fine = useRef<HTMLDivElement>(null);
@@ -84,6 +89,11 @@ export function InizioPiano({ nome, nuova = false, errore = false, onCrea, onAnn
               <h2 className="text-[22px] leading-tight font-bold">{titolo}</h2>
               <p className="text-[15px] leading-relaxed text-muted-foreground">{testo}</p>
             </div>
+          </div>
+          <div className="grid gap-2 border-t pt-5">
+            <p className="text-[15px] font-semibold">Il mix della settimana</p>
+            <p className="text-[13.5px] text-muted-foreground">Quanto spazio dare a storie che danno valore, che creano connessione e che vendono.</p>
+            <MixStorie mix={mix} onChange={onMix} />
           </div>
           <div className="border-t pt-5">
             <Button size="lg" onClick={() => domande.mutate()}>

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { pulisciGiorno, type GiornoPiano } from "@stories-forma/forma";
+import { comePilastro, pulisciGiorno, type GiornoPiano, type MixPilastri, type Pilastro } from "@stories-forma/forma";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { erroreMutation, invocaEdge } from "@/shared/utils/invocaEdge";
@@ -9,6 +9,7 @@ export interface IdeaOggi {
   titolo: string;
   perche: string;
   scena: string;
+  pilastro?: Pilastro;
 }
 
 /** Un messaggio della chat «Storie per oggi» (29/11/2026). Aura risponde con due righe e il set del giorno, o con 3 idee. */
@@ -45,7 +46,7 @@ export function useStorieOggi(clienteId: string | undefined) {
         .map((m) => ({
           ...m,
           giorno: m.giorno && typeof m.giorno === "object" ? pulisciGiorno(m.giorno as Record<string, unknown>) : null,
-          idee: Array.isArray(m.idee) ? (m.idee as IdeaOggi[]).filter((x) => x?.titolo) : null,
+          idee: Array.isArray(m.idee) ? (m.idee as IdeaOggi[]).filter((x) => x?.titolo).map((x) => ({ ...x, pilastro: comePilastro(x.pilastro) })) : null,
         }))
         .reverse();
     },
@@ -56,7 +57,7 @@ export function useStorieOggi(clienteId: string | undefined) {
 export function useChiediOggi(clienteId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (richiesta: string) => invocaEdge<{ messaggio_id: string }>("aura-stories", { azione: "oggi", richiesta }),
+    mutationFn: async (m: { richiesta: string; mix: MixPilastri }) => invocaEdge<{ messaggio_id: string }>("aura-stories", { azione: "oggi", richiesta: m.richiesta, mix: m.mix }),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: chiaveOggi(clienteId) }),
     onError: erroreMutation("Aura non è riuscita a rispondere"),
   });
