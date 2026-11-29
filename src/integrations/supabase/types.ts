@@ -3094,6 +3094,7 @@ export type Database = {
           errore: string | null
           id: string
           modello: string | null
+          nome: string | null
           richiesta: string | null
           stato: string
           updated_at: string
@@ -3105,6 +3106,7 @@ export type Database = {
           errore?: string | null
           id?: string
           modello?: string | null
+          nome?: string | null
           richiesta?: string | null
           stato?: string
           updated_at?: string
@@ -3116,6 +3118,7 @@ export type Database = {
           errore?: string | null
           id?: string
           modello?: string | null
+          nome?: string | null
           richiesta?: string | null
           stato?: string
           updated_at?: string
@@ -3678,6 +3681,63 @@ export type Database = {
             columns: ["piano_id"]
             isOneToOne: false
             referencedRelation: "piano_stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      storie_oggi: {
+        Row: {
+          calendario_id: string | null
+          cliente_id: string
+          created_at: string
+          errore: string | null
+          giorno: Json | null
+          id: string
+          modello: string | null
+          ruolo: string
+          stato: string
+          testo: string
+          updated_at: string
+        }
+        Insert: {
+          calendario_id?: string | null
+          cliente_id: string
+          created_at?: string
+          errore?: string | null
+          giorno?: Json | null
+          id?: string
+          modello?: string | null
+          ruolo: string
+          stato?: string
+          testo?: string
+          updated_at?: string
+        }
+        Update: {
+          calendario_id?: string | null
+          cliente_id?: string
+          created_at?: string
+          errore?: string | null
+          giorno?: Json | null
+          id?: string
+          modello?: string | null
+          ruolo?: string
+          stato?: string
+          testo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storie_oggi_calendario_id_fkey"
+            columns: ["calendario_id"]
+            isOneToOne: false
+            referencedRelation: "storie_calendario"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storie_oggi_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clienti"
             referencedColumns: ["id"]
           },
         ]
