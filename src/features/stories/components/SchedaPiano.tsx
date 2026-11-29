@@ -40,7 +40,8 @@ export function SchedaPiano({ p, utente }: { p: PianoStories; utente: string }) 
     if (el && el.getBoundingClientRect().top < alto) el.scrollIntoView({ block: "start" });
   }
 
-  const haAngolo = !!(p.promessa || p.per_chi || p.segnale || p.regalo);
+  const haAngolo = !!(p.promessa || p.per_chi || p.segnale || p.regalo || p.strategia);
+  const st = p.strategia;
 
   return (
     <div className="grid grid-cols-1 gap-5">
@@ -48,8 +49,27 @@ export function SchedaPiano({ p, utente }: { p: PianoStories; utente: string }) 
         <section className="max-w-[860px] divide-y rounded-2xl border bg-card/70 px-4 md:px-5">
           {haAngolo ? (
             <Dettaglio titolo="Angolo della settimana" riassunto={`${totale} storie`}>
+              {st?.obiettivo ? (
+                <p className="text-[15px]">
+                  <span className="block text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">L'obiettivo della settimana</span>
+                  <strong>{st.obiettivo}</strong>
+                </p>
+              ) : null}
               {p.promessa ? <p className="text-[18px] leading-snug font-bold">{p.promessa}</p> : null}
               <dl className="grid gap-3">
+                {st?.diagnosi.length ? (
+                  <div className="grid gap-1">
+                    <dt className="text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">A che punto sei</dt>
+                    <dd>
+                      <ul className="grid list-disc gap-1 pl-5 text-[15px] leading-snug">
+                        {st.diagnosi.map((d, i) => (
+                          <li key={i}>{d}</li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </div>
+                ) : null}
+                {st?.arco ? <Voce etichetta="Come va la settimana" testo={st.arco} /> : null}
                 {p.per_chi ? <Voce etichetta="A chi parla" testo={p.per_chi} /> : null}
                 {p.segnale ? <Voce etichetta="Il segnale della settimana" testo={p.segnale} /> : null}
                 {p.regalo ? <Voce etichetta={`Il regalo · parola ${p.regalo.parola}`} testo={p.regalo.cosa} /> : null}

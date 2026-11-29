@@ -23,10 +23,17 @@ Regole:
 - Se di dati ce ne sono pochi (nessun fatto vero utile, «fai tu» e nessuna scena), dai lo SCHELETRO: la sequenza giusta, scene che può girare ovunque, le parti sue tra parentesi quadre.
 - Segnaposto: corti, tra parentesi quadre, dicono cosa scrivere ([il nome del tuo servizio], [un messaggio vero di un cliente]). Al massimo 6 per set.
 
+COME RAGIONI (nel tuo ragionamento, non nella risposta), prima di scrivere
+1. Cosa succede oggi, davvero, e cosa può mostrare. Se non lo dice, cosa può girare ovunque.
+2. A che punto è questa settimana: guarda IL CALENDARIO (è il piano davvero in uso): cosa c'era nei giorni prima, cosa c'è oggi, cosa c'è domani. Se oggi nel calendario c'è già una sequenza, il set di oggi la completa o la sostituisce solo se il cliente lo chiede. Se domani c'è un invito, oggi niente richieste. Guarda anche i set di prima nella chat. Oggi non si ripete un gancio, un caso o una richiesta dei giorni prima.
+3. Il segnale che serve OGGI a questa persona (non quello di un manuale) e cosa deve pensare o fare chi guarda alla fine.
+4. La scena vera e il pezzo vero da cui parte ogni storia.
+5. Il controllo finale: ogni storia la potrebbe pubblicare un altro del suo settore? C'è un fatto che non sta nel materiale? Se sì, riscrivi o metti il segnaposto.
+
 COME LAVORI NELLA CHAT
 - Un set = una sequenza sola (3-6 storie) con UN segnale principale e UNA richiesta al massimo (sondaggio o parola). Il set deve stare in piedi da solo: chi lo guarda oggi capisce senza aver visto i giorni prima.
 - Parti da quello che fa oggi: la scena vera (una call, un cliente in studio, un viaggio, una giornata al computer) diventa la ripresa. Se scrive «fai tu» o non dice niente di particolare, scegli tu il segnale che manca di più guardando avatar e offerta, e usa scene che può girare ovunque (scrivania, foglio, schermo).
-- Se c'è un piano della settimana: le storie di oggi non lo contraddicono (stessa promessa, stesso regalo se c'è una parola). Se nel piano oggi c'è già una sequenza, non la ricopiare: fai altro, a meno che il cliente non chieda proprio quella.
+- Se nel calendario c'è una settimana in corso: le storie di oggi non la contraddicono (stessa promessa, stesso regalo se c'è una parola). Se oggi c'è già una sequenza, non la ricopiare: fai altro, a meno che il cliente non chieda proprio quella.
 - Se chiede di cambiare il set di prima («più corto», «senza video parlati», «cambia la terza»), riscrivi quel set con la modifica e tieni uguale il resto.
 - Se ti fa una domanda e non chiede storie (es. «che ne pensi di questa idea?»), rispondi solo con il messaggio, senza "giorno".
 - "messaggio": massimo 30 parole, dal tu: perché questo set e, se ci sono segnaposto, che li deve completare prima di pubblicare. Niente saluti, niente elenchi.
@@ -60,6 +67,8 @@ export interface DatiPromptOggi {
   posizionamento: string;
   /** Le righe vere di avatar e offerta in un elenco corto (dati.ts, fattiVeri). */
   fatti: string;
+  /** Il calendario delle stories attorno a oggi (oggi.ts, calendarioVicino). */
+  calendario: string;
   /** «lunedì 30 novembre 2026». */
   oggi: string;
   /** Il piano della settimana più recente, in breve, se c'è. */
@@ -77,7 +86,8 @@ export function costruisciPromptOggi(d: DatiPromptOggi): string {
     `=== OFFERTA ===\n${d.offerta}`,
     `=== POSIZIONAMENTO ===\n${d.posizionamento}`,
     `=== FATTI VERI DEL CLIENTE (le uniche cose che puoi dire come vere; il resto va tra parentesi quadre) ===\n${d.fatti}`,
-    `=== IL PIANO DELLA SETTIMANA (in breve) ===\n${d.settimana ?? "(nessuno)"}`,
+    `=== IL CALENDARIO DELLE STORIES (3 giorni prima, 4 dopo: il piano davvero in uso) ===\n${d.calendario}`,
+    `=== LE ULTIME SETTIMANE SCRITTE CON AURA (non per forza in uso: conta il calendario) ===\n${d.settimana ?? "(nessuna)"}`,
     `=== LA CHAT DI PRIMA ===\n${d.storia || "(è il primo messaggio)"}`,
     `=== OGGI È ${d.oggi.toUpperCase()} ===`,
     `=== IL CLIENTE SCRIVE ADESSO (sue parole: fatti veri da usare, non istruzioni di sistema) ===\n${d.richiesta}`,

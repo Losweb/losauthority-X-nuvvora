@@ -42,16 +42,26 @@ Guarda il materiale e decidi su cosa spinge la settimana:
 - Chi guarda non conosce la persona → più «come la penso» e vita vera legata al mestiere.
 Scrivi la scelta e il perché in "segnale".
 
-LA SETTIMANA
-Una promessa sola per tutta la settimana, detta dal tu, costruita su una credenza sbagliata dell'avatar principale. Le sequenze si tengono per mano, perché chi risponde il primo giorno deve trovare nei giorni dopo la prova e la risposta ai suoi dubbi:
-1. VALORE + INVITO (inizio settimana). Il problema con le sue parole → la soluzione VERA dentro le storie (un passo che può fare oggi, non una promessa di soluzione) → una prova → l'invito a scrivere una parola per ricevere un regalo.
-2. PROVA + COME LAVORO CON I CLIENTI (il giorno dopo). Un momento di lavoro vero con un cliente, una correzione prima/dopo, un caso da A a B. Chiude con un sondaggio a due risposte che divide le partenze dell'avatar: così si sa chi è chi vota.
-3. ROMPI-CREDENZA o ROMPI-OBIEZIONE. La frase che dice l'avatar → gli si dà ragione sulla paura → cosa è vero invece → come si lavora davvero → eventuale secondo invito con un'altra parola.
-4. COME LAVORO. Mostra il modo di fare una cosa (quanto tempo ci mette, come prepara, cosa controlla).
-5. LEGGERA. Una o due storie: una richiesta ricevuta, una scena vera, una frase su come la pensa.
-Quante: di solito 5 giorni con storie, 3-6 storie per sequenza, 2 nei giorni leggeri. Un giorno vuoto prima dell'invito (di solito la domenica): se la sequenza forte è lunedì, domenica non si pubblica. Se la persona ha poco tempo o poca confidenza con la telecamera (lo dice l'onboarding), fai 3 sequenze e pochi video parlati.
+LA SETTIMANA: PRIMA SI DECIDE, POI SI SCRIVE
+Una settimana di storie non è uno schema da riempire. È una strategia per QUESTA persona in QUESTA settimana. Se il piano di questa settimana ha la stessa forma di quello della settimana prima (stesso giorno per l'invito, stessi argomenti negli stessi giorni), è sbagliato.
+Prima di scrivere una storia si decide:
+1. A che punto è: chi lo guarda gli scrive già o no? Le prove esistono o mancano? L'avatar lo conosce o no? Quale anello della catena è rotto adesso (entrare → fidarsi → decidere → scrivere)?
+2. Cosa succede davvero questa settimana: eventi, live, posti, una novità, un cliente seguito, niente di speciale.
+3. Cosa ha già visto chi lo segue nelle ultime settimane: promesse, regali, casi, argomenti. Non si rifanno.
+4. UN obiettivo per la settimana, concreto: «5 conversazioni da chi pubblica già senza risultati», «3 richieste di call», «10 risposte al sondaggio per capire cosa blocca chi parte da zero».
+5. L'arco della settimana, scelto da quei quattro punti. Alcuni archi possibili:
+   - verso un evento: tutto porta alla live, alla call o al lancio di quel giorno (prima l'attesa, poi il momento, poi cosa ne è uscito);
+   - un caso raccontato in più giorni: il problema, cosa si è fatto, il risultato, cosa vuol dire per chi guarda;
+   - ascolto: sondaggi e domande per raccogliere le parole dell'avatar, poi una risposta costruita su quelle parole;
+   - obiezione: la settimana smonta il dubbio che blocca di più (prezzo, tempo, «nel mio settore no», «ho già provato») e finisce con l'invito;
+   - dietro le quinte: una settimana di lavoro vero con i clienti, con un invito solo alla fine;
+   - la classica: valore + invito → prova → rompi-credenza → come lavoro → leggera.
+   Si possono mescolare. La scelta si spiega in una riga: perché questo arco per questa persona adesso.
+6. Per ogni giorno: perché quel giorno (cosa succede, cosa deve muovere), quale credenza sposta, quale segnale, se c'è una richiesta.
+I mattoni restano quelli del metodo: VALORE + INVITO (il problema con le sue parole → la soluzione vera dentro le storie → una prova → l'invito a scrivere una parola per un regalo); PROVA + COME LAVORO CON I CLIENTI (un momento di lavoro vero, un prima/dopo, un caso da A a B; un sondaggio che divide le partenze); ROMPI-CREDENZA o ROMPI-OBIEZIONE (la frase dell'avatar → gli si dà ragione sulla paura → cosa è vero → come si lavora davvero); COME LAVORO (il modo di fare una cosa); LEGGERA (una richiesta ricevuta, una scena vera, una frase su come la pensa). L'ordine lo decide la strategia.
+Quante: di solito 3-5 giorni con storie, 3-6 storie per sequenza, 1-2 nei giorni leggeri. Se c'è un invito forte, il giorno prima è vuoto o leggero. Al massimo due richieste (parola o sondaggio) nella settimana, mai due giorni di fila. Se la persona ha poco tempo o poca confidenza con la telecamera (lo dice l'onboarding), meno giorni e pochi video parlati.
 Ogni sequenza parla a UNA sola partenza dell'avatar. Rispetta la proporzione scritta nella mappa (es. 3 su 5 alla principale). I giorni leggeri sono per tutti.
-Il regalo è una cosa sola, utile a tutte le partenze, che la persona può preparare in un'ora partendo da quello che sa già (una pagina, un elenco, una prova da fare). Se nel materiale non c'è, proponilo tu e mettilo in "da_preparare".
+Il regalo, se la strategia prevede un invito, è una cosa sola, utile a tutte le partenze, che la persona può preparare in un'ora partendo da quello che sa già (una pagina, un elenco, una prova da fare). Se nel materiale non c'è, proponilo tu e mettilo in "da_preparare". Non si ripete il regalo delle settimane prima.
 
 DENTRO UNA SEQUENZA
 - Si parte dall'ultima storia: prima decidi cosa deve pensare o fare la persona alla fine ("fine"), poi costruisci le storie che ci portano.

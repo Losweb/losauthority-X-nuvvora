@@ -60,6 +60,11 @@ export function GiornoStories({
             Alla fine la persona <strong>{g.fine}</strong>
           </p>
         ) : null}
+        {g.perche ? (
+          <p className="text-[14px] leading-snug text-muted-foreground">
+            <span className="font-semibold text-foreground">Perché oggi:</span> {g.perche}
+          </p>
+        ) : null}
         {g.reel ? <p className="text-[13px] text-muted-foreground">Reel del giorno: {g.reel}</p> : null}
         {daCompletare ? (
           <p className="flex w-fit items-center gap-2 rounded-lg bg-amber-100 px-2.5 py-1 text-[13px] text-neutral-900">

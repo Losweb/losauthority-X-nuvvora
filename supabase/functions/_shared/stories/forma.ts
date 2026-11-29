@@ -63,8 +63,23 @@ export interface GiornoPiano {
   fine: string;
   /** Il reel abbinato, se c'è. */
   reel?: string;
+  /** Perché questo giorno, nella strategia della settimana (29/11/2026). */
+  perche?: string;
   storie: Storia[];
   dopo: RigaDopo[];
+}
+
+/**
+ * La strategia della settimana (29/11/2026, Wesley: «non voglio un template, deve pensare davvero»):
+ * Aura la decide PRIMA di scrivere le storie e il cliente la legge nell'«Angolo della settimana».
+ */
+export interface StrategiaSettimana {
+  /** A che punto è il cliente: cosa funziona, cosa manca, quale anello è rotto (2-3 righe). */
+  diagnosi: string[];
+  /** L'obiettivo concreto della settimana. */
+  obiettivo: string;
+  /** L'arco scelto e perché, in una frase. */
+  arco: string;
 }
 
 export interface Regalo {
@@ -80,6 +95,7 @@ export interface PianoStories {
   /** Il segnale su cui spinge la settimana e perché. */
   segnale?: string;
   regalo?: Regalo;
+  strategia?: StrategiaSettimana;
   giorni?: GiornoPiano[];
   /** Cosa serve prima di partire (permessi, materiali, numeri veri). */
   da_preparare?: string[];
@@ -145,9 +161,22 @@ export function pulisciGiorno(o: Record<string, unknown>): GiornoPiano | null {
     fine: testo(typeof o.fine === "string" ? o.fine.replace(/^\s*alla fine,?\s*(la persona\s*)?/i, "") : o.fine, 200) ?? "",
     // Aura a volte comincia con «Reel:»: l'etichetta la mette già la pagina.
     reel: testo(typeof o.reel === "string" ? o.reel.replace(/^\s*reel\s*(del giorno)?\s*:\s*/i, "") : o.reel, 160) ?? undefined,
+    perche: testo(o.perche, 240) ?? undefined,
     storie,
     dopo,
   };
+}
+
+function pulisciStrategia(v: unknown): StrategiaSettimana | undefined {
+  const o = obj(v);
+  if (!o) return undefined;
+  const diagnosi = (Array.isArray(o.diagnosi) ? o.diagnosi : typeof o.diagnosi === "string" ? [o.diagnosi] : [])
+    .map((x) => testo(x, 400))
+    .filter((x): x is string => !!x)
+    .slice(0, 4);
+  const obiettivo = testo(o.obiettivo, 200) ?? "";
+  const arco = testo(o.arco, 400) ?? "";
+  return diagnosi.length || obiettivo || arco ? { diagnosi, obiettivo, arco } : undefined;
 }
 
 /** Pulisce quello che arriva da Aura: tiene solo i campi noti, taglia le lunghezze, ordina i giorni. */
@@ -162,6 +191,7 @@ export function pulisciPiano(v: unknown): PianoStories {
   const parola = (testo(r?.parola, 24) ?? "").replace(/[^\p{L}\p{N}]/gu, "").toUpperCase();
   const cosa = testo(r?.cosa, 300);
   if (parola && cosa) p.regalo = { parola, cosa };
+  p.strategia = pulisciStrategia(o.strategia);
   const visti = new Set<string>();
   const giorni = lista(o.giorni)
     .map(pulisciGiorno)

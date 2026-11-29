@@ -36,13 +36,20 @@ async function posizionamentoDi(admin: SupabaseClient, clienteId: string): Promi
   return JSON.stringify({ chi_sei, perche_tu, come_lo_dimostri }).slice(0, 4000);
 }
 
-/** Il piano pronto più recente, in breve: serve a non ripetere la stessa promessa la settimana dopo. */
+/**
+ * Le ultime settimane (fino a 4), in breve: promessa, regalo, l'arco scelto e i titoli dei giorni.
+ * Servono a non rifare la stessa settimana (29/11/2026: tre piani di fila avevano lo stesso scheletro).
+ */
 async function pianoPrecedente(admin: SupabaseClient, clienteId: string, escludi?: string): Promise<string | undefined> {
-  const { data } = await admin.from("piano_stories").select("id, contenuto, created_at").eq("cliente_id", clienteId).eq("stato", "pronto").order("created_at", { ascending: false }).limit(2);
-  const riga = ((data ?? []) as { id: string; contenuto: unknown; created_at: string }[]).find((r) => r.id !== escludi);
-  if (!riga) return undefined;
-  const p = pulisciPiano(riga.contenuto);
-  return JSON.stringify({ creato_il: riga.created_at.slice(0, 10), promessa: p.promessa, regalo: p.regalo, giorni: (p.giorni ?? []).map((g) => ({ giorno: g.giorno, titolo: g.titolo, per: g.per })) });
+  const { data } = await admin.from("piano_stories").select("id, contenuto, created_at").eq("cliente_id", clienteId).eq("stato", "pronto").order("created_at", { ascending: false }).limit(5);
+  const righe = ((data ?? []) as { id: string; contenuto: unknown; created_at: string }[]).filter((r) => r.id !== escludi).slice(0, 4);
+  if (!righe.length) return undefined;
+  return righe
+    .map((r) => {
+      const p = pulisciPiano(r.contenuto);
+      return JSON.stringify({ creato_il: r.created_at.slice(0, 10), promessa: p.promessa, regalo: p.regalo?.parola, arco: p.strategia?.arco, giorni: (p.giorni ?? []).map((g) => `${g.giorno}: ${g.titolo}${g.storie.some((s) => s.parola || s.sondaggio) ? " (richiesta)" : ""}`) });
+    })
+    .join("\n");
 }
 
 /** Tutto quello che Aura legge del cliente, già in testo per il prompt. */

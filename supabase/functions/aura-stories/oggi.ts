@@ -29,6 +29,31 @@ export function oggiARoma(adesso = new Date()): { chiave: Giorno; testo: string 
   return { chiave: CHIAVE_GIORNO[breve] ?? GIORNI[0], testo };
 }
 
+/** «2026-11-30» a Roma, spostato di `giorni`. */
+function dataRoma(giorni: number, adesso = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(new Date(adesso.getTime() + giorni * 86_400_000));
+}
+
+/**
+ * Il calendario delle stories attorno a oggi (3 giorni prima, 4 dopo): è il piano DAVVERO in uso.
+ * Serve a non ripetere una sequenza già pubblicata e a non fare una richiesta il giorno prima di un invito.
+ */
+async function calendarioVicino(admin: SupabaseClient, clienteId: string): Promise<string> {
+  const { data } = await admin
+    .from("storie_calendario")
+    .select("data, titolo, per, stato, storie")
+    .eq("cliente_id", clienteId)
+    .gte("data", dataRoma(-3))
+    .lte("data", dataRoma(4))
+    .order("data");
+  const righe = ((data ?? []) as { data: string; titolo: string; per: string | null; stato: string; storie: { parola?: string; sondaggio?: unknown }[] }[]).map((r) => {
+    const richiesta = (r.storie ?? []).map((x) => (x.parola ? `parola ${x.parola}` : x.sondaggio ? "sondaggio" : "")).find(Boolean);
+    const quando = r.data === dataRoma(0) ? " (OGGI)" : r.data < dataRoma(0) ? " (passato)" : "";
+    return `- ${r.data}${quando}: «${r.titolo}»${r.per ? ` per ${r.per}` : ""} · ${richiesta ?? "nessuna richiesta"} · stato ${r.stato}`;
+  });
+  return righe.length ? righe.join("\n") : "(niente nel calendario in questi giorni)";
+}
+
 interface RigaChat {
   ruolo: "cliente" | "aura";
   testo: string;
@@ -78,15 +103,16 @@ export async function storieOggi(admin: SupabaseClient, clienteId: string, richi
   let risposta: ReturnType<typeof estraiOggi> = null;
   let inizio: string | null = null;
   try {
-    const [dati, fatti] = await Promise.all([datiCliente(admin, clienteId), fattiVeri(admin, clienteId)]);
+    const [dati, fatti, calendario] = await Promise.all([datiCliente(admin, clienteId), fattiVeri(admin, clienteId), calendarioVicino(admin, clienteId)]);
     const testo = await streamAnthropicText({
       system: SYSTEM_OGGI,
-      user: costruisciPromptOggi({ ...dati, fatti, settimana: dati.precedente, oggi: oggi.testo, storia, richiesta }),
-      // Un giorno solo (3-6 storie): ~1.500-2.500 token di uscita, una ventina di secondi.
+      user: costruisciPromptOggi({ ...dati, fatti, calendario, settimana: dati.precedente, oggi: oggi.testo, storia, richiesta }),
+      // Un giorno solo (3-6 storie): ~1.500-2.500 token di uscita, 20-40 secondi con il ragionamento.
       maxTokens: 5000,
       model: MODELLO_OGGI,
-      effort: "low",
-      riserva: { model: ANTHROPIC_MODEL, effort: "low" },
+      // medium: prima di scrivere ragiona su oggi, la settimana e i set di prima (29/11/2026).
+      effort: "medium",
+      riserva: { model: ANTHROPIC_MODEL, effort: "medium" },
       tag: "aura-stories-oggi",
       utente: clienteId,
       signal,

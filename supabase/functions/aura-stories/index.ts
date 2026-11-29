@@ -19,11 +19,12 @@ import { adminClient, richiediUtente } from "../_shared/supabase.ts";
 import { ANTHROPIC_MODEL, HAS_ANTHROPIC, streamAnthropicText } from "../_shared/anthropic.ts";
 import { logError } from "../_shared/log.ts";
 import { controllaCrediti } from "../_shared/crediti.ts";
-import { contaStorie, pulisciPiano, type PianoStories } from "../_shared/stories/forma.ts";
+import { contaStorie, pulisciPiano, type PianoStories, type StrategiaSettimana } from "../_shared/stories/forma.ts";
 import { avatarDi } from "../aura-offerta/avatar.ts";
 import { datiCliente, fattiVeri, offertaDi, riga } from "./dati.ts";
 import { costruisciPrompt, costruisciPromptDomande, SYSTEM, SYSTEM_DOMANDE } from "./prompt.ts";
 import { storieOggi } from "./oggi.ts";
+import { decidiStrategia } from "./strategia.ts";
 
 type Body = { azione?: unknown; richiesta?: unknown; piano_id?: unknown; risposte?: unknown };
 
@@ -99,12 +100,34 @@ function estrai(testo: string): PianoStories | null {
   }
 }
 
+/** Attacca al piano scritto la strategia decisa prima (diagnosi, obiettivo, arco, perché dei giorni). */
+function conStrategia(p: PianoStories | null, strategia: string | null, attuale: PianoStories | undefined): PianoStories | null {
+  if (!p) return null;
+  if (!strategia) {
+    if (!p.strategia && attuale?.strategia) p.strategia = attuale.strategia;
+    return p;
+  }
+  try {
+    const o = JSON.parse(strategia) as { diagnosi?: unknown; obiettivo?: unknown; arco?: unknown; giorni?: { giorno?: unknown; perche?: unknown }[] };
+    const decisa = pulisciPiano({ strategia: { diagnosi: o.diagnosi, obiettivo: o.obiettivo, arco: o.arco } }).strategia as StrategiaSettimana | undefined;
+    if (decisa) p.strategia = decisa;
+    const perche = new Map((o.giorni ?? []).map((g) => [g.giorno, typeof g.perche === "string" ? g.perche.slice(0, 240) : undefined]));
+    for (const g of p.giorni ?? []) if (!g.perche && perche.get(g.giorno)) g.perche = perche.get(g.giorno);
+  } catch {
+    // la strategia è un di più: il piano resta valido anche senza
+  }
+  return p;
+}
+
 /** Fa scrivere il piano ad Aura e lo salva nella riga `pianoId`. Lancia HttpError se non riesce. */
 async function scrivi(admin: SupabaseClient, clienteId: string, pianoId: string, richiesta: string | undefined, attuale: PianoStories | undefined, signal: AbortSignal) {
   const [dati, fatti] = await Promise.all([datiCliente(admin, clienteId, pianoId), fattiVeri(admin, clienteId)]);
+  // Piano nuovo: prima la strategia (diagnosi, obiettivo, arco, perché di ogni giorno), poi le storie.
+  // In una modifica la strategia resta quella del piano di adesso.
+  const strategia = attuale ? null : await decidiStrategia(admin, clienteId, { ...dati, fatti, richiesta }, signal);
   const testo = await streamAnthropicText({
     system: SYSTEM,
-    user: costruisciPrompt({ ...dati, fatti, richiesta, attuale: attuale ? JSON.stringify(attuale) : undefined }),
+    user: costruisciPrompt({ ...dati, fatti, richiesta, strategia: strategia ?? undefined, attuale: attuale ? JSON.stringify(attuale) : undefined }),
     // Il piano è lungo (una ventina di storie): spazio largo e poco ragionamento, o la risposta si taglia
     // e supera i 150 s della Edge Function (prima prova, 29/11/2026: 13.000 token in 115 s, JSON troncato).
     maxTokens: 10000,
@@ -114,9 +137,10 @@ async function scrivi(admin: SupabaseClient, clienteId: string, pianoId: string,
     tag: "aura-stories",
     utente: clienteId,
     signal,
-    timeoutMs: 130_000,
+    // Con la strategia prima, il tempo che resta (la Edge Function ha ~150 s in tutto).
+    timeoutMs: strategia ? 95_000 : 130_000,
   });
-  const p = testo ? estrai(testo) : null;
+  const p = testo ? conStrategia(estrai(testo), strategia, attuale) : null;
   if (!p) {
     await logError("aura-stories:scrivi", new Error(testo ? "risposta senza dati" : "nessuna risposta"), { cliente: clienteId, inizio: testo?.slice(0, 200) ?? null }, { silent: true });
     // In una modifica resta il piano di prima; in uno nuovo la riga resta in errore (la pagina offre «Riprova»).
