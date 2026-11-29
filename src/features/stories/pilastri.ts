@@ -13,7 +13,7 @@ export const COLORE_PILASTRO: Record<Pilastro, string> = {
 
 /** Le due partenze proposte da Wesley. */
 export const PRESET_MIX: { etichetta: string; dettaglio: string; mix: MixPilastri }[] = [
-  { etichetta: "Sto iniziando", dettaglio: "più valore", mix: MIX_INIZIO },
+  { etichetta: "Fidelizza", dettaglio: "più valore", mix: MIX_INIZIO },
   { etichetta: "Voglio vendere", dettaglio: "avviato o in lancio", mix: { valore: 40, connessione: 20, vendita: 40 } },
 ];
 
