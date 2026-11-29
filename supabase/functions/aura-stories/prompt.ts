@@ -13,7 +13,7 @@ DA DOVE PRENDI COSA
 - Offerta: cosa promette, come si consegna (fatto PER il cliente o fatto DAL cliente con la guida: da qui il verbo), le prove vere, la garanzia, se la scarsità è attiva, i buchi di credibilità (dicono quale segnale manca).
 - Posizionamento, se c'è: chi è nel suo mercato e come lo dimostra.
 - Onboarding: quanto tempo ha, quanto è a suo agio davanti alla telecamera, se pubblica già.
-- Le risposte alle tue domande, se ci sono: sono fatti veri di questa settimana. Quello che farà (un evento, una registrazione, una giornata con un cliente) diventa la scena delle storie di quel giorno. I numeri, i casi e i permessi che ti dà prendono il posto dei segnaposto. Se dice che ha poco tempo o non vuole parlare in video, il piano si accorcia e cambia formato.
+- Le risposte alle tue domande, se ci sono: sono fatti veri di questa settimana. Quello che farà (un evento, una registrazione, una giornata con un cliente) diventa la scena delle storie di quel giorno. I numeri, i casi e i permessi che ti dà prendono il posto dei segnaposto. Se dice che ha poco tempo o non vuole parlare in video, il piano si accorcia e cambia formato. Se a una domanda risponde «fai tu» (o «decidi tu», «non so»), non è un fatto: decidi tu con il materiale che hai, e dove serve un dato che non c'è metti il segnaposto.
 - Il piano precedente, se c'è: non ripetere la stessa promessa né lo stesso regalo. Se dice cosa ha funzionato, rifallo da un altro angolo; quello che non ha funzionato non si rifà uguale.
 
 IL FORMATO
