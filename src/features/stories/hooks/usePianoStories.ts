@@ -40,11 +40,30 @@ function useInvalida() {
   return () => void queryClient.invalidateQueries({ queryKey: ["stories", "piani"] });
 }
 
-/** Aura scrive un piano nuovo (una settimana). `richiesta` = cosa succede questa settimana, facoltativa. */
+/** Una domanda di inizio scritta da Aura, con una risposta d'esempio. */
+export interface DomandaPiano {
+  domanda: string;
+  esempio: string;
+}
+/** La risposta del cliente a una domanda di inizio. */
+export interface RispostaPiano {
+  domanda: string;
+  risposta: string;
+}
+
+/** Aura prepara le domande di inizio (3-4) guardando cosa le manca per scrivere il piano. Non si salvano. */
+export function useDomandePiano() {
+  return useMutation({
+    mutationFn: async () => (await invocaEdge<{ domande: DomandaPiano[] }>("aura-stories", { azione: "domande" })).domande,
+    onError: erroreMutation("Aura non è riuscita a preparare le domande"),
+  });
+}
+
+/** Aura scrive un piano nuovo (una settimana) con le risposte alle domande di inizio (tutte facoltative). */
 export function useCreaPiano() {
   const invalida = useInvalida();
   return useMutation({
-    mutationFn: async (richiesta: string) => invocaEdge<{ piano_id: string }>("aura-stories", { azione: "crea", richiesta }),
+    mutationFn: async (risposte: RispostaPiano[]) => invocaEdge<{ piano_id: string }>("aura-stories", { azione: "crea", risposte }),
     onSettled: invalida,
     onError: erroreMutation("Aura non è riuscita a scrivere il piano"),
   });

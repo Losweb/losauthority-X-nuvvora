@@ -7,7 +7,7 @@ import { PensieroAura } from "@/features/idee";
 import { useOffertaCliente } from "@/features/offerta";
 import { usePosizionamento } from "@/features/posizionamento";
 import { primoNome } from "@/features/scheda";
-import { SchedaPiano, useCambiaPiano, useCreaPiano, useEliminaPiano, usePianiStories, type RigaPiano } from "@/features/stories";
+import { InizioPiano, SchedaPiano, useCambiaPiano, useCreaPiano, useEliminaPiano, usePianiStories, type RigaPiano } from "@/features/stories";
 import { AuraSfera } from "@/shared/components/brand/AuraSfera";
 import {
   AlertDialog,
@@ -45,21 +45,21 @@ function Riquadro({ titolo, testo, children, sfera = true }: { titolo: string; t
   );
 }
 
-/** Il campo «cosa succede questa settimana» (facoltativo) o «cosa vuoi cambiare» (obbligatorio). */
-function CampoRichiesta({ id, etichetta, esempio, bottone, minimo, onInvia }: { id: string; etichetta: string; esempio: string; bottone: string; minimo: number; onInvia: (t: string) => void }) {
+/** «Cosa vuoi cambiare?»: la richiesta ad Aura su un piano già scritto. */
+function CampoCambia({ onInvia }: { onInvia: (t: string) => void }) {
   const [testo, setTesto] = useState("");
   function invia(e: FormEvent) {
     e.preventDefault();
-    if (testo.trim().length >= minimo) onInvia(testo.trim());
+    if (testo.trim().length >= 3) onInvia(testo.trim());
   }
   return (
     <form onSubmit={invia} className="grid gap-3">
-      <label htmlFor={id} className="pr-8 text-[15px] font-semibold">
-        {etichetta}
+      <label htmlFor="richiesta-cambia" className="pr-8 text-[15px] font-semibold">
+        Cosa vuoi cambiare?
       </label>
-      <Textarea id={id} rows={3} maxLength={1500} value={testo} onChange={(e) => setTesto(e.target.value)} placeholder={esempio} />
-      <Button type="submit" size="lg" className="justify-self-start" disabled={testo.trim().length < minimo}>
-        {bottone}
+      <Textarea id="richiesta-cambia" autoFocus rows={3} maxLength={1500} value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Es. meno video parlati, il giovedì parla del prezzo, togli la sequenza del venerdì" />
+      <Button type="submit" className="justify-self-start" disabled={testo.trim().length < 3}>
+        Chiedi ad Aura
       </Button>
     </form>
   );
@@ -67,8 +67,9 @@ function CampoRichiesta({ id, etichetta, esempio, bottone, minimo, onInvia }: { 
 
 /**
  * /area/piano-stories (29/11/2026, richiesta di Wesley): una settimana di storie Instagram
- * disegnata storia per storia. La scrive Aura in un colpo da avatar, offerta e posizionamento;
- * il cliente la cambia chiedendo ad Aura. Ogni piano resta: si sceglie dalla riga in alto.
+ * disegnata storia per storia. Si inizia con le domande di Aura (`InizioPiano`), poi lei la scrive
+ * in un colpo da avatar, offerta, posizionamento e risposte; il cliente la cambia chiedendo ad Aura.
+ * Ogni piano resta: si sceglie dalla riga in alto.
  */
 export default function PianoStoriesPage() {
   const { utente } = useAuth();
@@ -81,7 +82,8 @@ export default function PianoStoriesPage() {
   const cambia = useCambiaPiano();
   const elimina = useEliminaPiano();
   const [scelto, setScelto] = useState<string | null>(null);
-  const [pannello, setPannello] = useState<"cambia" | "nuova" | null>(null);
+  const [cambiaAperto, setCambiaAperto] = useState(false);
+  const [nuova, setNuova] = useState(false);
   const [daEliminare, setDaEliminare] = useState<RigaPiano | null>(null);
   if (!utente) return null;
 
@@ -133,24 +135,22 @@ export default function PianoStoriesPage() {
     );
   }
 
-  if (!pronti.length) {
-    const errore = ultimo?.stato === "errore";
+  // Nessun piano ancora, o ne vuole uno nuovo: si inizia dalle domande di Aura.
+  if (!pronti.length || nuova) {
     return (
       <div className="grid gap-7">
         {intestazione()}
-        <Riquadro
-          titolo={errore ? "Aura non è riuscita a scriverlo" : nome ? `${nome}, cosa pubblichi nelle storie questa settimana?` : "Cosa pubblichi nelle storie questa settimana?"}
-          testo={errore ? "Riprova: di solito al secondo giro va." : "Aura scrive una settimana di storie pronta da girare: cosa riprendi, cosa scrivi sullo schermo, cosa dici, e cosa rispondi a chi ti scrive in privato."}
-        >
-          <CampoRichiesta
-            id="richiesta-piano"
-            etichetta="Succede qualcosa di particolare questa settimana? (facoltativo)"
-            esempio="Es. martedì ho la live con il gruppo, giovedì registro con un cliente, sabato sono a un evento"
-            bottone={errore ? "Riprova" : "Crea il piano"}
-            minimo={0}
-            onInvia={(t) => crea.mutate(t)}
-          />
-        </Riquadro>
+        <InizioPiano
+          nome={nome ?? undefined}
+          nuova={pronti.length > 0}
+          errore={!pronti.length && ultimo?.stato === "errore"}
+          onAnnulla={pronti.length ? () => setNuova(false) : undefined}
+          onCrea={(risposte) => {
+            setNuova(false);
+            setScelto(null);
+            crea.mutate(risposte);
+          }}
+        />
       </div>
     );
   }
@@ -160,12 +160,12 @@ export default function PianoStoriesPage() {
 
   const azioni = (
     <>
-      <Button disabled={auraScrive} onClick={() => setPannello((v) => (v === "cambia" ? null : "cambia"))}>
+      <Button disabled={auraScrive} onClick={() => setCambiaAperto((v) => !v)}>
         <WandSparkles aria-hidden /> Cambia con Aura
       </Button>
       <AltreAzioni
         voci={[
-          { etichetta: "Nuova settimana", icona: CalendarPlus, onClick: () => setPannello("nuova"), disabilitata: auraScrive },
+          { etichetta: "Nuova settimana", icona: CalendarPlus, onClick: () => setNuova(true), disabilitata: auraScrive },
           { etichetta: "Elimina questo piano", icona: Trash2, onClick: () => setDaEliminare(piano), distruttiva: true, disabilitata: auraScrive },
         ]}
       />
@@ -186,38 +186,16 @@ export default function PianoStoriesPage() {
         </nav>
       ) : null}
 
-      {pannello || cambia.isPending ? (
-        <section aria-label={pannello === "nuova" ? "Crea una nuova settimana" : "Chiedi ad Aura di cambiare"} className="relative grid max-w-[860px] gap-3 rounded-2xl border bg-card/70 p-4 md:p-5">
+      {cambiaAperto || cambia.isPending ? (
+        <section aria-label="Chiedi ad Aura di cambiare" className="relative grid max-w-[860px] gap-3 rounded-2xl border bg-card/70 p-4 md:p-5">
           {cambia.isPending ? (
             <PensieroAura fasi={["Rileggo la tua richiesta", "Riscrivo le storie"]} stima="Può volerci un paio di minuti." intervalloMs={20000} />
           ) : (
             <>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Chiudi" className="absolute top-2 right-2 text-muted-foreground" onClick={() => setPannello(null)}>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Chiudi" className="absolute top-2 right-2 text-muted-foreground" onClick={() => setCambiaAperto(false)}>
                 <X aria-hidden />
               </Button>
-              {pannello === "nuova" ? (
-                <CampoRichiesta
-                  id="richiesta-nuova"
-                  etichetta="Succede qualcosa di particolare nella nuova settimana? (facoltativo)"
-                  esempio="Es. martedì ho la live con il gruppo, giovedì registro con un cliente"
-                  bottone="Crea la nuova settimana"
-                  minimo={0}
-                  onInvia={(t) => {
-                    setPannello(null);
-                    setScelto(null);
-                    crea.mutate(t);
-                  }}
-                />
-              ) : (
-                <CampoRichiesta
-                  id="richiesta-cambia"
-                  etichetta="Cosa vuoi cambiare?"
-                  esempio="Es. meno video parlati, il giovedì parla del prezzo, togli la sequenza del venerdì"
-                  bottone="Chiedi ad Aura"
-                  minimo={3}
-                  onInvia={(t) => cambia.mutate({ pianoId: piano.id, richiesta: t }, { onSuccess: () => setPannello(null) })}
-                />
-              )}
+              <CampoCambia onInvia={(t) => cambia.mutate({ pianoId: piano.id, richiesta: t }, { onSuccess: () => setCambiaAperto(false) })} />
             </>
           )}
         </section>
