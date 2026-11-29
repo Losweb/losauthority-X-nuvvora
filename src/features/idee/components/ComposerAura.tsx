@@ -152,7 +152,8 @@ export function ComposerAura({
   }
 
   return (
-    <div className={cn("relative grid gap-2", className)}>
+    // grid-cols-[minmax(0,1fr)]: la barra non si allarga mai oltre lo spazio che ha (il testo guida è su una riga).
+    <div className={cn("relative grid grid-cols-[minmax(0,1fr)] gap-2", className)}>
       {menuAperto ? (
         <MenuStili voci={voci} query={query ?? ""} attiva={indiceAttivo} onScegli={scegli} onPassaSopra={setAttiva} nessunoStile={pronti.length === 0} />
       ) : null}
@@ -194,7 +195,7 @@ export function ComposerAura({
           aria-controls={menuAperto ? "menu-stili" : undefined}
           placeholder={testoGuida}
           className={cn(
-            "field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base leading-6 text-foreground outline-none placeholder:truncate placeholder:text-muted-foreground disabled:opacity-60 md:text-sm md:leading-6 pointer-coarse:min-h-11 pointer-coarse:py-2.5",
+            "field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60 md:text-sm md:leading-6 pointer-coarse:min-h-11 pointer-coarse:py-2.5",
             !onStileChange && "pl-2.5",
             aCapo && "order-first basis-full px-2.5",
           )}
