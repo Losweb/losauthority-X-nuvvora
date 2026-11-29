@@ -38,6 +38,7 @@ import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { ErroreCaricamento, SkeletonBlocco } from "@/shared/components/layout/StatoCaricamento";
+import { cn } from "@/lib/utils";
 import { AltreAzioni } from "../components/AltreAzioni";
 import { CampoCambia, Riquadro } from "../components/PezziPianoStories";
 
@@ -78,23 +79,30 @@ export default function PianoStoriesPage() {
   if (!utente) return null;
 
   // Sul telefono: titolo, poi le due schede a tutta larghezza (sono la scelta principale della pagina).
-  const intestazione = (azioni?: ReactNode) => (
-    <div className="grid gap-3">
-      <Link to="/area/dashboard" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-coarse:-my-2 pointer-coarse:min-h-9 pointer-coarse:py-2">
-        <ArrowLeft className="size-3.5" aria-hidden /> Il tuo percorso
-      </Link>
-      <PageHeader titolo="Piano Stories" azioni={azioni} className="mb-0 items-center" />
-      <Tabs value={vista} onValueChange={(v) => setParametri(v === "settimana" ? { vista: "settimana" } : {}, { replace: true })}>
-        <TabsList aria-label="Quali storie" className="grid w-full grid-cols-2 sm:inline-flex sm:w-fit pointer-coarse:min-h-[46px]">
-          <TabsTrigger value="oggi" className="sm:px-5 pointer-coarse:min-h-10">
-            <MessageSquareText aria-hidden /> Oggi
-          </TabsTrigger>
-          <TabsTrigger value="settimana" className="sm:px-5 pointer-coarse:min-h-10">
-            <CalendarDays aria-hidden /> Settimana
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-    </div>
+  // Con `fissa` (la chat di «Oggi», 29/11/2026: «devo scorrere tutta la chat per arrivare ai tasti») le
+  // schede restano attaccate sotto la barra del sito mentre si scorre: sono un fratello diretto del
+  // contenitore della pagina, così lo «sticky» vale per tutta la chat e non solo per l'intestazione.
+  const intestazione = (azioni?: ReactNode, fissa = false) => (
+    <>
+      <div className="grid gap-3">
+        <Link to="/area/dashboard" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-coarse:-my-2 pointer-coarse:min-h-9 pointer-coarse:py-2">
+          <ArrowLeft className="size-3.5" aria-hidden /> Il tuo percorso
+        </Link>
+        <PageHeader titolo="Piano Stories" azioni={azioni} className="mb-0 items-center" />
+      </div>
+      <div className={cn("-mt-2", fissa && "sticky top-(--header-h) z-20 -mx-4 bg-background/95 px-4 py-2 backdrop-blur-sm md:top-0 md:-mx-1 md:px-1")}>
+        <Tabs value={vista} onValueChange={(v) => setParametri(v === "settimana" ? { vista: "settimana" } : {}, { replace: true })}>
+          <TabsList aria-label="Quali storie" className="grid w-full grid-cols-2 sm:inline-flex sm:w-fit pointer-coarse:min-h-[46px]">
+            <TabsTrigger value="oggi" className="sm:px-5 pointer-coarse:min-h-10">
+              <MessageSquareText aria-hidden /> Oggi
+            </TabsTrigger>
+            <TabsTrigger value="settimana" className="sm:px-5 pointer-coarse:min-h-10">
+              <CalendarDays aria-hidden /> Settimana
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+    </>
   );
 
   if (piani.isLoading || avatar.isLoading || offerta.isLoading) return <div className="grid gap-5">{intestazione()}<SkeletonBlocco altezza="h-96" /></div>;
@@ -128,8 +136,8 @@ export default function PianoStoriesPage() {
   // «Oggi»: la chat del set di storie del giorno.
   if (vista === "oggi") {
     return (
-      <div className="grid gap-6">
-        {intestazione(<AltreAzioni voci={[{ etichetta: "Cancella la chat", icona: Trash2, onClick: () => setSvuotaAperto(true), distruttiva: true, disabilitata: svuota.isPending }]} />)}
+      <div className="grid gap-5">
+        {intestazione(<AltreAzioni voci={[{ etichetta: "Cancella la chat", icona: Trash2, onClick: () => setSvuotaAperto(true), distruttiva: true, disabilitata: svuota.isPending }]} />, true)}
         <StorieOggi clienteId={utente.id} utente={handle} nome={nome ?? undefined} mix={mix} onMix={setMix} />
         <AlertDialog open={svuotaAperto} onOpenChange={setSvuotaAperto}>
           <AlertDialogContent>

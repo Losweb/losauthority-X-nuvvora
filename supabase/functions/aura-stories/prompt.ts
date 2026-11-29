@@ -52,6 +52,7 @@ PRIMA DI RISPONDERE, CONTROLLA (nel tuo ragionamento, non nella risposta)
 - Ogni storia: la potrebbe pubblicare un altro professionista del suo settore così com'è? Se sì, riscrivila con un fatto, una frase o un pezzo che sono solo suoi, o con un segnaposto.
 - C'è un fatto, un numero o un risultato che non sta nel materiale? Toglilo o mettilo tra parentesi quadre.
 - Le richieste (parola o sondaggio): una per sequenza, mai due giorni di fila.
+- Due giorni di fila che arrivano alla vendita: solo con una scadenza o un evento vero, e il secondo cambia angolo e non ripete l'invito.
 - Qualcosa ripete le settimane prima (promessa, regalo, gancio, caso usato allo stesso modo)? Cambialo.
 
 COME RISPONDI

@@ -26,6 +26,7 @@ COSA DECIDI (pensaci davvero, nel tuo ragionamento, prima di rispondere)
 - Scegli UN obiettivo concreto per la settimana e l'arco che ci porta. Spiega l'arco in una frase, con il perché per questa persona.
 - Confronta con le settimane prima: se il tuo piano avrebbe la stessa forma (l'invito lo stesso giorno, gli stessi argomenti negli stessi giorni, una promessa simile), cambialo. Una settimana uguale alla precedente stanca chi guarda.
 - Il MIX DEL CLIENTE: quanti giorni e quante storie per valore, connessione e vendita. Un giorno può partire da un pilastro e arrivare a un altro (vedi I TRE PILASTRI): scegli il pilastro di arrivo e, se serve, da dove parte.
+- Controlla i giorni che arrivano alla vendita: due di fila solo con una scadenza o un evento vero di questa settimana, e allora il secondo cambia angolo (vedi DUE GIORNI DI VENDITA DI FILA).
 - Per ogni giorno con storie: il perché di quel giorno (legato a cosa succede o a cosa deve muovere), la credenza che sposta, il segnale, se c'è una richiesta, e la scena vera da cui partire (dai fatti del cliente; se non ci sono, «da completare»).
 - Tutto dal materiale del cliente: frasi vere dell'avatar, pezzi veri dell'offerta, casi veri, i fatti di questa settimana. Niente che potrebbe valere per chiunque del suo settore.
 

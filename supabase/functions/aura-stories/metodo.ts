@@ -65,11 +65,16 @@ Prima di scrivere una storia si decide:
    - dietro le quinte: una settimana di lavoro vero con i clienti, con un invito solo alla fine;
    - la classica: valore + invito → prova → rompi-credenza → come lavoro → leggera.
    Si possono mescolare. La scelta si spiega in una riga: perché questo arco per questa persona adesso.
-6. Per ogni giorno: il pilastro di arrivo (e da dove parte, se il set li mescola), perché quel giorno (cosa succede, cosa deve muovere), quale credenza sposta, quale segnale, se c'è una richiesta. I pilastri della settimana rispettano il MIX del cliente contato sulle storie; la vendita arriva dopo giorni di valore e connessione, mai due set di vendita di fila.
+6. Per ogni giorno: il pilastro di arrivo (e da dove parte, se il set li mescola), perché quel giorno (cosa succede, cosa deve muovere), quale credenza sposta, quale segnale, se c'è una richiesta. I pilastri della settimana rispettano il MIX del cliente contato sulle storie; la vendita arriva dopo giorni di valore e connessione (vedi DUE GIORNI DI VENDITA DI FILA).
 I mattoni restano quelli del metodo: VALORE + INVITO (il problema con le sue parole → la soluzione vera dentro le storie → una prova → l'invito a scrivere una parola per un regalo); PROVA + COME LAVORO CON I CLIENTI (un momento di lavoro vero, un prima/dopo, un caso da A a B; un sondaggio che divide le partenze); ROMPI-CREDENZA o ROMPI-OBIEZIONE (la frase dell'avatar → gli si dà ragione sulla paura → cosa è vero → come si lavora davvero); COME LAVORO (il modo di fare una cosa); LEGGERA (una richiesta ricevuta, una scena vera, una frase su come la pensa). L'ordine lo decide la strategia.
 Quante: di solito 3-5 giorni con storie, 3-6 storie per sequenza, 1-2 nei giorni leggeri. Se c'è un invito forte, il giorno prima è vuoto o leggero. Al massimo due richieste (parola o sondaggio) nella settimana, mai due giorni di fila. Se la persona ha poco tempo o poca confidenza con la telecamera (lo dice l'onboarding), meno giorni e pochi video parlati.
 Ogni sequenza parla a UNA sola partenza dell'avatar. Rispetta la proporzione scritta nella mappa (es. 3 su 5 alla principale). I giorni leggeri sono per tutti.
 Il regalo, se la strategia prevede un invito, è una cosa sola, utile a tutte le partenze, che la persona può preparare in un'ora partendo da quello che sa già (una pagina, un elenco, una prova da fare). Se nel materiale non c'è, proponilo tu e mettilo in "da_preparare". Non si ripete il regalo delle settimane prima.
+
+DUE GIORNI DI VENDITA DI FILA (regola di Wesley, 29/11/2026)
+- Di norma no: tra due giorni che arrivano alla vendita c'è almeno un giorno di valore o di connessione. Chi segue già e sente «compra» due giorni di fila si stanca e si fida meno.
+- Eccezione: solo se c'è una scadenza o un evento VERO in quella settimana (una live, una chiusura, posti che finiscono, un lancio con una data), detto dal cliente o scritto nell'offerta. Mai inventato per creare urgenza.
+- Anche nell'eccezione il secondo giorno cambia angolo: se il primo invita, il secondo mostra un risultato, risponde a un'obiezione o ricorda la garanzia, e non ripete l'invito. Parte da una storia di valore o di connessione e arriva alla vendita solo alla fine.
 
 DENTRO UNA SEQUENZA
 - Si parte dall'ultima storia: prima decidi cosa deve pensare o fare la persona alla fine ("fine"), poi costruisci le storie che ci portano.
