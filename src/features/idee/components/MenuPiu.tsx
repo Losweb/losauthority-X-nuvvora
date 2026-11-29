@@ -33,7 +33,7 @@ export function MenuPiu({ stili, stileScelto, onScegli, disabilitato = false }: 
         if (!v) setVista("opzioni");
       }}
     >
-      <PopoverTrigger render={<Button type="button" size="icon" variant="outline" aria-label="Altre opzioni" title="Altre opzioni" disabled={disabilitato} className="rounded-full text-muted-foreground" />}>
+      <PopoverTrigger render={<Button type="button" size="icon" variant="ghost" aria-label="Altre opzioni" title="Altre opzioni" disabled={disabilitato} className="rounded-full text-muted-foreground" />}>
         <Plus aria-hidden />
       </PopoverTrigger>
       <PopoverContent side="top" align="start" className="w-[min(20rem,calc(100vw-2rem))] gap-0 p-1.5">

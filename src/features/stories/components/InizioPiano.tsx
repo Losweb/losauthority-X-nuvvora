@@ -133,7 +133,7 @@ export function InizioPiano({ nome, nuova = false, errore = false, onCrea, onAnn
                 <p>Ho tutto. Scrivo la tua settimana.</p>
               </BollaAura>
             ) : (
-              <ComposerAura key={risposte.length} inAttesa={false} onInvia={rispondi} placeholder={`Domanda ${risposte.length + 1} di ${lista.length}: rispondi qui, o scrivi «fai tu»`} auraViva={false} focusAllApertura />
+              <ComposerAura key={risposte.length} inAttesa={false} onInvia={rispondi} placeholder="Rispondi, o scrivi «fai tu»" auraViva={false} focusAllApertura />
             )}
             <p className="sr-only" role="status">
               {attuale ? `Domanda ${risposte.length + 1} di ${lista.length}: ${attuale.domanda}` : "Aura scrive il piano"}

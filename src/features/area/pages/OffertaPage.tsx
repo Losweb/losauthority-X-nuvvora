@@ -241,7 +241,7 @@ export default function OffertaPage() {
             {messaggi.data && chat ? <FlussoAvatar messaggi={piegati > 0 ? lista.slice(piegati) : lista} pendente={pendenteVisibile === null ? null : pendenteVisibile.testo} occupato={invia.isPending} onRiprova={riprova} fasi={FASI_AURA_OFFERTA} stima="Può volerci fino a un minuto. Se serve, puoi fermarla." /> : null}
           </div>
           <div className="shrink-0 p-2 md:p-3">
-            <ComposerAura focusAllApertura={piegati > 0} inAttesa={auraScrive} onInvia={manda} onFerma={auraScrive ? () => ferma(fermaRef.current) : undefined} suggerito={daRipristinare} onSuggeritoUsato={() => setDaRipristinare(undefined)} placeholder={fatta ? "Vuoi cambiare qualcosa? Dillo ad Aura…" : "Rispondi ad Aura…"} />
+            <ComposerAura focusAllApertura={piegati > 0} inAttesa={auraScrive} onInvia={manda} onFerma={auraScrive ? () => ferma(fermaRef.current) : undefined} suggerito={daRipristinare} onSuggeritoUsato={() => setDaRipristinare(undefined)} placeholder={fatta ? "Cosa vuoi cambiare?" : "Rispondi ad Aura…"} />
           </div>
         </section>
 

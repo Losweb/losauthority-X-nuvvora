@@ -236,7 +236,7 @@ export function StorieOggi({ clienteId, utente, nome, mix, onMix }: { clienteId:
           onInvia={manda}
           suggerito={spunto}
           onSuggeritoUsato={() => setSpunto(undefined)}
-          placeholder={conSet ? "Chiedi una modifica o altre storie" : "Cosa fai o cosa vuoi trasmettere oggi?"}
+          placeholder={conSet ? "Chiedi una modifica…" : "Cosa fai oggi?"}
         />
       </div>
 

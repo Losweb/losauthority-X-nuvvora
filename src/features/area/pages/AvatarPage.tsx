@@ -197,7 +197,7 @@ export default function AvatarPage() {
               onFerma={auraScrive ? () => ferma(fermaRef.current) : undefined}
               suggerito={daRipristinare}
               onSuggeritoUsato={() => setDaRipristinare(undefined)}
-              placeholder={fatto ? "Vuoi cambiare qualcosa? Dillo ad Aura…" : "Rispondi ad Aura…"}
+              placeholder={fatto ? "Cosa vuoi cambiare?" : "Rispondi ad Aura…"}
             />
           </div>
         </section>

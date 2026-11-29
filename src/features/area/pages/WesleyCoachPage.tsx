@@ -87,7 +87,7 @@ export default function WesleyCoachPage() {
             onInvia={manda}
             suggerito={spunto}
             onSuggeritoUsato={() => setSpunto(undefined)}
-            placeholder="Racconta dove sei bloccato o cosa vuoi imparare…"
+            placeholder="Dove sei bloccato?"
           />
         </div>
       </section>
