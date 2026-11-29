@@ -39,6 +39,7 @@ const InformativaPrivacyPage = lazy(() => import("@/features/contratti/pages/Inf
 const OffertaPage = lazy(() => import("@/features/area/pages/OffertaPage"));
 const OffertaStampaPage = lazy(() => import("@/features/area/pages/OffertaStampaPage"));
 const PosizionamentoPage = lazy(() => import("@/features/area/pages/PosizionamentoPage"));
+const PianoStoriesPage = lazy(() => import("@/features/area/pages/PianoStoriesPage"));
 const ClientiAreaPage = lazy(() => import("@/features/area/pages/ClientiAreaPage"));
 const SkoolVideoPage = lazy(() => import("@/features/skool-video/pages/SkoolVideoPage"));
 const ConsensoPage = lazy(() => import("@/features/claude/pages/ConsensoPage"));
@@ -205,6 +206,7 @@ export function AppRoutes() {
           <Route path="/area/clienti" element={<ClientiAreaPage />} />
           <Route path="/area/stili" element={<StiliPage />} />
           <Route path="/area/crea-idee" element={<CreaIdeePage />} />
+          <Route path="/area/piano-stories" element={<PianoStoriesPage />} />
           <Route path="/area/coach" element={<WesleyCoachPage />} />
           <Route path="/area/claude" element={<CollegaClaudePage />} />
           {/* Cervello del tuo branding: mappa + quattro sottopagine (i link vecchi /area/avatar e /area/offerta rimandano qui) */}

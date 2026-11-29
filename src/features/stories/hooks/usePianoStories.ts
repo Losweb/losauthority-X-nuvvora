@@ -1,0 +1,74 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { PianoStories } from "@stories-forma/forma";
+import { supabase } from "@/integrations/supabase/client";
+import { erroreMutation, invocaEdge } from "@/shared/utils/invocaEdge";
+
+export interface RigaPiano {
+  id: string;
+  cliente_id: string;
+  contenuto: PianoStories;
+  stato: "in_corso" | "pronto" | "errore";
+  errore: string | null;
+  richiesta: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const chiavePiani = (clienteId: string) => ["stories", "piani", clienteId] as const;
+
+/** I piani del cliente, il più recente per primo. Mentre Aura scrive si ricarica ogni 3 s. */
+export function usePianiStories(clienteId: string | undefined) {
+  return useQuery({
+    queryKey: chiavePiani(clienteId ?? ""),
+    enabled: !!clienteId,
+    refetchInterval: (q) => ((q.state.data as RigaPiano[] | undefined)?.some((p) => p.stato === "in_corso") ? 3000 : false),
+    queryFn: async (): Promise<RigaPiano[]> => {
+      const { data, error } = await supabase
+        .from("piano_stories")
+        .select("id, cliente_id, contenuto, stato, errore, richiesta, created_at, updated_at")
+        .eq("cliente_id", clienteId ?? "")
+        .order("created_at", { ascending: false })
+        .limit(12);
+      if (error) throw error;
+      return (data ?? []) as unknown as RigaPiano[];
+    },
+  });
+}
+
+function useInvalida() {
+  const queryClient = useQueryClient();
+  return () => void queryClient.invalidateQueries({ queryKey: ["stories", "piani"] });
+}
+
+/** Aura scrive un piano nuovo (una settimana). `richiesta` = cosa succede questa settimana, facoltativa. */
+export function useCreaPiano() {
+  const invalida = useInvalida();
+  return useMutation({
+    mutationFn: async (richiesta: string) => invocaEdge<{ piano_id: string }>("aura-stories", { azione: "crea", richiesta }),
+    onSettled: invalida,
+    onError: erroreMutation("Aura non è riuscita a scrivere il piano"),
+  });
+}
+
+/** Aura riscrive un piano con la richiesta del cliente («meno video parlati», «il giovedì parla del prezzo»…). */
+export function useCambiaPiano() {
+  const invalida = useInvalida();
+  return useMutation({
+    mutationFn: async (m: { pianoId: string; richiesta: string }) => invocaEdge<Record<string, never>>("aura-stories", { azione: "cambia", piano_id: m.pianoId, richiesta: m.richiesta }),
+    onSettled: invalida,
+    onError: erroreMutation("Modifica non riuscita"),
+  });
+}
+
+/** Cancella un piano. */
+export function useEliminaPiano() {
+  const invalida = useInvalida();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("piano_stories").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSettled: invalida,
+    onError: erroreMutation("Non è stato possibile eliminare il piano"),
+  });
+}

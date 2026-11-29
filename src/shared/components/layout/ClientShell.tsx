@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { CalendarDays, Compass, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
+import { CalendarDays, Compass, GalleryHorizontalEnd, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
 import { TornaAlGestionale, useAuth } from "@/features/auth";
 import { CreditiAura } from "@/features/crediti";
 import { Button } from "@/shared/components/ui/button";
@@ -33,6 +33,7 @@ const GRUPPI: Array<{ titolo: string; voci: VoceNavBase[] }> = [
       { href: "/area/crea-idee", label: "Idee", icon: WandSparkles },
       { href: "/area/stili", label: "Stili", icon: Layers },
       { href: "/area/workflow", label: "Calendario", icon: CalendarDays },
+      { href: "/area/piano-stories", label: "Piano Stories", icon: GalleryHorizontalEnd },
     ],
   },
   {

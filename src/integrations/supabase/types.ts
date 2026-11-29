@@ -3086,6 +3086,57 @@ export type Database = {
           },
         ]
       }
+      piano_stories: {
+        Row: {
+          cliente_id: string
+          contenuto: Json
+          created_at: string
+          errore: string | null
+          id: string
+          modello: string | null
+          richiesta: string | null
+          stato: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          contenuto?: Json
+          created_at?: string
+          errore?: string | null
+          id?: string
+          modello?: string | null
+          richiesta?: string | null
+          stato?: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          contenuto?: Json
+          created_at?: string
+          errore?: string | null
+          id?: string
+          modello?: string | null
+          richiesta?: string | null
+          stato?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "piano_stories_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "piano_stories_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posizionamento: {
         Row: {
           cliente_id: string

@@ -74,6 +74,8 @@ export default defineConfig(({ command, mode }) => {
         // Forma della scheda Offerta (due strade, righe {t, o}): la usa anche aura-offerta.
         "@offerta-forma": path.resolve(__dirname, "./supabase/functions/_shared/offerta"),
         "@posizionamento-forma": path.resolve(__dirname, "./supabase/functions/_shared/posizionamento"),
+        // Forma del Piano Stories (settimana di storie): la usa anche aura-stories.
+        "@stories-forma": path.resolve(__dirname, "./supabase/functions/_shared/stories"),
       },
     },
     // ffmpeg.wasm (pagina Skool Video): il pre-bundle di Vite romperebbe il worker del pacchetto.
