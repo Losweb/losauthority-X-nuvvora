@@ -10,6 +10,8 @@ export interface Video {
   avviato_il: string | null;
   trascrizione: string | null;
   creato_da: string | null;
+  /** «skool-import:…» = lezione già su Skool, importata in blocco: niente Telegram per ogni testo. */
+  nome_file: string | null;
 }
 
 export interface Blocco {
@@ -25,7 +27,7 @@ export interface Blocco {
   testo: string | null;
 }
 
-export const COLONNE_VIDEO = "id, titolo, durata_sec, blocchi, stato, tentativi, avviato_il, trascrizione, creato_da";
+export const COLONNE_VIDEO = "id, titolo, durata_sec, blocchi, stato, tentativi, avviato_il, trascrizione, creato_da, nome_file";
 export const COLONNE_BLOCCO = "id, video_id, indice, inizio_sec, durata_sec, storage_path, stato, tentativi, avviato_il, testo";
 
 /** Secondi → «h:mm:ss» (o «m:ss» sotto l'ora), come nelle descrizioni delle live. */

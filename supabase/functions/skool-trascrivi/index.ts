@@ -153,6 +153,8 @@ async function scrivi(admin: SupabaseClient, v: Video): Promise<boolean> {
     .update({ stato: "bozza", tipo_testo: testo.tipo, apertura: testo.apertura, riassunto: testo.riassunto, parole_chiave: testo.parole_chiave, modello, errore: null, avviato_il: null, tentativi: 0 })
     .eq("id", v.id);
   if (error) throw error;
+  // Le lezioni importate in blocco da Skool (29/11/2026) non mandano un Telegram ciascuna.
+  if (v.nome_file?.startsWith("skool-import:")) return true;
   const sito = await sitoGestionale(admin);
   await notifyTelegram(
     `🎬 Skool Video: testo pronto\n«${v.titolo}» — ${testo.tipo === "capitoli" ? `${testo.capitoli.length} capitoli` : "riassunto"}. Rivedilo e pubblicalo su Skool.` +
