@@ -5,6 +5,7 @@ import { useDettatura } from "@/shared/hooks/useDettatura";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Stile } from "../types";
+import { MenuPiu } from "./MenuPiu";
 import { MenuStili } from "./MenuStili";
 
 interface ComposerAuraProps {
@@ -55,7 +56,7 @@ function queryComando(testo: string): string | null {
 /**
  * Il composer di Seto con il volto di Aura (AURA_MANUALE): Aura ascolta mentre si scrive (un'onda a
  * ogni tasto), fa un cenno e «pensa» all'invio, pulsa quando la risposta arriva e torna a riposo.
- * Invio manda, Shift+Invio a capo, "/" richiama uno stile. Il microfono detta il messaggio
+ * Invio manda, Shift+Invio a capo, "/" o il tasto «+» (MenuPiu) richiamano uno stile. Il microfono detta il messaggio
  * (riconoscimento vocale del browser), lo stop interrompe Aura mentre risponde.
  */
 export function ComposerAura({
@@ -197,6 +198,7 @@ export function ComposerAura({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {onStileChange ? <MenuPiu stili={pronti} stileScelto={stileScelto} onScegli={(s) => onStileChange(s)} disabilitato={inAttesa} /> : null}
         {stileScelto ? (
           <span className="inline-flex h-10 max-w-full items-center gap-2 rounded-full border border-line bg-card py-0 pr-1.5 pl-3 text-sm font-medium text-foreground">
             <Palette className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -211,7 +213,7 @@ export function ComposerAura({
         ) : null}
         {/* Scorciatoie da tastiera: sul telefono touch non servono. */}
         <p className="text-[12px] leading-4 font-medium text-muted-foreground max-md:pointer-coarse:hidden">
-          Invio per mandare · Shift+Invio per andare a capo{onStileChange ? " · / per usare un tuo stile" : ""}
+          Invio per mandare · Shift+Invio per andare a capo{onStileChange ? " · + o / per usare un tuo stile" : ""}
         </p>
         <div className="ml-auto flex items-center gap-2">
           {dettatura.supportata ? (
