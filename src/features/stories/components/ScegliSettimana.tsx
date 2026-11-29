@@ -52,7 +52,7 @@ export function ScegliSettimana({ piani, apertoId, bloccato, onApri, onRinomina,
         }
       >
         <GalleryHorizontalEnd className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="grid min-w-0 flex-1">
+        <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)]">
           <span className="text-[12px] text-muted-foreground">{piani.length > 1 ? `Le tue settimane · ${piani.length}` : "La tua settimana"}</span>
           <span className="truncate text-[15px] font-semibold">{nomePiano(corrente, piani)}</span>
         </span>
@@ -67,8 +67,8 @@ export function ScegliSettimana({ piani, apertoId, bloccato, onApri, onRinomina,
             const nome = nomePiano(p, piani);
             return (
               <li key={p.id} className={cn("flex items-center gap-1 rounded-lg pr-1", attivo ? "bg-muted" : "hover:bg-muted/60")}>
-                <button type="button" aria-current={attivo ? "true" : undefined} className="grid min-w-0 flex-1 gap-0.5 rounded-lg px-2.5 py-2 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" onClick={chiudiE(() => onApri(p.id))}>
-                  <span className="flex items-center gap-1.5">
+                <button type="button" aria-current={attivo ? "true" : undefined} className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0.5 rounded-lg px-2.5 py-2 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" onClick={chiudiE(() => onApri(p.id))}>
+                  <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-[14px] font-semibold">{nome}</span>
                     {attivo ? <Check className="size-3.5 shrink-0" aria-label="aperta" /> : null}
                   </span>
