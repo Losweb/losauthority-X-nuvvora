@@ -1,7 +1,12 @@
-import { contaStorie, NOME_GIORNO, type PianoStories } from "@stories-forma/forma";
+import { useRef, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { contaStorie, NOME_GIORNO, type Giorno, type PianoStories } from "@stories-forma/forma";
+import { Dettaglio } from "@/shared/components/layout/Dettaglio";
+import { Button } from "@/shared/components/ui/button";
+import { cn } from "@/lib/utils";
 import { GiornoStories } from "./GiornoStories";
 
-/** Una riga del quadro in alto: etichetta piccola e testo. */
+/** Una riga dell'angolo della settimana: etichetta piccola e testo. */
 function Voce({ etichetta, testo }: { etichetta: string; testo: string }) {
   return (
     <div className="grid gap-0.5">
@@ -12,49 +17,92 @@ function Voce({ etichetta, testo }: { etichetta: string; testo: string }) {
 }
 
 /**
- * Il piano della settimana (29/11/2026): in alto la promessa e il perché, la riga dei
- * giorni per saltare, poi ogni giorno con le storie disegnate, in fondo cosa preparare.
+ * Il piano della settimana (29/11/2026). In alto due righe chiuse («Angolo della settimana» e
+ * «Da preparare»: si aprono al clic), poi i giorni come schede: se ne vede uno alla volta, il
+ * primo aperto. Così la pagina mostra subito le storie e il resto resta a un clic (richiesta di
+ * Wesley: meno testo all'inizio, gerarchia, spazio).
  */
 export function SchedaPiano({ p, utente }: { p: PianoStories; utente: string }) {
   const giorni = (p.giorni ?? []).filter((g) => g.storie.length > 0);
+  const [scelto, setScelto] = useState<Giorno | null>(null);
+  const barra = useRef<HTMLDivElement>(null);
   const totale = contaStorie(p);
-  return (
-    <div className="grid gap-9">
-      <section className="grid max-w-[860px] gap-4 rounded-2xl border bg-card/70 p-5 md:p-6">
-        {p.promessa ? <p className="text-[20px] leading-snug font-bold">{p.promessa}</p> : null}
-        <dl className="grid gap-3">
-          {p.per_chi ? <Voce etichetta="A chi parla" testo={p.per_chi} /> : null}
-          {p.segnale ? <Voce etichetta="Il segnale della settimana" testo={p.segnale} /> : null}
-          {p.regalo ? <Voce etichetta={`Il regalo · parola ${p.regalo.parola}`} testo={p.regalo.cosa} /> : null}
-        </dl>
-        <p className="text-[13px] text-muted-foreground">
-          {totale} storie in {giorni.length} giorni. Nel riquadro tratteggiato cosa riprendi, nell'etichetta il testo che scrivi sulla storia.
-        </p>
-      </section>
+  const indice = Math.max(0, giorni.findIndex((g) => g.giorno === scelto));
+  const giorno = giorni[indice];
+  const dopo = giorni[indice + 1];
 
-      {giorni.length > 1 ? (
-        <nav aria-label="Giorni del piano" className="sticky top-0 z-10 -my-4 flex flex-wrap gap-1.5 bg-background/95 py-3 backdrop-blur-sm">
-          {giorni.map((g) => (
-            <a key={g.giorno} href={`#giorno-${g.giorno}`} className="rounded-full border bg-card px-3 py-1 text-[13px] transition-colors hover:bg-muted pointer-coarse:py-2">
-              {NOME_GIORNO[g.giorno]} · {g.storie.length}
-            </a>
-          ))}
-        </nav>
+  /** Cambia giorno; se la barra è già attaccata in alto, riporta l'inizio del giorno in vista. */
+  function apri(g: Giorno) {
+    setScelto(g);
+    const el = barra.current;
+    if (el && el.getBoundingClientRect().top < 8) el.scrollIntoView({ block: "start" });
+  }
+
+  const haAngolo = !!(p.promessa || p.per_chi || p.segnale || p.regalo);
+
+  return (
+    <div className="grid grid-cols-1 gap-5">
+      {haAngolo || p.da_preparare?.length ? (
+        <section className="max-w-[860px] divide-y rounded-2xl border bg-card/70 px-4 md:px-5">
+          {haAngolo ? (
+            <Dettaglio titolo="Angolo della settimana" riassunto={`${totale} storie in ${giorni.length} giorni`}>
+              {p.promessa ? <p className="text-[18px] leading-snug font-bold">{p.promessa}</p> : null}
+              <dl className="grid gap-3">
+                {p.per_chi ? <Voce etichetta="A chi parla" testo={p.per_chi} /> : null}
+                {p.segnale ? <Voce etichetta="Il segnale della settimana" testo={p.segnale} /> : null}
+                {p.regalo ? <Voce etichetta={`Il regalo · parola ${p.regalo.parola}`} testo={p.regalo.cosa} /> : null}
+              </dl>
+              <p className="text-[13px] text-muted-foreground">In ogni storia: nel riquadro tratteggiato cosa riprendi, nell'etichetta il testo che scrivi sullo schermo.</p>
+            </Dettaglio>
+          ) : null}
+          {p.da_preparare?.length ? (
+            <Dettaglio titolo="Da preparare prima di partire" riassunto={`${p.da_preparare.length} cose`}>
+              <ul className="grid list-disc gap-1.5 pl-5 text-[15px] leading-snug">
+                {p.da_preparare.map((t, i) => (
+                  <li key={i}>{t}</li>
+                ))}
+              </ul>
+            </Dettaglio>
+          ) : null}
+        </section>
       ) : null}
 
-      {giorni.map((g) => (
-        <GiornoStories key={g.giorno} g={g} utente={utente} />
-      ))}
+      {giorni.length > 1 ? (
+        <div ref={barra} role="tablist" aria-label="Giorni del piano" className="sticky top-0 z-10 -mx-1 flex gap-1.5 overflow-x-auto bg-background/95 px-1 py-2.5 backdrop-blur-sm [scrollbar-width:none]">
+          {giorni.map((g, i) => {
+            const attivo = i === indice;
+            return (
+              <button
+                key={g.giorno}
+                type="button"
+                role="tab"
+                id={`scheda-${g.giorno}`}
+                aria-selected={attivo}
+                aria-controls="giorno-aperto"
+                onClick={() => apri(g.giorno)}
+                className={cn(
+                  "flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-[14px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:py-2.5",
+                  attivo ? "border-transparent bg-action text-on-action" : "bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                {NOME_GIORNO[g.giorno]}
+                <span className={cn("rounded-full px-1.5 text-[12px] tabular-nums", attivo ? "bg-on-action/20" : "bg-muted")}>{g.storie.length}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
-      {p.da_preparare?.length ? (
-        <section className="grid max-w-[860px] gap-3 rounded-2xl border bg-card/70 p-5 md:p-6">
-          <h3 className="text-[17px] font-bold">Da preparare prima di partire</h3>
-          <ul className="grid list-disc gap-1.5 pl-5 text-[15px] leading-snug">
-            {p.da_preparare.map((t, i) => (
-              <li key={i}>{t}</li>
-            ))}
-          </ul>
-        </section>
+      {giorno ? (
+        <div id="giorno-aperto" role={giorni.length > 1 ? "tabpanel" : undefined} aria-labelledby={giorni.length > 1 ? `scheda-${giorno.giorno}` : undefined} className="grid grid-cols-1 gap-6">
+          <GiornoStories key={giorno.giorno} g={giorno} utente={utente} />
+          {dopo ? (
+            <Button variant="outline" className="justify-self-start" onClick={() => apri(dopo.giorno)}>
+              {NOME_GIORNO[dopo.giorno]}
+              {dopo.titolo ? `: ${dopo.titolo}` : ""} <ArrowRight aria-hidden />
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );
