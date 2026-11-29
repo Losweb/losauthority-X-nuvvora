@@ -1,0 +1,114 @@
+/**
+ * «Storie per oggi» (29/11/2026): la chat in cui il cliente chiede ad Aura il set di storie del giorno.
+ * Una riga di `storie_oggi` per messaggio: prima quella del cliente, poi quella di Aura (`in_corso`
+ * mentre scrive, poi `completato` con il messaggio e il set, o `errore`). Il set ha la forma di un
+ * giorno del piano (GiornoPiano), così la pagina lo disegna con gli stessi telefoni e il calendario lo
+ * riceve uguale.
+ */
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { HttpError } from "../_shared/http.ts";
+import { ANTHROPIC_MODEL, streamAnthropicText } from "../_shared/anthropic.ts";
+import { logError } from "../_shared/log.ts";
+import { GIORNI, pulisciGiorno, type Giorno, type GiornoPiano } from "../_shared/stories/forma.ts";
+import { datiCliente, fattiVeri, riga } from "./dati.ts";
+import { costruisciPromptOggi, SYSTEM_OGGI } from "./prompt-oggi.ts";
+
+const MODELLO_OGGI = "claude-opus-5-5";
+/** Quanti messaggi si tengono per cliente: i più vecchi escono quando ne arrivano di nuovi. */
+const MAX_MESSAGGI = 80;
+/** Quanti messaggi di prima legge Aura (l'ultimo set entra intero, gli altri solo col titolo). */
+const MESSAGGI_STORIA = 8;
+
+const FUSO = "Europe/Rome";
+const CHIAVE_GIORNO: Record<string, Giorno> = { Mon: "lun", Tue: "mar", Wed: "mer", Thu: "gio", Fri: "ven", Sat: "sab", Sun: "dom" };
+
+/** Oggi a Roma: la chiave del giorno (lun…dom) e la data per esteso («lunedì 30 novembre 2026»). */
+export function oggiARoma(adesso = new Date()): { chiave: Giorno; testo: string } {
+  const breve = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: FUSO }).format(adesso);
+  const testo = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: FUSO }).format(adesso);
+  return { chiave: CHIAVE_GIORNO[breve] ?? GIORNI[0], testo };
+}
+
+interface RigaChat {
+  ruolo: "cliente" | "aura";
+  testo: string;
+  giorno: GiornoPiano | null;
+}
+
+/** La chat di prima in testo: l'ultimo set di Aura intero (per «cambia la terza»), gli altri in breve. */
+export function testoStoria(righe: RigaChat[]): string {
+  const ultimoSet = righe.map((r) => !!r.giorno).lastIndexOf(true);
+  return righe
+    .map((r, i) => {
+      if (r.ruolo === "cliente") return `CLIENTE: ${r.testo}`;
+      const set = r.giorno ? (i === ultimoSet ? `\nSET (intero): ${JSON.stringify(r.giorno)}` : `\nSET: «${r.giorno.titolo}», ${r.giorno.storie.length} storie`) : "";
+      return `AURA: ${r.testo}${set}`;
+    })
+    .join("\n\n");
+}
+
+/** Legge il blocco <dati>: il messaggio e il set (se c'è e ha storie). null se non si legge niente. */
+export function estraiOggi(testo: string, chiave: Giorno): { messaggio: string; giorno: GiornoPiano | null } | null {
+  const m = testo.match(/<dati>\s*([\s\S]*?)\s*<\/dati>/) ?? testo.match(/(\{[\s\S]*\})/);
+  if (!m) return null;
+  try {
+    const o = JSON.parse(m[1]) as { messaggio?: unknown; giorno?: unknown };
+    const g = o.giorno && typeof o.giorno === "object" && !Array.isArray(o.giorno) ? pulisciGiorno({ ...(o.giorno as Record<string, unknown>), giorno: chiave }) : null;
+    const giorno = g && g.storie.length > 0 ? g : null;
+    const messaggio = riga(o.messaggio, 600);
+    if (!messaggio && !giorno) return null;
+    return { messaggio: messaggio || "Ecco le storie di oggi.", giorno };
+  } catch {
+    return null;
+  }
+}
+
+/** Il cliente chiede le storie di oggi: salva la domanda, fa scrivere Aura, salva la risposta. */
+export async function storieOggi(admin: SupabaseClient, clienteId: string, richiesta: string, signal: AbortSignal): Promise<{ messaggio_id: string }> {
+  const { data: prima } = await admin.from("storie_oggi").select("ruolo, testo, giorno").eq("cliente_id", clienteId).eq("stato", "completato").order("created_at", { ascending: false }).limit(MESSAGGI_STORIA);
+  const storia = testoStoria(((prima ?? []) as RigaChat[]).reverse());
+
+  const { error: errCliente } = await admin.from("storie_oggi").insert({ cliente_id: clienteId, ruolo: "cliente", testo: richiesta });
+  if (errCliente) throw errCliente;
+  const { data: nuova, error } = await admin.from("storie_oggi").insert({ cliente_id: clienteId, ruolo: "aura", stato: "in_corso", modello: MODELLO_OGGI }).select("id").single();
+  if (error || !nuova) throw error ?? new Error("messaggio non creato");
+  const id = (nuova as { id: string }).id;
+
+  const oggi = oggiARoma();
+  let risposta: ReturnType<typeof estraiOggi> = null;
+  let inizio: string | null = null;
+  try {
+    const [dati, fatti] = await Promise.all([datiCliente(admin, clienteId), fattiVeri(admin, clienteId)]);
+    const testo = await streamAnthropicText({
+      system: SYSTEM_OGGI,
+      user: costruisciPromptOggi({ ...dati, fatti, settimana: dati.precedente, oggi: oggi.testo, storia, richiesta }),
+      // Un giorno solo (3-6 storie): ~1.500-2.500 token di uscita, una ventina di secondi.
+      maxTokens: 5000,
+      model: MODELLO_OGGI,
+      effort: "low",
+      riserva: { model: ANTHROPIC_MODEL, effort: "low" },
+      tag: "aura-stories-oggi",
+      utente: clienteId,
+      signal,
+      timeoutMs: 110_000,
+    });
+    inizio = testo?.slice(0, 200) ?? null;
+    risposta = testo ? estraiOggi(testo, oggi.chiave) : null;
+  } catch (e) {
+    await logError("aura-stories:oggi", e, { cliente: clienteId }, { silent: true });
+  }
+
+  if (!risposta) {
+    await logError("aura-stories:oggi", new Error(inizio ? "risposta senza dati" : "nessuna risposta"), { cliente: clienteId, inizio }, { silent: true });
+    await admin.from("storie_oggi").update({ stato: "errore", errore: "Aura non è riuscita a rispondere" }).eq("id", id);
+    throw new HttpError(502, "Aura non è riuscita a scrivere le storie. Riprova tra poco.");
+  }
+  const { error: errSalva } = await admin.from("storie_oggi").update({ testo: risposta.messaggio, giorno: risposta.giorno, stato: "completato", errore: null }).eq("id", id);
+  if (errSalva) throw errSalva;
+
+  // Si tengono gli ultimi MAX_MESSAGGI: i più vecchi escono (i giorni già nel calendario restano lì).
+  const { data: vecchi } = await admin.from("storie_oggi").select("id").eq("cliente_id", clienteId).order("created_at", { ascending: false }).range(MAX_MESSAGGI, MAX_MESSAGGI + 100);
+  const ids = ((vecchi ?? []) as { id: string }[]).map((r) => r.id);
+  if (ids.length) await admin.from("storie_oggi").delete().in("id", ids);
+  return { messaggio_id: id };
+}

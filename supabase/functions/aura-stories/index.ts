@@ -9,18 +9,21 @@
  *   { azione: "crea", risposte?, richiesta? }     → scrive un piano nuovo. risposte = [{domanda, risposta}] alle
  *                                                   domande di inizio; richiesta = testo libero. { ok, piano_id }
  *   { azione: "cambia", piano_id, richiesta }     → Aura riscrive quel piano con la richiesta del cliente. { ok }
- * Rate limit: aura_help_allowed(user, 15, 3600, 'stories').
+ *   { azione: "oggi", richiesta }                 → «Storie per oggi» (29/11/2026): la chat del set di storie del giorno
+ *                                                   (oggi.ts, tabella storie_oggi). { ok, messaggio_id }
+ * Rate limit: aura_help_allowed(user, 15, 3600, 'stories'); per «oggi» 30 l'ora nel suo ambito 'stories-oggi'.
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { gestisciErrore, HttpError, json, leggiBody, preflight } from "../_shared/http.ts";
 import { adminClient, richiediUtente } from "../_shared/supabase.ts";
 import { ANTHROPIC_MODEL, HAS_ANTHROPIC, streamAnthropicText } from "../_shared/anthropic.ts";
 import { logError } from "../_shared/log.ts";
-import { leggiMateriale, nomeCliente, renderScheda } from "../_shared/materiale.ts";
 import { controllaCrediti } from "../_shared/crediti.ts";
 import { contaStorie, pulisciPiano, type PianoStories } from "../_shared/stories/forma.ts";
-import { avatarDi, renderAvatar } from "../aura-offerta/avatar.ts";
+import { avatarDi } from "../aura-offerta/avatar.ts";
+import { datiCliente, offertaDi, riga } from "./dati.ts";
 import { costruisciPrompt, costruisciPromptDomande, SYSTEM, SYSTEM_DOMANDE } from "./prompt.ts";
+import { storieOggi } from "./oggi.ts";
 
 type Body = { azione?: unknown; richiesta?: unknown; piano_id?: unknown; risposte?: unknown };
 
@@ -43,56 +46,6 @@ const DOMANDE_BASE: Domanda[] = [
   { domanda: "Quanto tempo hai per le storie e te la senti di parlare in video?", esempio: "Es. dieci minuti al giorno, in video sì ma non tutti i giorni" },
 ];
 
-interface RigaOfferta {
-  frase: string | null;
-  scheda: Record<string, unknown> | null;
-}
-
-async function offertaDi(admin: SupabaseClient, clienteId: string): Promise<RigaOfferta | null> {
-  const { data } = await admin.from("offerta").select("frase, scheda").eq("cliente_id", clienteId).order("created_at", { ascending: false }).limit(1).maybeSingle();
-  return (data as RigaOfferta | null) ?? null;
-}
-
-/** L'offerta per il prompt: la frase e le parti che servono alle storie (promessa, prove, garanzia, scarsità, freni). */
-function renderOfferta(o: RigaOfferta): string {
-  const s = o.scheda ?? {};
-  const utili = Object.fromEntries(
-    ["gradini", "promessa", "presentazione", "bonus", "garanzia", "scarsita", "arrivo", "centro", "come_fanno_tutti", "freni", "dipende_da_te", "dipende_dal_cliente"].filter((k) => k in s).map((k) => [k, s[k]]),
-  );
-  return [o.frase ? `Frase dell'offerta: ${o.frase}` : "", JSON.stringify(utili)].filter(Boolean).join("\n").slice(0, 12000);
-}
-
-async function posizionamentoDi(admin: SupabaseClient, clienteId: string): Promise<string> {
-  const { data } = await admin.from("posizionamento").select("contenuto, stato").eq("cliente_id", clienteId).maybeSingle();
-  const r = data as { contenuto: Record<string, unknown>; stato: string } | null;
-  if (!r || r.stato !== "pronto") return "(non ancora scritto)";
-  const { chi_sei, perche_tu, come_lo_dimostri } = r.contenuto;
-  return JSON.stringify({ chi_sei, perche_tu, come_lo_dimostri }).slice(0, 4000);
-}
-
-/** Il piano pronto più recente, in breve: serve a non ripetere la stessa promessa la settimana dopo. */
-async function pianoPrecedente(admin: SupabaseClient, clienteId: string, escludi?: string): Promise<string | undefined> {
-  const { data } = await admin.from("piano_stories").select("id, contenuto, created_at").eq("cliente_id", clienteId).eq("stato", "pronto").order("created_at", { ascending: false }).limit(2);
-  const riga = ((data ?? []) as { id: string; contenuto: unknown; created_at: string }[]).find((r) => r.id !== escludi);
-  if (!riga) return undefined;
-  const p = pulisciPiano(riga.contenuto);
-  return JSON.stringify({ creato_il: riga.created_at.slice(0, 10), promessa: p.promessa, regalo: p.regalo, giorni: (p.giorni ?? []).map((g) => ({ giorno: g.giorno, titolo: g.titolo, per: g.per })) });
-}
-
-/** Tutto quello che Aura legge del cliente, già in testo per il prompt. */
-async function datiCliente(admin: SupabaseClient, clienteId: string, escludiPiano?: string) {
-  const [o, materiale, nome, avatar, posizionamento, precedente] = await Promise.all([
-    offertaDi(admin, clienteId),
-    leggiMateriale(admin, clienteId).catch(() => null),
-    nomeCliente(admin, clienteId),
-    avatarDi(admin, clienteId),
-    posizionamentoDi(admin, clienteId),
-    pianoPrecedente(admin, clienteId, escludiPiano),
-  ]);
-  return { nome, onboarding: renderScheda(materiale), avatar: renderAvatar(avatar), offerta: o ? renderOfferta(o) : "(nessuna)", posizionamento, precedente };
-}
-
-const riga = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 /** Le domande di inizio scritte da Aura; se non arrivano o non si leggono, quelle di base. */
 async function domande(admin: SupabaseClient, clienteId: string, signal: AbortSignal): Promise<Domanda[]> {
@@ -181,7 +134,7 @@ Deno.serve(async (req: Request) => {
     const c = await richiediUtente(req);
     if (c.rol !== "cliente") throw new HttpError(403, "Il Piano Stories è riservato ai clienti.");
     const body = await leggiBody<Body>(req);
-    if (body.azione !== "domande" && body.azione !== "crea" && body.azione !== "cambia") throw new HttpError(400, "Azione non valida.");
+    if (body.azione !== "domande" && body.azione !== "crea" && body.azione !== "cambia" && body.azione !== "oggi") throw new HttpError(400, "Azione non valida.");
     const admin = adminClient();
 
     const [avatar, offerta] = await Promise.all([avatarDi(admin, c.id), offertaDi(admin, c.id)]);
@@ -190,14 +143,20 @@ Deno.serve(async (req: Request) => {
 
     // Crediti del mese (_shared/crediti.ts): a credito finito Aura si ferma, prima di ogni altra cosa.
     await controllaCrediti(admin, c, "aura-stories");
-    const { data: permesso, error: errLimite } = await admin.rpc("aura_help_allowed", { p_user: c.id, p_max: 15, p_window_secs: 3600, p_scope: "stories" });
+    const oggi = body.azione === "oggi";
+    const { data: permesso, error: errLimite } = await admin.rpc("aura_help_allowed", { p_user: c.id, p_max: oggi ? 30 : 15, p_window_secs: 3600, p_scope: oggi ? "stories-oggi" : "stories" });
     if (errLimite) await logError("aura-stories:rate_limit", errLimite, { user: c.id }, { silent: true });
-    else if (permesso === false) throw new HttpError(429, "Hai chiesto molti piani in poco tempo: riprova tra un'ora.");
+    else if (permesso === false) throw new HttpError(429, oggi ? "Hai chiesto molte storie in poco tempo: riprova tra un'ora." : "Hai chiesto molti piani in poco tempo: riprova tra un'ora.");
     if (!HAS_ANTHROPIC) throw new HttpError(500, "ANTHROPIC_API_KEY non configurata.");
 
     if (body.azione === "domande") return json({ ok: true, domande: await domande(admin, c.id, req.signal) });
 
     const libera = typeof body.richiesta === "string" ? body.richiesta.trim().slice(0, MAX_RICHIESTA) : "";
+
+    if (oggi) {
+      if (libera.length < 2) throw new HttpError(400, "Scrivi cosa fai oggi, o «fai tu».");
+      return json({ ok: true, ...(await storieOggi(admin, c.id, libera, req.signal)) });
+    }
 
     if (body.azione === "crea") {
       // Le risposte alle domande di inizio e l'eventuale testo libero entrano insieme nel prompt.

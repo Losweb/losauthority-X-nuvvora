@@ -41,6 +41,10 @@ export interface Storia {
   formato: string;
   /** Una versione di riserva (es. se manca il permesso di un cliente). */
   alternativa?: string;
+  /** Quando pubblicarla (29/11/2026, storie di oggi): «Prima della call», «Alle 16, dopo la call». */
+  quando?: string;
+  /** Da dove viene, nel materiale del cliente («Frase vera di Marco», «UPSCALE: call 1:1 di onboarding»). */
+  fonte?: string;
 }
 
 /** Una riga della conversazione privata del dopo: chi scrive e cosa. */
@@ -113,10 +117,13 @@ function pulisciStoria(o: Record<string, unknown>): Storia | null {
     segnale: testo(o.segnale, 40) ?? "",
     formato: testo(o.formato, 80) ?? "",
     alternativa: testo(o.alternativa, 300) ?? undefined,
+    quando: testo(o.quando, 40) ?? undefined,
+    fonte: testo(o.fonte, 120) ?? undefined,
   };
 }
 
-function pulisciGiorno(o: Record<string, unknown>): GiornoPiano | null {
+/** Pulisce un giorno (una sequenza): lo usa anche «Storie per oggi», che riceve un giorno solo. */
+export function pulisciGiorno(o: Record<string, unknown>): GiornoPiano | null {
   if (!(GIORNI as readonly string[]).includes(o.giorno as string)) return null;
   const storie = lista(o.storie)
     .map(pulisciStoria)
@@ -134,7 +141,8 @@ function pulisciGiorno(o: Record<string, unknown>): GiornoPiano | null {
     giorno: o.giorno as Giorno,
     titolo: testo(o.titolo, 80) ?? "",
     per: testo(o.per, 40) ?? "",
-    fine: testo(o.fine, 200) ?? "",
+    // Anche «Alla fine la persona…»: la pagina lo scrive già davanti.
+    fine: testo(typeof o.fine === "string" ? o.fine.replace(/^\s*alla fine,?\s*(la persona\s*)?/i, "") : o.fine, 200) ?? "",
     // Aura a volte comincia con «Reel:»: l'etichetta la mette già la pagina.
     reel: testo(typeof o.reel === "string" ? o.reel.replace(/^\s*reel\s*(del giorno)?\s*:\s*/i, "") : o.reel, 160) ?? undefined,
     storie,
@@ -171,3 +179,9 @@ export function pulisciPiano(v: unknown): PianoStories {
 
 /** Quante storie ha il piano in tutto. */
 export const contaStorie = (p: PianoStories): number => (p.giorni ?? []).reduce((n, g) => n + g.storie.length, 0);
+
+/** Le parti da completare di un giorno: i segnaposto tra parentesi quadre ([risultato vero], [nome del cliente]). */
+export function contaSegnaposto(g: GiornoPiano): number {
+  const testi = g.storie.flatMap((s) => [s.ripresa, ...s.testo, s.voce, s.sottotitolo, s.sondaggio?.domanda, s.sondaggio?.a, s.sondaggio?.b, s.alternativa]);
+  return [...testi, ...g.dopo.map((r) => r.testo)].reduce((n, t) => n + (t?.match(/\[[^\]\n]{2,80}\]/g)?.length ?? 0), 0);
+}
