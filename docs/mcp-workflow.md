@@ -4,6 +4,7 @@ Dal 13/11/2026 ogni cliente può collegare il **suo** Claude (piano a pagamento)
 e anche admin e staff possono collegare il loro e lavorare sui Workflow di tutti i clienti:
 Claude legge, crea e aggiorna le schede dei video (titolo, fase, tipologia, giorno e ora, script,
 descrizione, link Drive, riferimenti, note, programmazione TikTok/Instagram/YouTube). Non può eliminarle.
+Dal 30/11/2026 legge e completa anche il Piano Stories e il calendario delle stories (vedi «Strumenti delle storie»).
 
 ## Come è fatto
 
@@ -27,6 +28,17 @@ Supabase Auth OAuth 2.1 (registrazione dinamica, PKCE) ──▶ /oauth/consent 
   lavorano per id. Agli account cliente lo schema non mostra né `cliente` né `elenca_clienti`. Schemi Zod → JSON Schema (`z.toJSONSchema`), stesse regole del form
   (`STATO_CONTENUTO_KEYS`, `STATI_PROGRAMMAZIONE`, `MAX_RIFERIMENTI` importati da `features/contenuti`).
   Tipologia per nome o id; senza giorno niente ora; cambio di fase → in coda alla colonna come nell'app.
+- **Strumenti delle storie** (30/11/2026): `worker/mcp/storie.ts` — `elenca_piani_stories`, `leggi_piano_stories`
+  (senza id: l'ultimo pronto; le storie numerate da 1 con le parti tra [parentesi] da completare e l'avviso se il piano è
+  già nel calendario), `aggiorna_storia_piano` (giorno + numero, solo i campi da cambiare, `fonte` = da dove viene il fatto),
+  `aggiorna_giorno_piano` (titolo, per, fine, reel, dopo), `porta_piano_nel_calendario` (come «Porta nel calendario»
+  dell'app: upsert su piano + giorno), `elenca_calendario_stories`, `leggi_giorno_calendario`, `aggiorna_storia_calendario`,
+  `aggiorna_giorno_calendario` (data, stato, note, titolo, per, fine, reel, dopo). Tutto passa da `pulisciPiano` /
+  `pulisciGiorno` (`_shared/stories/forma.ts`, import relativo: il tsconfig del Worker non ha l'alias). Il piano si salva solo
+  se `updated_at` è quello letto (se no «rileggilo»). Il trigger `piano_stories_solo_nome` (migrazione 95) lascia cambiare dal
+  browser `nome` e `contenuto`, il contenuto solo con `stato = pronto`. Le istruzioni del server dicono a Claude di completare le
+  [parentesi] solo con fatti veri, chiedendoli al cliente, e di non cambiare ordine, pilastri e segnali.
+  Le parti comuni (contesto, errori, `clientePer`, `strumento`) stanno in `worker/mcp/comune.ts`.
 - **Accesso**: il token è un JWT di Supabase Auth (ES256) verificato con `auth.getClaims` (JWKS) + `iss`;
   il server lo usa così com'è, quindi vale la RLS di `contenuti`/`tipologie_contenuto`. Ruolo `cliente` → il suo
   Workflow (`clienteFisso`); ruoli del team (admin, staff, staff_fatture) → tutti, `creato_da` = chi è collegato.

@@ -102,7 +102,7 @@ export default function ConsensoPage() {
         <div className="grid gap-2">
           <p className="eyebrow">Collegamento al tuo account</p>
           <h1 className="text-[26px] leading-tight">
-            {nomeApp} vuole accedere {team ? "ai Workflow dei clienti" : "al tuo Workflow"}
+            {nomeApp} vuole accedere {team ? "ai Workflow e alle storie dei clienti" : "al tuo Workflow e alle tue storie"}
           </h1>
           <p className="text-[14px] leading-relaxed text-muted-foreground">
             Account: <span className="font-medium text-foreground">{dettagli.user.email}</span>

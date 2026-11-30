@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../src/integrations/supabase/types";
 import {
   ETICHETTA_STATO_CONTENUTO,
@@ -9,6 +8,10 @@ import {
   type StatoContenuto,
 } from "../../src/features/contenuti/types";
 import { MAX_RIFERIMENTI } from "../../src/features/contenuti/schema";
+import { CLIENTE, DATA, ErroreStrumento, ID, clientePer, perFiltro, strumento, type Contesto, type EsitoStrumento } from "./comune";
+import { STRUMENTI_STORIE } from "./storie";
+
+export type { Contesto } from "./comune";
 
 /**
  * Gli strumenti che il server MCP del Workflow offre a Claude. Lavorano con il token
@@ -18,35 +21,6 @@ import { MAX_RIFERIMENTI } from "../../src/features/contenuti/schema";
  * Niente eliminazione (decisione del 13/11/2026: una scheda cancellata non torna).
  */
 
-export type Db = SupabaseClient<Database>;
-
-export interface Contesto {
-  db: Db;
-  /** Chi è collegato: va in `contenuti.creato_da`. */
-  utenteId: string;
-  /** Account cliente: il suo id (= `contenuti.cliente_id`). null = account del team, il cliente si sceglie a ogni chiamata. */
-  clienteFisso: string | null;
-  /** Origine del sito, per i link nelle risposte. */
-  sito: string;
-}
-
-/** Il cliente su cui lavora una chiamata. */
-interface ClienteScelto {
-  id: string;
-  nome: string | null;
-}
-
-/** Risultato di uno strumento: testo per Claude e, se c'è, il dato strutturato. */
-export interface EsitoStrumento {
-  testo: string;
-  dati?: Record<string, unknown>;
-  errore?: boolean;
-}
-
-/** Errore pensato per Claude: il messaggio arriva com'è nella risposta. */
-export class ErroreStrumento extends Error {}
-
-const DATA = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data nel formato AAAA-MM-GG");
 const ORA = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Ora nel formato HH:MM (24 ore)");
 const LINK = z
   .string()
@@ -55,15 +29,6 @@ const LINK = z
   .regex(/^https?:\/\//i, "Il link deve iniziare con http:// o https://");
 const STATO = z.enum(STATO_CONTENUTO_KEYS);
 const PROGRAMMAZIONE = z.enum(STATI_PROGRAMMAZIONE);
-const ID = z.string().uuid("Id non valido");
-
-/** Solo per gli account del team (gli account cliente non lo vedono nemmeno nello schema). */
-const CLIENTE = z
-  .string()
-  .trim()
-  .min(1)
-  .max(200)
-  .describe("Solo account del team: il cliente su cui lavorare (nome, email o id; vedi `elenca_clienti`).");
 
 const descrizioneStati = STATO_CONTENUTO_KEYS.map((s) => `${s} = «${ETICHETTA_STATO_CONTENUTO[s]}»`).join(", ");
 
@@ -156,41 +121,6 @@ const schemaClienti = z.object({
 // ---------------------------------------------------------------------------------------------
 
 type Tipologia = Database["public"]["Tables"]["tipologie_contenuto"]["Row"];
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Testo sicuro dentro un filtro `ilike` / `or` di PostgREST. */
-function perFiltro(testo: string): string {
-  return testo.replace(/[%_\\,()*]/g, " ").trim();
-}
-
-/**
- * Su quale cliente lavora la chiamata. Account cliente: sempre il suo. Account del team: quello indicato
- * in `cliente` (id, email o nome; con più omonimi chiede di scegliere).
- */
-async function clientePer(ctx: Contesto, valore: string | undefined): Promise<ClienteScelto> {
-  if (ctx.clienteFisso) return { id: ctx.clienteFisso, nome: null };
-  if (!valore) {
-    throw new ErroreStrumento("Con un account del team serve il cliente: passa `cliente` (nome, email o id). Per trovarlo usa `elenca_clienti`.");
-  }
-  const cercato = valore.trim();
-  let q = ctx.db.from("user_roles").select("id, nombre, email").eq("rol", "cliente");
-  if (UUID.test(cercato)) q = q.eq("id", cercato);
-  else if (cercato.includes("@")) q = q.ilike("email", cercato.replace(/[%_\\]/g, (c) => `\\${c}`));
-  else q = q.ilike("nombre", `%${perFiltro(cercato)}%`);
-  const { data, error } = await q.order("nombre").limit(20);
-  if (error) throw error;
-  const trovati = data ?? [];
-  const esatto = trovati.filter((c) => (c.nombre ?? "").toLowerCase() === cercato.toLowerCase());
-  const scelti = esatto.length === 1 ? esatto : trovati;
-  if (scelti.length === 0) throw new ErroreStrumento(`Nessun cliente trovato con «${cercato}». Usa \`elenca_clienti\` per vedere i nomi.`);
-  if (scelti.length > 1) {
-    throw new ErroreStrumento(
-      `Più clienti corrispondono a «${cercato}»: ${scelti.map((c) => `${c.nombre ?? "senza nome"} (${c.email}, id ${c.id})`).join("; ")}. Indica l'id o l'email.`,
-    );
-  }
-  return { id: scelti[0].id, nome: scelti[0].nombre };
-}
 
 /** Le tipologie che vede quel cliente: le predefinite più le sue. */
 async function tipologieVisibili(ctx: Contesto, clienteId: string): Promise<Tipologia[]> {
@@ -288,22 +218,7 @@ function link(ctx: Contesto, clienteId: string): string {
 // Gli strumenti
 // ---------------------------------------------------------------------------------------------
 
-interface Strumento<S extends z.ZodType> {
-  nome: string;
-  titolo: string;
-  descrizione: string;
-  schema: S;
-  soloLettura: boolean;
-  /** Solo per gli account del team: non compare agli account cliente. */
-  soloTeam?: boolean;
-  esegui: (input: z.infer<S>, ctx: Contesto) => Promise<EsitoStrumento>;
-}
-
-function strumento<S extends z.ZodType>(s: Strumento<S>): Strumento<S> {
-  return s;
-}
-
-export const STRUMENTI = [
+const STRUMENTI_WORKFLOW = [
   strumento({
     nome: "elenca_clienti",
     titolo: "Elenca i clienti",
@@ -463,7 +378,8 @@ export const STRUMENTI = [
   }),
 ] as const;
 
-export type NomeStrumento = (typeof STRUMENTI)[number]["nome"];
+/** Tutti gli strumenti: Workflow dei video e Storie (piano e calendario, 30/11/2026). */
+export const STRUMENTI = [...STRUMENTI_WORKFLOW, ...STRUMENTI_STORIE] as const;
 
 /**
  * Le definizioni per `tools/list` (JSON Schema dagli schemi Zod: una sola fonte). Gli account cliente

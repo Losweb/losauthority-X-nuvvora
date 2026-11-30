@@ -4,9 +4,11 @@ export const COSA_PUO_FARE = [
   "creare schede nuove",
   "modificarle: titolo, script, descrizione, link Drive, riferimenti, note, giorno e ora, tipologia",
   "spostarle di fase e segnare TikTok, Instagram e YouTube come programmati",
+  "leggere il tuo Piano Stories e completare le parti tra [parentesi] con i tuoi fatti veri",
+  "aggiornare il calendario delle stories e portarci un piano",
 ] as const;
 
-export const COSA_NON_PUO_FARE = ["eliminare le schede", "vedere o toccare le altre sezioni della tua area"] as const;
+export const COSA_NON_PUO_FARE = ["eliminare schede, piani o giorni del calendario", "vedere o toccare le altre sezioni della tua area"] as const;
 
 /** Account del team (admin, staff): lavora sui Workflow di tutti i clienti, indicando ogni volta quale. */
 export const COSA_PUO_FARE_TEAM = [
@@ -14,9 +16,10 @@ export const COSA_PUO_FARE_TEAM = [
   "creare schede nel Workflow del cliente che gli indichi",
   "modificarle: titolo, script, descrizione, link Drive, riferimenti, note, giorno e ora, tipologia",
   "spostarle di fase e segnare TikTok, Instagram e YouTube come programmati",
+  "leggere e completare il Piano Stories e il calendario delle stories del cliente",
 ] as const;
 
-export const COSA_NON_PUO_FARE_TEAM = ["eliminare le schede", "vedere o toccare le altre sezioni del gestionale"] as const;
+export const COSA_NON_PUO_FARE_TEAM = ["eliminare schede, piani o giorni del calendario", "vedere o toccare le altre sezioni del gestionale"] as const;
 
 /** Indirizzo del server MCP: lo stesso dominio del sito, quindi vale anche in locale. */
 export function indirizzoMcp(): string {

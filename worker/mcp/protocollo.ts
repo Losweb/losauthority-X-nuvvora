@@ -18,6 +18,15 @@ const ISTRUZIONI = [
   "su TikTok, Instagram e YouTube (da_programmare | programmato).",
   "Prima di creare una scheda nuova, cerca con elenca_contenuti se esiste già (stesso titolo o stessa data) e aggiorna quella.",
   "Le schede non si possono eliminare da qui: se serve, il cliente lo fa dal sito.",
+  "STORIE INSTAGRAM. Aura (l'assistente del sito) scrive il piano di storie della settimana con il metodo di Wesley:",
+  "giorni, storie in ordine, pilastro (valore, connessione, vendita), segnale di ogni storia. Le parti che non conosce le lascia",
+  "tra [parentesi quadre]: «[risultato vero di un cliente]», «[nome del cliente]». Il tuo lavoro è completarle con i fatti veri",
+  "del cliente: leggi il piano (leggi_piano_stories), poi per ogni parte tra parentesi usa quello che sai DAVVERO di lui;",
+  "quello che non sai chiedilo al cliente, poche domande alla volta. Non inventare mai numeri, nomi, clienti, risultati o",
+  "cose successe: se il cliente non ha il fatto, proponi l'alternativa della storia o lascia la parentesi.",
+  "Quando completi una parte metti in `fonte` da dove viene il fatto. Non cambiare ordine, pilastri, segnali e strategia",
+  "se il cliente non lo chiede: si cambiano le parole, non il piano. Il piano e il calendario delle storie sono separati:",
+  "se il piano è già nel calendario, completa anche il calendario o riportaci il piano.",
 ].join(" ");
 
 const ISTRUZIONI_TEAM =

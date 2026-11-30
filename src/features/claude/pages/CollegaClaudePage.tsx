@@ -24,6 +24,7 @@ const ESEMPI_TEAM = [
   "Quali video ha Mario Rossi in «Pronti per l'upload»?",
   "Nel Workflow di Mario Rossi crea la scheda «3 errori nei reel», da pubblicare giovedì alle 18:30, con questo link Drive: …",
   "Segna come programmati su TikTok e Instagram tutti i video di Mario Rossi di questa settimana.",
+  "Leggi l'ultimo Piano Stories di Mario Rossi: quali parti tra parentesi restano da completare?",
 ];
 
 const ESEMPI = [
@@ -31,6 +32,8 @@ const ESEMPI = [
   "Quali video ho in «Da editare»? Mettili in ordine di data.",
   "Ho finito il montaggio di «Offerta di Natale»: aggiungi il link Drive, scrivi la didascalia nella descrizione e spostala in «Pronti per l'upload».",
   "Segna «Come trovo clienti» come programmato su TikTok e Instagram.",
+  "Apri il mio ultimo Piano Stories e completa le parti tra parentesi con quello che sai di me. Quello che non sai, chiedimelo.",
+  "Le storie di mercoledì nel calendario sono girate: segnale come pronte.",
 ];
 
 /** Un testo da copiare (indirizzo, comando) con il suo bottone. */
@@ -111,7 +114,7 @@ function Collegamenti() {
           <AlertDialogHeader>
             <AlertDialogTitle>Scollegare {daScollegare?.nome}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Non potrà più leggere né modificare il Workflow. Per usarlo di nuovo dovrai ricollegarlo da Claude.
+              Non potrà più leggere né modificare il Workflow e le storie. Per usarlo di nuovo dovrai ricollegarlo da Claude.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -147,8 +150,8 @@ export default function CollegaClaudePage() {
         titolo="Collega Claude"
         sottotitolo={
           team
-            ? "Collega il tuo Claude ai Workflow dei clienti: potrà creare e aggiornare le schede dei video, dicendogli ogni volta per quale cliente."
-            : "Collega il tuo Claude al Workflow: potrà creare e aggiornare le schede dei tuoi video al posto tuo."
+            ? "Collega il tuo Claude ai Workflow dei clienti: potrà creare e aggiornare le schede dei video e completare le loro storie, dicendogli ogni volta per quale cliente."
+            : "Collega il tuo Claude al Workflow: potrà creare e aggiornare le schede dei tuoi video e completare le tue storie con i tuoi fatti veri."
         }
       />
 
