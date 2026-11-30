@@ -34,8 +34,9 @@ const GRUPPI: Array<{ titolo: string; voci: VoceNavBase[] }> = [
       // «Idee» apre la finestra con i tre livelli (30/11/2026): vedi `VoceIdee`.
       { href: "/area/crea-idee", label: "Idee", icon: WandSparkles },
       { href: "/area/stili", label: "Stili", icon: Layers },
-      { href: "/area/workflow", label: "Calendario", icon: CalendarDays },
+      // Piano Stories sopra il Calendario (30/11/2026, richiesta di Wesley).
       { href: "/area/piano-stories", label: "Piano Stories", icon: GalleryHorizontalEnd },
+      { href: "/area/workflow", label: "Calendario", icon: CalendarDays },
     ],
   },
   {
