@@ -1,9 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Network, Pencil, Plus, Trash2, WandSparkles, X } from "lucide-react";
+import { Check, Network, Pencil, Plus, Trash2, WandSparkles, X } from "lucide-react";
 import { contaParole } from "@mappa-forma/forma";
 import { useAuth } from "@/features/auth";
 import { LivelliIdee, PensieroAura } from "@/features/idee";
-import { eFerma, MappaAlbero, useCambiaMappa, useCreaMappa, useEliminaMappa, useMappe, type RigaMappa } from "@/features/mappa-idee";
+import { eFerma, MappaAlbero, useCambiaMappa, useCreaMappa, useEliminaMappa, useMappe, useModificaMappa, type RigaMappa } from "@/features/mappa-idee";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -76,6 +76,9 @@ export default function MappaIdeePage() {
   const [nuova, setNuova] = useState(false);
   const [cambiaAperto, setCambiaAperto] = useState(false);
   const [daEliminare, setDaEliminare] = useState<RigaMappa | null>(null);
+  /** Modalità «Modifica» (30/11/2026): matite e «+» sempre visibili, anche sul telefono. */
+  const [inModifica, setInModifica] = useState(false);
+  const correggi = useModificaMappa(utente?.id ?? "");
   if (!utente) return null;
 
   const testa = (azioni?: ReactNode) => (
@@ -124,10 +127,15 @@ export default function MappaIdeePage() {
 
   const mappa = pronte.find((m) => m.id === scelta) ?? pronte[0];
   const m = mappa.contenuto;
+  const modificabile = mappa.stato === "pronto" && !scrive;
   const azioni = (
     <>
+      <Button variant={inModifica ? "default" : "outline"} disabled={!modificabile} aria-pressed={inModifica} onClick={() => setInModifica((v) => !v)}>
+        {inModifica ? <Check aria-hidden /> : <Pencil aria-hidden />} {inModifica ? "Fatto" : "Modifica"}
+      </Button>
       <Button variant="outline" disabled={scrive} aria-expanded={cambiaAperto} onClick={() => setCambiaAperto((v) => !v)}>
-        <WandSparkles aria-hidden /> Cambia con Aura
+        <WandSparkles aria-hidden /> <span className="sm:hidden">Aura</span>
+        <span className="hidden sm:inline">Cambia con Aura</span>
       </Button>
       <AltreAzioni
         voci={[
@@ -144,7 +152,12 @@ export default function MappaIdeePage() {
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-muted-foreground">
         <span>
-          {m.pilastri.length} pilastri · {contaParole(m)} parole chiave. Tocca una parola per vedere come la dice la gente e creare un'idea.
+          {m.pilastri.length} rami · {contaParole(m)} parole.{" "}
+          {inModifica ? (
+            <span className="text-foreground">Usa la matita per correggere o eliminare, il «+» per aggiungere.</span>
+          ) : (
+            <span className="max-sm:hidden">Tocca una parola per vedere come la dice la gente e creare un'idea. Passa sopra un box per correggerlo.</span>
+          )}
         </span>
         {pronte.length > 1 ? (
           <select aria-label="Quale mappa" className="h-8 rounded-sm border bg-card px-2 text-[13px] text-foreground" value={mappa.id} onChange={(e) => setScelta(e.target.value)}>
@@ -181,7 +194,7 @@ export default function MappaIdeePage() {
         </p>
       ) : null}
 
-      <MappaAlbero m={m} />
+      <MappaAlbero m={m} modifica={inModifica} onModifica={modificabile ? (c) => correggi.mutate({ mappaId: mappa.id, modifica: c }) : undefined} />
 
       <AlertDialog open={!!daEliminare} onOpenChange={(v) => (v ? null : setDaEliminare(null))}>
         <AlertDialogContent>

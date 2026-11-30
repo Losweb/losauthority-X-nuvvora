@@ -22,6 +22,8 @@ export interface PilastroMappa {
   parole: ParolaMappa[];
   problemi: string[];
   soluzioni: string[];
+  /** Il lato della mappa scelto dal cliente quando ha aggiunto il ramo con «+» (30/11/2026); senza, lo decide il disegno. */
+  lato?: "dx" | "sx";
 }
 
 export interface LineaNegoziabile {
@@ -58,6 +60,13 @@ export const NOMI_PROCESSO: Record<keyof MappaIdee["processo"], string> = {
   durante: "Durante",
   dopo: "Dopo",
 };
+
+/** Quanti rami e quante parole per ramo al massimo (anche aggiungendoli a mano). */
+export const MAX_PILASTRI = 10;
+export const MAX_PAROLE = 20;
+/** Lunghezza massima del testo di un box. */
+export const MAX_NOME = 50;
+export const MAX_PAROLA = 60;
 
 const testo = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
@@ -98,9 +107,10 @@ function pilastro(v: unknown): PilastroMappa | null {
   const parole = (Array.isArray(o.parole) ? o.parole : [])
     .map(parola)
     .filter((p): p is ParolaMappa => p !== null && !viste.has(p.k.toLowerCase()) && !!viste.add(p.k.toLowerCase()))
-    .slice(0, 12);
+    .slice(0, MAX_PAROLE);
   const perche = testo(o.perche, 200);
-  return { nome, ...(perche ? { perche } : {}), parole, problemi: elenco(o.problemi, 4, 140), soluzioni: elenco(o.soluzioni, 4, 140) };
+  const lato = o.lato === "dx" || o.lato === "sx" ? o.lato : undefined;
+  return { nome, ...(perche ? { perche } : {}), parole, problemi: elenco(o.problemi, 4, 140), soluzioni: elenco(o.soluzioni, 4, 140), ...(lato ? { lato } : {}) };
 }
 
 /** Ripulisce una mappa arrivata dal modello o dal database: quello che non ha la forma giusta si scarta. */
@@ -120,7 +130,7 @@ export function pulisciMappa(v: unknown): MappaIdee {
     .slice(0, 5);
   return {
     centro: testo(o.centro, 50),
-    pilastri: (Array.isArray(o.pilastri) ? o.pilastri : []).map(pilastro).filter((p): p is PilastroMappa => p !== null).slice(0, 8),
+    pilastri: (Array.isArray(o.pilastri) ? o.pilastri : []).map(pilastro).filter((p): p is PilastroMappa => p !== null).slice(0, MAX_PILASTRI),
     storia: elenco(o.storia, 8),
     allargata: { soldi: elenco(all.soldi, 6), salute: elenco(all.salute, 6), intrattenimento: elenco(all.intrattenimento, 6), emozioni: elenco(all.emozioni, 6) },
     differenziatori: elenco(o.differenziatori, 6, 160),

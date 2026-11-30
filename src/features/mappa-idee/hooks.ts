@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { pulisciMappa, type MappaIdee } from "@mappa-forma/forma";
 import { supabase } from "@/integrations/supabase/client";
 import { erroreMutation, invocaEdge } from "@/shared/utils/invocaEdge";
+import { applica, type ModificaMappa } from "./modifica";
 
 export interface RigaMappa {
   id: string;
@@ -72,5 +73,34 @@ export function useEliminaMappa() {
     },
     onSettled: invalida,
     onError: erroreMutation("Non è stato possibile eliminare la mappa"),
+  });
+}
+
+/**
+ * Una correzione a mano della mappa (rinomina, aggiungi, elimina un ramo o una parola): cambia subito a
+ * schermo e si salva in `mappa_idee.contenuto` (migrazione 99: il cliente può cambiare solo il contenuto,
+ * e solo a mappa pronta). Se il salvataggio fallisce torna la mappa di prima.
+ */
+export function useModificaMappa(clienteId: string) {
+  const queryClient = useQueryClient();
+  const chiave = chiaveMappe(clienteId);
+  return useMutation({
+    mutationFn: async (m: { mappaId: string; modifica: ModificaMappa }) => {
+      const riga = queryClient.getQueryData<RigaMappa[]>(chiave)?.find((r) => r.id === m.mappaId);
+      if (!riga) throw new Error("mappa non trovata");
+      // Si salva quella già aggiornata a schermo (onMutate gira prima): più correzioni di fila restano tutte.
+      const { error } = await supabase.from("mappa_idee").update({ contenuto: pulisciMappa(riga.contenuto) as never }).eq("id", m.mappaId);
+      if (error) throw error;
+    },
+    onMutate: async (m) => {
+      await queryClient.cancelQueries({ queryKey: chiave });
+      const prima = queryClient.getQueryData<RigaMappa[]>(chiave);
+      queryClient.setQueryData<RigaMappa[]>(chiave, (lista) => lista?.map((r) => (r.id === m.mappaId ? { ...r, contenuto: applica(r.contenuto, m.modifica) } : r)));
+      return { prima };
+    },
+    onError: (e, _m, contesto) => {
+      if (contesto?.prima) queryClient.setQueryData(chiave, contesto.prima);
+      erroreMutation("Modifica non salvata")(e);
+    },
   });
 }
