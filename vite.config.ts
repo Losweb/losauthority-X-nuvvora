@@ -76,6 +76,9 @@ export default defineConfig(({ command, mode }) => {
         "@posizionamento-forma": path.resolve(__dirname, "./supabase/functions/_shared/posizionamento"),
         // Forma del Piano Stories (settimana di storie): la usa anche aura-stories.
         "@stories-forma": path.resolve(__dirname, "./supabase/functions/_shared/stories"),
+        // Forma della Mappa di idee e delle Content Series (30/11/2026): le usano anche aura-mappa e aura-serie.
+        "@mappa-forma": path.resolve(__dirname, "./supabase/functions/_shared/mappa"),
+        "@serie-forma": path.resolve(__dirname, "./supabase/functions/_shared/serie"),
       },
     },
     // ffmpeg.wasm (pagina Skool Video): il pre-bundle di Vite romperebbe il worker del pacchetto.

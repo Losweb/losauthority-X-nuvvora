@@ -1190,6 +1190,57 @@ export type Database = {
           },
         ]
       }
+      content_series: {
+        Row: {
+          cliente_id: string
+          contenuto: Json
+          created_at: string
+          errore: string | null
+          id: string
+          modello: string | null
+          richiesta: string | null
+          stato: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          contenuto?: Json
+          created_at?: string
+          errore?: string | null
+          id?: string
+          modello?: string | null
+          richiesta?: string | null
+          stato?: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          contenuto?: Json
+          created_at?: string
+          errore?: string | null
+          id?: string
+          modello?: string | null
+          richiesta?: string | null
+          stato?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_series_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_series_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contenuti: {
         Row: {
           cliente_id: string
@@ -2944,6 +2995,57 @@ export type Database = {
           },
         ]
       }
+      mappa_idee: {
+        Row: {
+          cliente_id: string
+          contenuto: Json
+          created_at: string
+          errore: string | null
+          id: string
+          modello: string | null
+          richiesta: string | null
+          stato: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          contenuto?: Json
+          created_at?: string
+          errore?: string | null
+          id?: string
+          modello?: string | null
+          richiesta?: string | null
+          stato?: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          contenuto?: Json
+          created_at?: string
+          errore?: string | null
+          id?: string
+          modello?: string | null
+          richiesta?: string | null
+          stato?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mappa_idee_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mappa_idee_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       offerta: {
         Row: {
           ancora: string | null
@@ -3404,7 +3506,9 @@ export type Database = {
           modello: string | null
           nome: string | null
           richiesta: string | null
+          scrittura_avviata_il: string | null
           stato: string
+          strategia_decisa: Json | null
           updated_at: string
         }
         Insert: {
@@ -3416,7 +3520,9 @@ export type Database = {
           modello?: string | null
           nome?: string | null
           richiesta?: string | null
+          scrittura_avviata_il?: string | null
           stato?: string
+          strategia_decisa?: Json | null
           updated_at?: string
         }
         Update: {
@@ -3428,7 +3534,9 @@ export type Database = {
           modello?: string | null
           nome?: string | null
           richiesta?: string | null
+          scrittura_avviata_il?: string | null
           stato?: string
+          strategia_decisa?: Json | null
           updated_at?: string
         }
         Relationships: [

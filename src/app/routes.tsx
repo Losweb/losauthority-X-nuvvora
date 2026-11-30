@@ -40,6 +40,8 @@ const OffertaPage = lazy(() => import("@/features/area/pages/OffertaPage"));
 const OffertaStampaPage = lazy(() => import("@/features/area/pages/OffertaStampaPage"));
 const PosizionamentoPage = lazy(() => import("@/features/area/pages/PosizionamentoPage"));
 const PianoStoriesPage = lazy(() => import("@/features/area/pages/PianoStoriesPage"));
+const ContentSeriesPage = lazy(() => import("@/features/area/pages/ContentSeriesPage"));
+const MappaIdeePage = lazy(() => import("@/features/area/pages/MappaIdeePage"));
 const ClientiAreaPage = lazy(() => import("@/features/area/pages/ClientiAreaPage"));
 const SkoolVideoPage = lazy(() => import("@/features/skool-video/pages/SkoolVideoPage"));
 const ConsensoPage = lazy(() => import("@/features/claude/pages/ConsensoPage"));
@@ -206,6 +208,9 @@ export function AppRoutes() {
           <Route path="/area/clienti" element={<ClientiAreaPage />} />
           <Route path="/area/stili" element={<StiliPage />} />
           <Route path="/area/crea-idee" element={<CreaIdeePage />} />
+          {/* I tre livelli della sezione Idee (30/11/2026): Idea Script (qui sopra), Content Series, Mappa di idee. */}
+          <Route path="/area/content-series" element={<ContentSeriesPage />} />
+          <Route path="/area/mappa-idee" element={<MappaIdeePage />} />
           <Route path="/area/piano-stories" element={<PianoStoriesPage />} />
           <Route path="/area/coach" element={<WesleyCoachPage />} />
           <Route path="/area/claude" element={<CollegaClaudePage />} />

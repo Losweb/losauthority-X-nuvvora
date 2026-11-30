@@ -2,6 +2,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { CalendarDays, Compass, GalleryHorizontalEnd, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
 import { TornaAlGestionale, useAuth } from "@/features/auth";
 import { CreditiAura } from "@/features/crediti";
+import { VoceIdee } from "@/features/idee";
 import { Button } from "@/shared/components/ui/button";
 import { MarmoLogo } from "@/shared/components/brand/MarmoLogo";
 import { BottoneTemaCompatto } from "@/shared/components/layout/InterruttoreTema";
@@ -30,6 +31,7 @@ const GRUPPI: Array<{ titolo: string; voci: VoceNavBase[] }> = [
   {
     titolo: "Contenuti",
     voci: [
+      // «Idee» apre la finestra con i tre livelli (30/11/2026): vedi `VoceIdee`.
       { href: "/area/crea-idee", label: "Idee", icon: WandSparkles },
       { href: "/area/stili", label: "Stili", icon: Layers },
       { href: "/area/workflow", label: "Calendario", icon: CalendarDays },
@@ -87,9 +89,7 @@ function NavPercorso() {
       {GRUPPI.map((g) => (
         <div key={g.titolo} className="mt-3 flex flex-col gap-0.5">
           <TitoloSezioneNav className="text-[12px] font-semibold text-muted-foreground">{g.titolo}</TitoloSezioneNav>
-          {g.voci.map((v) => (
-            <VoceNavSeto key={v.href} voce={v} />
-          ))}
+          {g.voci.map((v) => (v.href === "/area/crea-idee" ? <VoceIdee key={v.href} /> : <VoceNavSeto key={v.href} voce={v} />))}
         </div>
       ))}
       <div className="mt-6 flex flex-1 flex-col">

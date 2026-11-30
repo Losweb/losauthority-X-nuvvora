@@ -131,6 +131,11 @@ export function bloccoStile(stile: StileScelto): string {
     parti.push(
       `--- Script originali da cui nasce lo stile (${script.length}) ---\nRiferimento per voce, ritmo, lunghezza e chiusura, e per capire la logica dello stile: non sono uno stampo, frasi e formule non si ricopiano.\n\n${script.join("\n\n")}`,
     );
+  } else {
+    // Gli stili nati da una Content Series (30/11/2026) non hanno script: la scheda della serie è la loro istruzione.
+    parti.push(
+      "--- Questo stile nasce da una content series e non ha script originali: la scheda qui sopra è il riferimento. Ogni idea è una PUNTATA della serie: la parte fissa e l'apertura fissa restano uguali, cambia solo la parte che cambia. Non dire che ti mancano gli script. ---",
+    );
   }
   parti.push("Le idee di questa risposta seguono questo stile.");
   return parti.join("\n\n");

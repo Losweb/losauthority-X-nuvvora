@@ -20,7 +20,7 @@ export function Riquadro({ titolo, testo, children, sfera = true }: { titolo: st
 }
 
 /** «Cosa vuoi cambiare?»: la richiesta ad Aura su un piano già scritto. */
-export function CampoCambia({ onInvia }: { onInvia: (t: string) => void }) {
+export function CampoCambia({ onInvia, esempio = "Es. meno video parlati, il giovedì parla del prezzo, togli la sequenza del venerdì" }: { onInvia: (t: string) => void; esempio?: string }) {
   const [testo, setTesto] = useState("");
   function invia(e: FormEvent) {
     e.preventDefault();
@@ -31,7 +31,7 @@ export function CampoCambia({ onInvia }: { onInvia: (t: string) => void }) {
       <label htmlFor="richiesta-cambia" className="pr-8 text-[15px] font-semibold">
         Cosa vuoi cambiare?
       </label>
-      <Textarea id="richiesta-cambia" autoFocus rows={3} maxLength={1500} value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Es. meno video parlati, il giovedì parla del prezzo, togli la sequenza del venerdì" />
+      <Textarea id="richiesta-cambia" autoFocus rows={3} maxLength={1500} value={testo} onChange={(e) => setTesto(e.target.value)} placeholder={esempio} />
       <Button type="submit" className="justify-self-start" disabled={testo.trim().length < 3}>
         Chiedi ad Aura
       </Button>

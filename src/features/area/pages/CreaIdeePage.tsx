@@ -8,6 +8,7 @@ import {
   BARRA_COMPOSER,
   ComposerAura,
   FlussoMessaggi,
+  LivelliIdee,
   RailSessioni,
   SheetIdeeSalvate,
   StudioVuoto,
@@ -60,8 +61,11 @@ export default function CreaIdeePage() {
   const clienteId = utente?.id ?? "";
   const [searchParams, setSearchParams] = useSearchParams();
   /** Riparte dalla conversazione lasciata aperta: cambiando sezione e tornando qui non si riparte da zero. */
-  const [sessioneId, setSessioneId] = useState<string | null>(() => leggiRicordo(chiaveSessione(clienteId)));
-  const [spunto, setSpunto] = useState<string | undefined>(undefined);
+  // Arrivando con ?spunto= (una parola della Mappa di idee, 30/11/2026) si parte da una sessione nuova con il testo già nel campo.
+  // Con ?nuova=1 (una serie appena diventata stile) idem, senza testo.
+  const spuntoArrivo = searchParams.get("spunto")?.slice(0, 500) || undefined;
+  const [sessioneId, setSessioneId] = useState<string | null>(() => (spuntoArrivo || searchParams.has("nuova") ? null : leggiRicordo(chiaveSessione(clienteId))));
+  const [spunto, setSpunto] = useState<string | undefined>(spuntoArrivo);
   /** Pannello conversazioni: chiuso al primo ingresso, poi resta come l'ha lasciato il cliente. */
   const [railAperto, setRailAperto] = useState(() => leggiRicordo(CHIAVE_RAIL) === "1");
   /** La sessione ritrovata va controllata una volta: se nel frattempo non esiste più si riparte da una nuova. */
@@ -104,9 +108,9 @@ export default function CreaIdeePage() {
   const cambia = useCambiaStatoIdea(clienteId);
   const porta = usePortaNelWorkflow(clienteId);
 
-  // ?stile= serve solo all'arrivo: lo togliamo dall'URL per non riagganciarlo a ogni ricarica.
+  // ?stile= e ?spunto= servono solo all'arrivo: lo togliamo dall'URL per non riagganciarlo a ogni ricarica.
   useEffect(() => {
-    if (searchParams.has("stile")) setSearchParams({}, { replace: true });
+    if (searchParams.has("stile") || searchParams.has("spunto") || searchParams.has("nuova")) setSearchParams({}, { replace: true });
   }, [searchParams, setSearchParams]);
 
   // Il segnaposto "Aura pensa" resta finché la risposta vera non compare tra i messaggi caricati (derivato, niente effetti),
@@ -227,9 +231,10 @@ export default function CreaIdeePage() {
                 <PanelLeftOpen aria-hidden />
               </Button>
             ) : null}
-            <div>
-              <p className="eyebrow">Il tuo percorso{nome ? ` · ${nome}` : ""}</p>
-              <h2 className="text-[28px] leading-tight">Idee</h2>
+            <div className="grid min-w-0 gap-2">
+              {/* I tre livelli della sezione Idee (30/11/2026): questa è «Idea Script». */}
+              <LivelliIdee />
+              <h2 className="text-[28px] leading-tight">Idea Script</h2>
             </div>
           </div>
           {/* Su telefono il gruppo si stringe (la select per prima): «Salvate» resta visibile. */}
