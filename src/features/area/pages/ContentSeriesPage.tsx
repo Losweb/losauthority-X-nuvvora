@@ -1,10 +1,10 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Plus, Repeat, Trash2 } from "lucide-react";
+import { ArrowRight, Plus, Trash2 } from "lucide-react";
 import { NOME_PONTE, PUNTI_PONTE, SPIEGA_PONTE, type Serie } from "@serie-forma/forma";
 import { useAuth } from "@/features/auth";
 import { useMappaAvatar } from "@/features/avatar";
-import { CardSerie, eFermo, SchedaSerieSheet, useContentSeries, useCreaSeries, useEliminaSeries, useSchedaSerie, useSerieInStile, type RigaSeries } from "@/features/content-series";
+import { CardSerie, eFermo, InizioSerie, SchedaSerieSheet, useContentSeries, useCreaSeries, useEliminaSeries, useSchedaSerie, useSerieInStile, type RigaSeries } from "@/features/content-series";
 import { LivelliIdee, PensieroAura, linkCreaIdee } from "@/features/idee";
 import { useOffertaCliente } from "@/features/offerta";
 import { BarraMix } from "@/features/stories";
@@ -18,21 +18,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
-import { Button, buttonVariants } from "@/shared/components/ui/button";
-import { Textarea } from "@/shared/components/ui/textarea";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { Dettaglio } from "@/shared/components/layout/Dettaglio";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { ErroreCaricamento, SkeletonBlocco } from "@/shared/components/layout/StatoCaricamento";
 import { AltreAzioni } from "../components/AltreAzioni";
 import { Riquadro } from "../components/PezziPianoStories";
 
-const FASI = [
-  "Rileggo il tuo avatar e la tua offerta",
-  "Guardo dove stanno i video che pubblichi già",
-  "Cerco più angoli per arrivare alla tua persona",
-  "Passo ogni idea dal test della serie",
-  "Scelgo il gruppo e da dove partire",
-] as const;
+// Due tempi (30/11/2026): prima Aura trova le idee, poi le mette alla prova e sceglie.
+const FASI_IDEE = ["Rileggo il tuo avatar, la tua offerta e dove puoi girare", "Incrocio quello che vendi con quello che crede il tuo cliente", "Passo tra le serie che funzionano sui social", "Butto quelle che farebbero tutti"] as const;
+const FASI_SCEGLIE = ["Passo ogni idea dal test della serie", "Metto a confronto le migliori", "Compongo il gruppo e scelgo da dove partire"] as const;
 
 /** Le frasi unite con un punto solo, anche quando finiscono già con il punto. */
 const frase = (parti: string[]) => parti.map((p) => p.trim().replace(/[.\s]+$/, "")).filter(Boolean).join(". ") + ".";
@@ -43,41 +38,6 @@ const conNomi = (t: string, serie: Serie[]) => t.replace(/\bs\d+x?\b/g, (id) => 
 });
 
 const dataBreve = (iso: string) => new Date(iso).toLocaleDateString("it-IT", { day: "numeric", month: "short" });
-
-function InizioSerie({ errore, onCrea, onAnnulla }: { errore: boolean; onCrea: (richiesta: string) => void; onAnnulla?: () => void }) {
-  const [testo, setTesto] = useState("");
-  const invia = (e: FormEvent) => {
-    e.preventDefault();
-    onCrea(testo.trim());
-  };
-  return (
-    <Riquadro
-      titolo={errore ? "Aura non è riuscita a finire le serie" : "Le tue content series"}
-      testo={
-        errore
-          ? "Riprova: di solito al secondo giro va."
-          : "Una content series è un video che si ripete senza finire: una cosa resta fissa, una cambia. Aura ne pensa da 4 a 6 per il tuo cliente ideale, da angoli diversi: per dare valore, per farti conoscere e per vendere."
-      }
-    >
-      <form onSubmit={invia} className="grid gap-3">
-        <label htmlFor="richiesta-serie" className="text-[15px] font-semibold">
-          Qualcosa da sapere? <span className="font-normal text-muted-foreground">(facoltativo)</span>
-        </label>
-        <Textarea id="richiesta-serie" rows={2} maxLength={1500} value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Es. non voglio parlare in camera tutti i giorni, ho un'idea di serie da valutare, voglio vendere di più" />
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit">
-            <Repeat aria-hidden /> {errore ? "Riprova" : "Crea le serie"}
-          </Button>
-          {onAnnulla ? (
-            <Button type="button" variant="ghost" onClick={onAnnulla}>
-              Torna alle serie
-            </Button>
-          ) : null}
-        </div>
-      </form>
-    </Riquadro>
-  );
-}
 
 /**
  * /area/content-series (30/11/2026, richiesta di Wesley: il secondo livello della sezione Idee). Aura
@@ -138,9 +98,15 @@ export default function ContentSeriesPage() {
     return (
       <div className="grid gap-5">
         {testa()}
-        <Riquadro sfera={false} titolo="Aura sta pensando le tue serie" testo="Cerca più strade per arrivare alla stessa persona, passa ogni idea da un test e tiene le migliori.">
-          <PensieroAura fasi={FASI} stima="Ci vogliono circa 1-2 minuti. Puoi anche chiudere la pagina: le serie arrivano lo stesso." intervalloMs={18000} />
-        </Riquadro>
+        {ultimo?.stato === "in_corso" && ultimo.contenuto.idee_trovate && !crea.isPending ? (
+          <Riquadro sfera={false} titolo={`Ho trovato ${ultimo.contenuto.idee_trovate} idee: ora scelgo le migliori`} testo="Le passo una per una dal test della serie, le confronto e tengo quelle che sono davvero tue e che puoi girare.">
+            <PensieroAura key="sceglie" fasi={FASI_SCEGLIE} stima="Ancora un minuto o due. Puoi anche chiudere la pagina." intervalloMs={20000} />
+          </Riquadro>
+        ) : (
+          <Riquadro sfera={false} titolo="Aura sta pensando le tue serie" testo="Prima cerca tante idee partendo da te e da quello che puoi girare, poi le mette alla prova e tiene le migliori.">
+            <PensieroAura key="idee" fasi={FASI_IDEE} stima="Ci vogliono circa 3 minuti. Puoi anche chiudere la pagina: le serie arrivano lo stesso." intervalloMs={20000} />
+          </Riquadro>
+        )}
       </div>
     );
   }
@@ -150,6 +116,7 @@ export default function ContentSeriesPage() {
       <div className="grid gap-5">
         {testa()}
         <InizioSerie
+          clienteId={utente.id}
           errore={!pronti.length && !!ultimo && (ultimo.stato === "errore" || eFermo(ultimo))}
           onAnnulla={pronti.length ? () => setNuovo(false) : undefined}
           onCrea={(r) => {

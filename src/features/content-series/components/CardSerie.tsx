@@ -62,6 +62,12 @@ export function CardSerie({ s, partenza, scrive, occupato, onScheda, onApri, onS
             <dd>{s.a_chi}</dd>
           </div>
         ) : null}
+        {s.dove ? (
+          <div className="flex gap-1.5">
+            <dt className="font-medium text-foreground">Si gira:</dt>
+            <dd>{s.dove}</dd>
+          </div>
+        ) : null}
         <div className="flex flex-wrap gap-x-3">
           {s.angolo ? <span>Angolo: {s.angolo}</span> : null}
           <span>{FATICA[s.fatica]}</span>

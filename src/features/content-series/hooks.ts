@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { pulisciSeries, type ContentSeries, type SchedaSerie } from "@serie-forma/forma";
+import { pulisciSeries, type ContentSeries, type Disponibilita, type SchedaSerie } from "@serie-forma/forma";
 import { supabase } from "@/integrations/supabase/client";
 import { erroreMutation, invocaEdge } from "@/shared/utils/invocaEdge";
 
@@ -47,7 +47,7 @@ function useInvalida() {
 export function useCreaSeries() {
   const invalida = useInvalida();
   return useMutation({
-    mutationFn: async (richiesta: string) => invocaEdge<{ gruppo_id: string }>("aura-serie", { azione: "crea", richiesta }),
+    mutationFn: async (m: { richiesta: string; disponibilita: Disponibilita }) => invocaEdge<{ gruppo_id: string }>("aura-serie", { azione: "crea", richiesta: m.richiesta, disponibilita: m.disponibilita }),
     onSettled: invalida,
     onError: erroreMutation("Aura non è riuscita a iniziare le serie"),
   });

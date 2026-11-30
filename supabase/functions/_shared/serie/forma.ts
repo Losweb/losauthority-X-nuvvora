@@ -60,6 +60,8 @@ export interface Serie {
   /** Cosa pensa o si porta via chi guarda, con le sue parole. */
   pensa: string;
   fatica: Fatica;
+  /** Dove e come si gira (30/11/2026): «in strada, tra la gente», «in laboratorio», «a casa, dal pc»… */
+  dove?: string;
   scheda?: SchedaSerie;
   /** Lo stile creato da questa serie (pagina Stili), se il cliente l'ha trasformata. */
   stile_id?: string;
@@ -75,6 +77,69 @@ export interface ContentSeries {
   partire: { serie: string[]; ritmo: string; perche: string } | null;
   scartate: { idea: string; perche: string }[];
   verificare: string[];
+  /** Mentre Aura scrive (primo tempo fatto): quante idee ha trovato prima di scegliere. */
+  idee_trovate?: number;
+}
+
+/**
+ * Dove e come può girare il cliente (30/11/2026, Wesley: «dipende dalla disponibilità del cliente: può
+ * uscire a registrare? chi non può uscire ma ha un tablet o un pc può inventarsi altro in casa»).
+ * Le risposte alle domande di inizio delle Content Series.
+ */
+export const LUOGHI = [
+  { valore: "fuori", etichetta: "In giro, tra la gente" },
+  { valore: "lavoro", etichetta: "Dove lavoro (studio, laboratorio, negozio)" },
+  { valore: "casa", etichetta: "A casa" },
+  { valore: "schermo", etichetta: "Solo dallo schermo (pc, tablet, telefono)" },
+] as const;
+export const FACCIA = [
+  { valore: "si", etichetta: "Sì" },
+  { valore: "a_volte", etichetta: "A volte" },
+  { valore: "no", etichetta: "Preferisco di no" },
+] as const;
+export const AIUTO = [
+  { valore: "solo", etichetta: "Faccio da solo" },
+  { valore: "a_volte", etichetta: "Qualcuno ogni tanto" },
+  { valore: "si", etichetta: "Ho chi mi aiuta" },
+] as const;
+export const TEMPO = [
+  { valore: "poco", etichetta: "Meno di 1 ora a settimana" },
+  { valore: "medio", etichetta: "1-3 ore" },
+  { valore: "tanto", etichetta: "Più di 3 ore" },
+] as const;
+
+export interface Disponibilita {
+  luoghi: string[];
+  faccia: string | null;
+  aiuto: string | null;
+  tempo: string | null;
+}
+
+const etichetta = (lista: readonly { valore: string; etichetta: string }[], v: string | null) => lista.find((x) => x.valore === v)?.etichetta;
+
+/** La disponibilità in testo, per il prompt (e per la richiesta salvata). Vuota se non ha risposto. */
+export function disponibilitaInTesto(d: Disponibilita | null | undefined): string {
+  if (!d) return "";
+  const righe: string[] = [];
+  const luoghi = d.luoghi.map((l) => etichetta(LUOGHI, l)).filter(Boolean);
+  if (luoghi.length) righe.push(`Dove può registrare: ${luoghi.join("; ")}.${d.luoghi.includes("fuori") ? "" : " NON può uscire a registrare tra la gente."}`);
+  const f = etichetta(FACCIA, d.faccia);
+  if (f) righe.push(`Mette la faccia: ${f.toLowerCase()}.`);
+  const a = etichetta(AIUTO, d.aiuto);
+  if (a) righe.push(`Chi lo aiuta a girare: ${a.toLowerCase()}.`);
+  const t = etichetta(TEMPO, d.tempo);
+  if (t) righe.push(`Tempo per girare: ${t.toLowerCase()}.`);
+  return righe.join("\n");
+}
+
+/** Legge la disponibilità arrivata dal browser (valori sconosciuti scartati). */
+export function pulisciDisponibilita(v: unknown): Disponibilita | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const valido = (lista: readonly { valore: string }[], x: unknown) => (typeof x === "string" && lista.some((l) => l.valore === x) ? x : null);
+  const luoghi = (Array.isArray(o.luoghi) ? o.luoghi : []).filter((x): x is string => typeof x === "string" && LUOGHI.some((l) => l.valore === x));
+  const d = { luoghi: [...new Set(luoghi)], faccia: valido(FACCIA, o.faccia), aiuto: valido(AIUTO, o.aiuto), tempo: valido(TEMPO, o.tempo) };
+  return d.luoghi.length || d.faccia || d.aiuto || d.tempo ? d : null;
 }
 
 const testo = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -133,6 +198,7 @@ function pulisciSerie(v: unknown, i: number): Serie | null {
   const scheda = pulisciScheda(o.scheda);
   const stile = typeof o.stile_id === "string" && /^[0-9a-f-]{36}$/.test(o.stile_id) ? o.stile_id : undefined;
   const l = lavori(o.lavori ?? o.lavoro);
+  const dove = testo(o.dove, 80);
   return {
     id,
     nome,
@@ -143,6 +209,7 @@ function pulisciSerie(v: unknown, i: number): Serie | null {
     a_chi: testo(o.a_chi, 200),
     pensa: testo(o.pensa, 240),
     fatica: comeFatica(o.fatica),
+    ...(dove ? { dove } : {}),
     ...(scheda ? { scheda } : {}),
     ...(stile ? { stile_id: stile } : {}),
   };
@@ -189,6 +256,7 @@ export function pulisciSeries(v: unknown): ContentSeries {
     partire: partire && (partire.serie.length || partire.ritmo) ? partire : null,
     scartate,
     verificare: elenco(o.verificare, 8, 240),
+    ...(typeof o.idee_trovate === "number" && o.idee_trovate > 0 ? { idee_trovate: Math.round(o.idee_trovate) } : {}),
   };
 }
 
