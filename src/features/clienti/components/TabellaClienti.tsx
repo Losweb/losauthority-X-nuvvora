@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { CellaCrediti, type CreditiMese, useCreditiClienti } from "@/features/crediti";
 import { Badge } from "@/shared/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { formatDate } from "@/shared/utils/formatDate";
@@ -74,7 +75,7 @@ function VoceMobile({ etichetta, children }: { etichetta: string; children: Reac
 }
 
 /** Sotto md: una scheda per cliente con le stesse informazioni delle colonne della tabella. */
-function ListaClientiMobile({ righe, idPersonale }: { righe: ClienteRiga[]; idPersonale?: string | null }) {
+function ListaClientiMobile({ righe, idPersonale, crediti }: { righe: ClienteRiga[]; idPersonale?: string | null; crediti?: Map<string, CreditiMese> }) {
   return (
     <ul className="divide-y divide-border-faint overflow-hidden rounded-lg border bg-card md:hidden">
       {righe.map((c) => (
@@ -109,6 +110,9 @@ function ListaClientiMobile({ righe, idPersonale }: { righe: ClienteRiga[]; idPe
               <VoceMobile etichetta="Fatture">
                 <FattureCella c={c} />
               </VoceMobile>
+              <VoceMobile etichetta="Crediti del mese">
+                <CellaCrediti crediti={c.id ? crediti?.get(c.id) : undefined} illimitato={c.id === idPersonale} />
+              </VoceMobile>
             </dl>
           </Link>
           {c.notion_hub_url || c.instagram || c.tiktok || c.telefono ? (
@@ -125,9 +129,10 @@ function ListaClientiMobile({ righe, idPersonale }: { righe: ClienteRiga[]; idPe
 
 export function TabellaClienti({ righe, idPersonale = null }: { righe: ClienteRiga[]; idPersonale?: string | null }) {
   const navigate = useNavigate();
+  const { data: crediti } = useCreditiClienti();
   return (
     <>
-      <ListaClientiMobile righe={righe} idPersonale={idPersonale} />
+      <ListaClientiMobile righe={righe} idPersonale={idPersonale} crediti={crediti} />
       <div className="hidden overflow-hidden rounded-lg border bg-card md:block">
         <Table>
           <TableHeader>
@@ -139,6 +144,7 @@ export function TabellaClienti({ righe, idPersonale = null }: { righe: ClienteRi
               <TableHead>Fine</TableHead>
               <TableHead>Prossima call</TableHead>
               <TableHead>Fatture</TableHead>
+              <TableHead title="Crediti di Aura usati questo mese">Crediti</TableHead>
               <TableHead>Link rapidi</TableHead>
             </TableRow>
           </TableHeader>
@@ -177,6 +183,9 @@ export function TabellaClienti({ righe, idPersonale = null }: { righe: ClienteRi
                 </TableCell>
                 <TableCell>
                   <FattureCella c={c} />
+                </TableCell>
+                <TableCell>
+                  <CellaCrediti crediti={c.id ? crediti?.get(c.id) : undefined} illimitato={c.id === idPersonale} />
                 </TableCell>
                 <TableCell>
                   <LinkRapidi notionHubUrl={c.notion_hub_url} instagram={c.instagram} tiktok={c.tiktok} telefono={c.telefono} />

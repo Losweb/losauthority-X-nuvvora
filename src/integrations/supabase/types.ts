@@ -4409,6 +4409,22 @@ export type Database = {
         Args: { p_crediti: number; p_nota?: string; p_user: string }
         Returns: undefined
       }
+      aura_crediti_clienti: {
+        Args: { p_mese?: string }
+        Returns: {
+          cliente_id: string
+          limite: number
+          usati: number
+        }[]
+      }
+      aura_crediti_mesi: {
+        Args: { p_mesi?: number; p_user: string }
+        Returns: {
+          limite: number
+          mese: string
+          usati: number
+        }[]
+      }
       aura_crediti_stato: {
         Args: { p_user?: string }
         Returns: {
