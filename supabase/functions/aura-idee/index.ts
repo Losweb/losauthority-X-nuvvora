@@ -22,6 +22,7 @@ import { leggiMateriale, nomeCliente, renderScheda } from "../_shared/materiale.
 import { bloccoPosizionamento } from "../_shared/posizionamento/blocco.ts";
 import { bloccoFondamenta } from "./fondamenta.ts";
 import { METODO_IDEE } from "../_shared/idee/metodo.ts";
+import { METODO_GANCI } from "../_shared/idee/ganci.ts";
 import { costruisciPrompt, estraiProposte, SYSTEM, SYSTEM_STILE, type StileScelto, type Storico, type TopPubblicazione } from "./prompt.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { controllaCrediti } from "../_shared/crediti.ts";
@@ -147,7 +148,8 @@ async function contesto(admin: SupabaseClient, clienteId: string, sessioneId: st
     posizionamento,
     fondamenta,
     // Il metodo vive nel codice dal 28/11/2026 (_shared/idee/metodo.ts), non più in aura_conoscenza.
-    conoscenza: METODO_IDEE,
+    // Con il metodo dei ganci (30/11/2026, skill «ganci» di Wesley): ganci, titoli e copy da sistemare.
+    conoscenza: `${METODO_IDEE}\n\n${METODO_GANCI}`,
     storico: storicoOrdinato,
     ideeRecenti: ((idee.data ?? []) as Array<{ titolo: string }>).map((i) => i.titolo),
     topPubblicazioni,
