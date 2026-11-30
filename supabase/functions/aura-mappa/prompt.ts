@@ -23,7 +23,8 @@ Qui interessa il TEMA, non l'angolo del video: l'angolo si sceglie dopo, quando 
 
 PASSO 4. I SINONIMI: COME LO DICE LA GENTE (il passo più importante)
 Per ogni parola chiave, le parole con cui la gente la chiama davvero. La stessa idea con parole diverse dà risultati opposti: il termine tecnico che usa il professionista spesso non lo cerca nessuno, la parola di tutti i giorni sì («ipertrofia» contro «mettere massa»; «bruxismo» contro «digrignare i denti di notte»; «disturbo d'ansia» contro «non riesco a calmarmi»).
-Cerca quattro livelli: come lo chiama il professionista, come lo dice il cliente a casa, come lo scrive nella ricerca di TikTok o Google, e, se il pubblico è di più lingue, come si dice nelle altre. Nella mappa la parola chiave è quella più usata dalla gente; i sinonimi sono le altre.
+Cerca tre livelli: come lo chiama il professionista, come lo dice il cliente a casa, come lo scrive nella ricerca di TikTok o Google. Nella mappa la parola chiave è quella più usata dalla gente; i sinonimi sono le altre.
+UNA LINGUA SOLA (Wesley, 30/11/2026): parole chiave, sinonimi e parole da cercare sono tutti nella lingua del cliente, quella in cui ha scritto l'onboarding. Se scrive in italiano, niente sinonimi in spagnolo, inglese o altre lingue, anche se nel materiale compaiono. Le parole inglesi entrate nell'uso comune della sua lingua (reel, post, call to action, personal brand) vanno bene solo se è così che la gente le dice davvero.
 Le parole che stanno sotto due pilastri vanno bene: sono due angoli diversi.
 Usa le parole vere dell'avatar e dei clienti (righe «vera» dell'avatar, frasi dell'onboarding): sono i sinonimi più preziosi.
 
@@ -54,7 +55,7 @@ COME LAVORI (tutto nel tuo ragionamento, nella risposta solo la mappa)
 5. Controlla: niente frasi al posto delle parole chiave, niente pilastri di marketing, niente fatti inventati, niente parole che potrebbero stare nella mappa di qualsiasi altro mestiere.
 
 COME RISPONDI
-Solo il blocco <dati>, JSON valido, niente altro testo. Le parole chiave sono brevi (1-4 parole). I problemi sono detti come li direbbe il pubblico. Dentro le stringhe usa le virgolette « » e mai le virgolette doppie. Scrivi nella lingua dell'onboarding del cliente, con parole semplici.
+Solo il blocco <dati>, JSON valido, niente altro testo. Le parole chiave sono brevi (1-4 parole). I problemi sono detti come li direbbe il pubblico. Dentro le stringhe usa le virgolette « » e mai le virgolette doppie. Scrivi nella lingua dell'onboarding del cliente, con parole semplici; sinonimi e parole da cercare nella stessa lingua, mai in un'altra.
 <dati>
 {"centro": "1-3 parole", "pilastri": [{"nome": "…", "perche": "una frase", "parole": [{"k": "parola chiave", "sinonimi": ["…", "…"]}], "problemi": ["…"], "soluzioni": ["…"]}], "storia": ["…"], "allargata": {"soldi": ["…"], "salute": ["…"], "intrattenimento": ["…"], "emozioni": ["…"]}, "differenziatori": ["…"], "processo": {"prima": ["…"], "durante": ["…"], "dopo": ["…"]}, "focus": {"tipo": "ampio", "perche": "…"}, "linee_rosse": {"si": ["…"], "no": ["…"], "negoziabili": [{"cosa": "…", "proposta": "…"}]}, "da_cercare": ["parola / sinonimo"]}
 </dati>
