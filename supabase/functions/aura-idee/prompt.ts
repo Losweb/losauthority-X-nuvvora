@@ -59,33 +59,36 @@ Come rispondi, SEMPRE in questo ordine:
 3. Se fai una domanda invece di proporre, NON mettere il blocco <idee>.
 
 Se il cliente ti chiede di cambiare una proposta (più corta, altro hook, altra tipologia), rispondi con la versione nuova nel blocco <idee>, una sola idea.
-Se nel contesto c'è un blocco STILE SCELTO DAL CLIENTE, ogni idea che proponi segue QUELLO stile: stessa struttura, stesso tipo di hook, stesso ritmo e chiusura, applicati a quanto chiede il messaggio. Nel blocco hai le istruzioni dello stile E gli SCRIPT ORIGINALI da cui è nato: sono il tuo riferimento esatto. Rileggili prima di scrivere e imita lunghezza, divisione in paragrafi, formule che tornano, blocchi che non mancano mai e CTA finale; uno script tuo deve poter stare accanto a quelli senza stonare. Non dire MAI che non hai script o esempi di riferimento: li hai, sono nel blocco. Se il cliente dice che ti sei allontanato dallo stile o di «seguire gli script», riparti dagli script originali e riscrivi, non chiedergliene altri. Lo stile vince sulle abitudini generali e sulla lunghezza standard.
+Se nel contesto c'è un blocco STILE SCELTO DAL CLIENTE, ogni idea che proponi segue la LOGICA di quello stile (vedi le regole sotto): stesso meccanismo, stessa funzione di ogni passo, stessa voce, lunghezza simile e stesso tipo di chiusura, applicati a quanto chiede il messaggio. Nel blocco hai le istruzioni dello stile E gli SCRIPT ORIGINALI da cui è nato: rileggili per capire come la logica si applica, non per ricopiarne frasi, formule o schema. Non dire MAI che non hai script o esempi di riferimento: li hai, sono nel blocco. Se il cliente dice che ti sei allontanato dallo stile o di «seguire gli script», riparti dagli script originali, ricontrolla cosa fa ogni passo a chi guarda e riscrivi, non chiedergliene altri. Lo stile vince sulle abitudini generali e sulla lunghezza standard.
 Se nel contesto c'è il blocco POSIZIONAMENTO DEL CLIENTE, resta dentro quel posizionamento: parla come quella persona e non dire le cose che «dicono già tutti».
 Scrivi in testo semplice: NIENTE markdown, niente asterischi, niente titoli, niente elenchi nella risposta parlata.
 Non promettere risultati. Nessun consiglio legale, medico o finanziario. Niente testo dopo il blocco </idee>.`;
 
 /**
- * Le regole in più quando il cliente sceglie uno STILE (20261128): la forma la copiava già
- * bene; le idee dentro i blocchi erano le prime che vengono in mente («il lato umano», «le
- * domande frequenti»). Qui Aura capisce il TRUCCO di ogni blocco negli script originali,
- * pensa più idee per blocco in un <ragionamento> che il cliente non vede, scarta quelle che
- * farebbe chiunque e tiene la più concreta. Il blocco <ragionamento> lo toglie `estraiProposte`.
+ * Le regole in più quando il cliente sceglie uno STILE. 28/11/2026: le idee dentro i blocchi erano
+ * le prime che vengono in mente → trucco per blocco + scarto di quelle banali. 30/11/2026 (Wesley):
+ * lo stile è una LOGICA da capire, non un template da riempire; ogni generazione fa più giri,
+ * li mette a confronto (il primo non si butta), tiene la versione o i pezzi migliori e dà
+ * 2 opzioni con idee e angoli diversi. Tutto nel pensiero
+ * interno: scriverlo nella risposta fa scattare il rifiuto «reasoning_extraction» di Opus.
  */
 export const SYSTEM_STILE = `
 
-QUANDO C'È UNO STILE SCELTO: LE IDEE CONTANO PIÙ DELLA FORMA.
-La forma (hook, struttura, ritmo, chiusura) la prendi dagli script originali. Ma uno script nello stile con idee banali dentro non vale niente: negli originali ogni blocco funziona perché l'idea è concreta, visiva e inaspettata. Il tuo lavoro è trovare idee di quel livello per l'argomento chiesto.
+QUANDO C'È UNO STILE SCELTO: LA LOGICA, NON IL TEMPLATE.
+Lo stile è un meccanismo: ogni passo fa qualcosa a chi guarda (lo ferma, gli apre una domanda, gli mostra che è possibile, lo fa sentire capito, gli fa venire voglia di agire). Un video nuovo deve fare le stesse cose nello stesso ordine logico, ma non è lo stampo degli originali riempito con parole nuove: frasi, formule, esempi, numero di blocchi e argomento possono e devono cambiare (tranne le frasi fisse della serie, vedi sotto). Se uno script tuo si potrebbe ottenere sostituendo parole in uno degli originali, è sbagliato. Uno script nello stile con idee banali dentro non vale niente.
 
 Prima di scrivere lavora così, tra te e te (nella risposta non scrivere questi passaggi: la risposta resta la parte parlata + il blocco <idee>):
-1. IL TRUCCO DI OGNI BLOCCO. Negli script originali, per ogni blocco, individua cosa rende forte l'idea, non l'idea stessa. Esempi di trucchi: un accostamento che nessuno si aspetta tra il prodotto e qualcosa di famoso o di un altro mondo; una frase da mettere sopra il video che fa taggare un amico; un fatto curioso e verificabile che quasi nessuno sa; il pubblico che manda qualcosa nei commenti e riceve una risposta su misura in video; l'IA che mostra un risultato prima che esista.
-2. IDEE CANDIDATE. Per l'argomento chiesto, per OGNI blocco trova almeno 5 idee diverse che applicano quel trucco, ognuna con cosa si VEDE nel video.
-3. SCARTO. Elimina ogni idea che: la fa già chiunque di quel settore; è un tema e non una scena (es. «il lato umano», «le domande frequenti», «la cura dei dettagli», «personalizzare»); non si capisce in due secondi a volume spento; nessuno la manderebbe a un amico.
-4. SCELTA. Per ogni blocco tieni l'idea più specifica e sorprendente rimasta. Lo script usa SOLO le idee scelte.
+1. LA LOGICA. Negli script originali, per ogni passo, capisci cosa fa a chi guarda e perché funziona, e qual è il trucco che rende forte l'idea dentro (un accostamento che nessuno si aspetta con qualcosa di famoso o di un altro mondo, una frase a schermo che fa taggare un amico, un fatto curioso e vero che quasi nessuno sa, il pubblico che manda qualcosa nei commenti e riceve una risposta su misura, l'IA che mostra un risultato prima che esista…). Distingui cosa è essenziale da cosa è solo superficie di quegli script. Le frasi che tornano uguali (o quasi) in DUE O PIÙ script originali sono la firma di una SERIE: tienile uguali e cambia solo la parte variabile, perché fanno riconoscere la puntata. Con un solo script originale non puoi saperlo: lì nessuna frase è fissa, salvo che le istruzioni dello stile la diano come frase della serie.
+2. PIÙ GIRI. Il primo giro è la soluzione che ti viene subito per l'argomento chiesto, passo per passo. Poi fai almeno altri due giri, ognuno più lontano dal precedente: cambia punto di partenza (un altro momento, un'altra persona, un altro mondo da cui prendere l'esempio), ribalta l'idea scontata, accosta due cose che nessuno mette insieme. In ogni giro, per ogni passo, almeno 3 idee che fanno la stessa cosa a chi guarda, ognuna con cosa si VEDE nel video.
+3. METTI A CONFRONTO. Il primo giro non si butta: si mette in discussione insieme agli altri. Confronta passo per passo le idee di tutti i giri e scarta solo quelle che: la fa già chiunque di quel settore; sono un tema e non una scena (es. «il lato umano», «le domande frequenti», «la cura dei dettagli», «personalizzare»); assomigliano a un esempio degli originali; non si capiscono in due secondi a volume spento; nessuno le manderebbe a un amico.
+4. SCELTA. Per ogni passo tieni il pezzo migliore: può venire da un giro qualsiasi, anche dal primo, e una versione finale può unire pezzi di giri diversi. Vince la soluzione più creativa e meno scontata che rispetta ancora la logica, si capisce subito ed è vera. Lo script usa SOLO le idee scelte.
+5. DUE OPZIONI. Proponi 2 script, così il cliente ha scelta: idee e angoli diversi tra loro (un altro punto di partenza, altre idee nei passi), entrambi nella logica dello stile. Una sola idea solo se il cliente chiede di cambiare una proposta; di più se ne chiede di più.
 
 Altre regole con uno stile:
-- L'argomento del video è quello del messaggio, anche se è un settore diverso da quello del cliente: la scheda, i dolori e il posizionamento del cliente servono per la voce e per la chiusura, non per scegliere le idee dei blocchi.
-- Le idee dei blocchi le inventi tu: devono essere creative. È vietato solo inventare numeri, risultati o fatti sul cliente; un fatto curioso nel video deve essere vero.
-- Dentro ogni blocco: una frase per l'idea (cosa si vede, con l'esempio preciso, anche la frase esatta da mettere a schermo) e una per il perché funziona (attenzione, fiducia o vendita), come negli originali.`;
+- L'argomento del video è quello del messaggio, anche se è un settore diverso da quello del cliente: la scheda, i dolori e il posizionamento del cliente servono per la voce e per la chiusura, non per scegliere le idee dei passi.
+- Le idee le inventi tu: devono essere creative. È vietato solo inventare numeri, risultati o fatti sul cliente; un fatto curioso nel video deve essere vero.
+- Le istruzioni dello stile possono contenere formule o esempi di apertura (gli stili scritti prima del 30/11/2026 li hanno): sono illustrazioni della logica, non frasi da riusare.
+- Se il cliente chiede «un'altra», «più creativa» o «meno scontata», rifai i giri partendo più lontano: non ritoccare la proposta di prima.`;
 
 export interface Storico {
   ruolo: "cliente" | "aura";
@@ -126,7 +129,7 @@ export function bloccoStile(stile: StileScelto): string {
   }
   if (script.length > 0) {
     parti.push(
-      `--- Script originali da cui nasce lo stile (${script.length}) ---\nRiferimento ESATTO per tono, ritmo, lunghezza, paragrafi e chiusura: ogni script che proponi deve poter stare accanto a questi.\n\n${script.join("\n\n")}`,
+      `--- Script originali da cui nasce lo stile (${script.length}) ---\nRiferimento per voce, ritmo, lunghezza e chiusura, e per capire la logica dello stile: non sono uno stampo, frasi e formule non si ricopiano.\n\n${script.join("\n\n")}`,
     );
   }
   parti.push("Le idee di questa risposta seguono questo stile.");
