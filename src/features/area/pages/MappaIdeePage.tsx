@@ -147,7 +147,7 @@ export default function MappaIdeePage() {
   );
 
   return (
-    <div className="grid gap-5">
+    <div className="grid min-w-0 gap-5">
       {testa(azioni)}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-muted-foreground">

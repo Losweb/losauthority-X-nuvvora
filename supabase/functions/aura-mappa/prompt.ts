@@ -62,7 +62,10 @@ Da 3 a 7 pilastri, da 5 a 10 parole chiave per pilastro, da 1 a 4 sinonimi per p
 
 export function costruisciPrompt(materiale: string, richiesta: string | undefined, attuale: string | undefined): string {
   const parti = [materiale];
-  if (attuale) parti.push(`=== LA MAPPA DI ADESSO (riscrivila tenendo quello che funziona) ===\n${attuale}`);
+  if (attuale)
+    parti.push(
+      `=== LA MAPPA DI ADESSO (riscrivila tenendo quello che funziona) ===\n${attuale}\nLe parole con «figli» hanno rami aggiunti a mano dal cliente, e i rami con «lato» li ha aggiunti lui: tienili com'è (stessi «figli», stesso «lato»), salvo che chieda di cambiarli. Nella risposta una parola con figli si scrive {"k": "…", "sinonimi": […], "figli": [{"k": "…", "sinonimi": []}]}.`,
+    );
   if (richiesta) parti.push(`=== COSA CHIEDE IL CLIENTE ===\n${richiesta}`);
   parti.push(attuale ? "Riscrivi la mappa con quello che chiede il cliente. Rispondi solo con il blocco <dati>." : "Costruisci la mappa di idee di questo cliente. Rispondi solo con il blocco <dati>.");
   return parti.join("\n\n");

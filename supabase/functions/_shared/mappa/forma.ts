@@ -13,6 +13,11 @@
 export interface ParolaMappa {
   k: string;
   sinonimi: string[];
+  /**
+   * I rami che il cliente fa partire da questa parola (30/11/2026, Wesley: «da "content series" mi vengono
+   * in mente altre idee, per esempio "ricerca di format"»). Fino a MAX_PROFONDITA livelli sotto la parola.
+   */
+  figli?: ParolaMappa[];
 }
 
 export interface PilastroMappa {
@@ -64,6 +69,9 @@ export const NOMI_PROCESSO: Record<keyof MappaIdee["processo"], string> = {
 /** Quanti rami e quante parole per ramo al massimo (anche aggiungendoli a mano). */
 export const MAX_PILASTRI = 10;
 export const MAX_PAROLE = 20;
+/** Quanti rami figli per parola e quanti livelli sotto la parola chiave (la parola è il livello 0). */
+export const MAX_FIGLI = 12;
+export const MAX_PROFONDITA = 3;
 /** Lunghezza massima del testo di un box. */
 export const MAX_NOME = 50;
 export const MAX_PAROLA = 60;
@@ -86,7 +94,16 @@ export function elenco(v: unknown, max: number, lunghezza = 90): string[] {
   return fuori;
 }
 
-function parola(v: unknown): ParolaMappa | null {
+/** Le parole di un ramo, pulite e senza doppioni; `livello` = quanti livelli sotto la parola chiave. */
+function parole(v: unknown, max: number, livello: number): ParolaMappa[] {
+  const viste = new Set<string>();
+  return (Array.isArray(v) ? v : [])
+    .map((x) => parola(x, livello))
+    .filter((p): p is ParolaMappa => p !== null && !viste.has(p.k.toLowerCase()) && !!viste.add(p.k.toLowerCase()))
+    .slice(0, max);
+}
+
+function parola(v: unknown, livello = 0): ParolaMappa | null {
   if (typeof v === "string") {
     const k = testo(v, 60);
     return k ? { k, sinonimi: [] } : null;
@@ -95,7 +112,8 @@ function parola(v: unknown): ParolaMappa | null {
   const o = v as Record<string, unknown>;
   const k = testo(o.k ?? o.parola, 60);
   if (!k) return null;
-  return { k, sinonimi: elenco(o.sinonimi, 5, 60).filter((s) => s.toLowerCase() !== k.toLowerCase()) };
+  const figli = livello < MAX_PROFONDITA ? parole(o.figli, MAX_FIGLI, livello + 1) : [];
+  return { k, sinonimi: elenco(o.sinonimi, 5, 60).filter((s) => s.toLowerCase() !== k.toLowerCase()), ...(figli.length ? { figli } : {}) };
 }
 
 function pilastro(v: unknown): PilastroMappa | null {
@@ -103,14 +121,10 @@ function pilastro(v: unknown): PilastroMappa | null {
   const o = v as Record<string, unknown>;
   const nome = testo(o.nome, 50);
   if (!nome) return null;
-  const viste = new Set<string>();
-  const parole = (Array.isArray(o.parole) ? o.parole : [])
-    .map(parola)
-    .filter((p): p is ParolaMappa => p !== null && !viste.has(p.k.toLowerCase()) && !!viste.add(p.k.toLowerCase()))
-    .slice(0, MAX_PAROLE);
+  const lista = parole(o.parole, MAX_PAROLE, 0);
   const perche = testo(o.perche, 200);
   const lato = o.lato === "dx" || o.lato === "sx" ? o.lato : undefined;
-  return { nome, ...(perche ? { perche } : {}), parole, problemi: elenco(o.problemi, 4, 140), soluzioni: elenco(o.soluzioni, 4, 140), ...(lato ? { lato } : {}) };
+  return { nome, ...(perche ? { perche } : {}), parole: lista, problemi: elenco(o.problemi, 4, 140), soluzioni: elenco(o.soluzioni, 4, 140), ...(lato ? { lato } : {}) };
 }
 
 /** Ripulisce una mappa arrivata dal modello o dal database: quello che non ha la forma giusta si scarta. */
@@ -142,13 +156,18 @@ export function pulisciMappa(v: unknown): MappaIdee {
 }
 
 /** Quante parole chiave ha la mappa (per dire se è vuota e per il riassunto in pagina). */
-export const contaParole = (m: MappaIdee): number => m.pilastri.reduce((n, p) => n + p.parole.length, 0);
+const contaTutte = (l: ParolaMappa[]): number => l.reduce((n, p) => n + 1 + contaTutte(p.figli ?? []), 0);
+export const contaParole = (m: MappaIdee): number => m.pilastri.reduce((n, p) => n + contaTutte(p.parole), 0);
+
+/** Una parola in testo, con i suoi rami figli tra parentesi: «content series (> ricerca di format)». */
+const parolaInTesto = (x: ParolaMappa): string =>
+  `${x.k}${x.sinonimi.length ? ` (= ${x.sinonimi.join(" = ")})` : ""}${x.figli?.length ? ` (> ${x.figli.map(parolaInTesto).join(", ")})` : ""}`;
 
 /** La mappa in testo corto, per i prompt di altre funzioni (Content Series). */
 export function mappaInTesto(m: MappaIdee): string {
   const righe = [`Centro: ${m.centro}`];
   for (const p of m.pilastri) {
-    righe.push(`Pilastro «${p.nome}»: ${p.parole.map((x) => (x.sinonimi.length ? `${x.k} (= ${x.sinonimi.join(" = ")})` : x.k)).join(", ")}`);
+    righe.push(`Pilastro «${p.nome}»: ${p.parole.map(parolaInTesto).join(", ")}`);
     if (p.problemi.length) righe.push(`  problemi: ${p.problemi.join(" · ")}`);
     if (p.soluzioni.length) righe.push(`  soluzioni: ${p.soluzioni.join(" · ")}`);
   }

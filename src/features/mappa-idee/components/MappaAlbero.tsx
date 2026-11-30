@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Search } from "lucide-react";
 import { MAX_NOME, MAX_PAROLA, MAX_PAROLE, MAX_PILASTRI, NOMI_ALLARGATA, NOMI_PROCESSO, type MappaIdee, type ParolaMappa, type PilastroMappa } from "@mappa-forma/forma";
-import type { ModificaMappa } from "../modifica";
+import { puoiAggiungereSotto, type ModificaMappa } from "../modifica";
 import { Matita, Piu } from "./Modifiche";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import { Dettaglio } from "@/shared/components/layout/Dettaglio";
@@ -99,52 +99,101 @@ interface PropsModifica {
 }
 
 /* ------------------------------------------------------------------------------------------------
- * La mappa con i rami (da md in su): il centro in mezzo, i pilastri divisi a destra e a sinistra,
- * le parole chiave come foglie. Le coordinate sono calcolate qui (niente librerie): le linee sono un
- * SVG sotto i nodi HTML, che restano testo vero e cliccabile. Il disegno si scala per stare nella pagina.
+ * La mappa con i rami (da md in su): il centro in mezzo, i pilastri divisi a destra e a sinistra, le
+ * parole chiave come foglie e, dalle parole, i rami che aggiunge il cliente (più livelli). Le coordinate
+ * sono calcolate qui (niente librerie): le linee sono un SVG sotto i nodi HTML, che restano testo vero e
+ * cliccabile. La larghezza cresce con i livelli; il disegno si scala per stare nella pagina (sotto il 72%
+ * non si rimpicciolisce più e la mappa scorre di lato).
  * ---------------------------------------------------------------------------------------------- */
-const L = 1200; // larghezza del disegno
-const CX = L / 2;
 const LARGO_CENTRO = 200;
 const LARGO_PILASTRO = 176;
 const DIST_PILASTRO = 250; // dal centro al centro del pilastro
-const STACCO_FOGLIE = 44; // dal bordo del pilastro all'inizio delle foglie
+const STACCO = 44; // dal pilastro alle sue parole
+const STACCO_FIGLI = 40; // da una parola ai suoi rami
 const RIGA = 36; // altezza di una foglia
 const SPAZIO = 30; // tra due pilastri dello stesso lato
 const MARGINE = 28;
+const BORDO = 48; // spazio ai lati per i «+»
+const SCALA_MIN = 0.72;
+
+/** Una foglia disegnata: dove sta (distanza dal centro del suo bordo interno), quanto è larga, da dove parte il suo ramo. */
+interface Foglia {
+  p: ParolaMappa;
+  ramo: number;
+  percorso: number[];
+  lato: 1 | -1;
+  dentro: number;
+  largo: number;
+  y: number;
+  padre: { x: number; y: number };
+  etichetta: string;
+}
 
 interface Nodo {
   p: PilastroMappa;
   i: number;
   lato: 1 | -1;
   y: number;
-  foglie: number[];
 }
 
-function disponi(m: MappaIdee): { nodi: Nodo[]; altezza: number } {
+/** Misura il testo di una foglia come lo disegna il browser (stesso carattere della pagina). */
+function misuratore(): (p: ParolaMappa) => number {
+  const ctx = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
+  const famiglia = typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily : "sans-serif";
+  const larghezza = (t: string, font: string) => {
+    if (!ctx) return t.length * 7.2;
+    ctx.font = font;
+    return ctx.measureText(t).width;
+  };
+  return (p) => Math.ceil(larghezza(p.k, `500 13px ${famiglia}`) + (p.sinonimi.length ? larghezza(`+${p.sinonimi.length}`, `400 11px ${famiglia}`) + 4 : 0) + 26);
+}
+
+const altezzaParola = (p: ParolaMappa): number => (p.figli?.length ? Math.max(RIGA, p.figli.reduce((n, f) => n + altezzaParola(f), 0)) : RIGA);
+const altezzaPilastro = (p: PilastroMappa) => Math.max(2 * RIGA, p.parole.reduce((n, f) => n + altezzaParola(f), 0));
+
+function disponi(m: MappaIdee, misura: (p: ParolaMappa) => number) {
   // I pilastri si dividono tra destra e sinistra tenendo i due lati alti uguali; un ramo aggiunto
   // a mano con il «+» di un lato resta da quel lato.
-  const alt = (p: PilastroMappa) => Math.max(p.parole.length, 2) * RIGA;
   const lati: Record<1 | -1, number[]> = { 1: [], [-1]: [] };
   const peso: Record<1 | -1, number> = { 1: 0, [-1]: 0 };
   m.pilastri.forEach((p, i) => {
     const lato: 1 | -1 = p.lato === "dx" ? 1 : p.lato === "sx" ? -1 : peso[1] <= peso[-1] ? 1 : -1;
     lati[lato].push(i);
-    peso[lato] += alt(p) + SPAZIO;
+    peso[lato] += altezzaPilastro(p) + SPAZIO;
   });
   const altezza = Math.max(peso[1], peso[-1], 2 * RIGA + SPAZIO) - SPAZIO + MARGINE * 2;
   const nodi: Nodo[] = [];
+  const foglie: Foglia[] = [];
+  const esterno = DIST_PILASTRO + LARGO_PILASTRO / 2;
+  // Quanto si allunga ogni lato: il centro si sposta verso il lato più corto, così non resta spazio vuoto.
+  const estensione: Record<1 | -1, number> = { 1: esterno + STACCO, [-1]: esterno + STACCO };
+
+  const metti = (lista: ParolaMappa[], ramo: number, base: number[], lato: 1 | -1, cima: number, alto: number, dentro: number, padre: { x: number; y: number }, etichetta: string) => {
+    const totale = lista.reduce((n, f) => n + altezzaParola(f), 0);
+    let y = cima + (alto - totale) / 2;
+    lista.forEach((p, k) => {
+      const h = altezzaParola(p);
+      const largo = misura(p);
+      const centro = y + h / 2;
+      const percorso = [...base, k];
+      foglie.push({ p, ramo, percorso, lato, dentro, largo, y: centro, padre, etichetta });
+      estensione[lato] = Math.max(estensione[lato], dentro + largo);
+      if (p.figli?.length) metti(p.figli, ramo, percorso, lato, y, h, dentro + largo + STACCO_FIGLI, { x: dentro + largo, y: centro }, `${etichetta} › ${p.k}`);
+      y += h;
+    });
+  };
+
   for (const lato of [1, -1] as const) {
     let y = (altezza - Math.max(peso[lato] - SPAZIO, 0)) / 2;
     for (const i of lati[lato]) {
       const p = m.pilastri[i];
-      const h = alt(p);
-      const inizio = y + (h - p.parole.length * RIGA) / 2;
-      nodi.push({ p, i, lato, y: y + h / 2, foglie: p.parole.map((_, k) => inizio + k * RIGA + RIGA / 2) });
+      const h = altezzaPilastro(p);
+      nodi.push({ p, i, lato, y: y + h / 2 });
+      metti(p.parole, i, [], lato, y, h, esterno + STACCO, { x: esterno, y: y + h / 2 }, p.nome);
       y += h + SPAZIO;
     }
   }
-  return { nodi, altezza };
+  return { nodi, foglie, altezza, larghezza: estensione[1] + estensione[-1] + 2 * BORDO, centro: estensione[-1] + BORDO };
 }
 
 /** Curva morbida da (x1,y1) a (x2,y2), che parte e arriva in orizzontale. */
@@ -155,84 +204,83 @@ const curva = (x1: number, y1: number, x2: number, y2: number) => {
 
 function MappaRami({ m, onModifica, sempre }: { m: MappaIdee } & PropsModifica) {
   const fuori = useRef<HTMLDivElement>(null);
-  const [scala, setScala] = useState(1);
+  const [spazio, setSpazio] = useState(1200);
   useLayoutEffect(() => {
     const el = fuori.current;
     if (!el) return;
-    const misura = () => setScala(Math.min(1, el.clientWidth / L));
+    const misura = () => setSpazio(el.clientWidth);
     misura();
     const ro = new ResizeObserver(misura);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const { nodi, altezza } = disponi(m);
+  const { nodi, foglie, altezza, larghezza: L, centro: CX } = useMemo(() => disponi(m, misuratore()), [m]);
+  const scala = Math.max(SCALA_MIN, Math.min(1, spazio / L));
   const cy = altezza / 2;
   const puoi = !!onModifica;
   const altriRami = m.pilastri.length < MAX_PILASTRI;
 
   return (
-    <div ref={fuori} className="relative w-full" style={{ height: altezza * scala }}>
-      <div className="absolute top-0 left-0 origin-top-left" style={{ width: L, height: altezza, transform: `scale(${scala})` }}>
-        <svg className="pointer-events-none absolute inset-0" width={L} height={altezza} aria-hidden fill="none">
+    <div ref={fuori} className="w-full min-w-0 overflow-x-auto [scrollbar-width:thin]">
+      <div className="relative" style={{ width: L * scala, height: altezza * scala }}>
+        <div className="absolute top-0 left-0 origin-top-left" style={{ width: L, height: altezza, transform: `scale(${scala})` }}>
+          <svg className="pointer-events-none absolute inset-0" width={L} height={altezza} aria-hidden fill="none">
+            {nodi.map((n) => {
+              const px = CX + n.lato * DIST_PILASTRO;
+              return (
+                // I rami si disegnano entrando (stessa animazione delle linee del Cervello).
+                <path
+                  key={`r${n.i}`}
+                  className={cn(colore(n.i).ramo, "marmo-cervello-linea")}
+                  d={curva(CX + n.lato * (LARGO_CENTRO / 2), cy, px - n.lato * (LARGO_PILASTRO / 2), n.y)}
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                  pathLength={1}
+                  style={{ animationDelay: `${n.i * 90}ms` }}
+                />
+              );
+            })}
+            {foglie.map((f, j) => (
+              <path
+                key={`f${f.ramo}-${f.percorso.join(".")}`}
+                className={cn(colore(f.ramo).ramo, "marmo-cervello-linea")}
+                d={curva(CX + f.lato * f.padre.x, f.padre.y, CX + f.lato * f.dentro, f.y)}
+                strokeWidth={f.percorso.length > 1 ? 1.25 : 1.5}
+                strokeLinecap="round"
+                opacity={f.percorso.length > 1 ? 0.45 : 0.55}
+                pathLength={1}
+                style={{ animationDelay: `${300 + Math.min(j, 40) * 20}ms` }}
+              />
+            ))}
+          </svg>
+
+          {/* Il centro, con la matita e un «+» per lato (aggiunge un ramo da quella parte). */}
+          <div className="group absolute" style={{ left: CX, top: cy, width: LARGO_CENTRO, transform: "translate(-50%, -50%)" }}>
+            <div className="grid place-items-center rounded-full bg-foreground px-5 py-3 text-center text-[20px] leading-tight font-semibold text-background shadow-md">{m.centro || "La tua nicchia"}</div>
+            {puoi ? (
+              <>
+                <Matita etichetta="Il centro della mappa" valore={m.centro} max={MAX_NOME} sempre={sempre} onSalva={(t) => onModifica({ tipo: "centro", testo: t })} />
+                {altriRami
+                  ? ([-1, 1] as const).map((lato) => (
+                      <Piu
+                        key={lato}
+                        etichetta="Nuovo ramo"
+                        max={MAX_NOME}
+                        sempre={sempre}
+                        onAggiungi={(t) => onModifica({ tipo: "aggiungi-ramo", testo: t, lato: lato === 1 ? "dx" : "sx" })}
+                        className={cn("absolute top-1/2 -translate-y-1/2", lato === 1 ? "-right-9" : "-left-9")}
+                      />
+                    ))
+                  : null}
+              </>
+            ) : null}
+          </div>
+
+          {/* I pilastri: al clic perché, problemi e soluzioni; matita nell'angolo, «+» sul lato esterno. */}
           {nodi.map((n) => {
             const c = colore(n.i);
-            const px = CX + n.lato * DIST_PILASTRO;
-            const daCentro = CX + n.lato * (LARGO_CENTRO / 2);
-            const versoPilastro = px - n.lato * (LARGO_PILASTRO / 2);
-            const bordo = px + n.lato * (LARGO_PILASTRO / 2);
-            const xFoglia = bordo + n.lato * STACCO_FOGLIE;
             return (
-              // I rami si disegnano entrando (stessa animazione delle linee del Cervello): prima il ramo, poi le foglie.
-              <g key={`${n.i}-${n.p.nome}`} className={c.ramo}>
-                <path d={curva(daCentro, cy, versoPilastro, n.y)} strokeWidth={3} strokeLinecap="round" pathLength={1} className="marmo-cervello-linea" style={{ animationDelay: `${n.i * 90}ms` }} />
-                {n.foglie.map((fy, k) => (
-                  <path
-                    key={k}
-                    d={curva(bordo, n.y, xFoglia, fy)}
-                    strokeWidth={1.5}
-                    strokeLinecap="round"
-                    opacity={0.55}
-                    pathLength={1}
-                    className="marmo-cervello-linea"
-                    style={{ animationDelay: `${300 + n.i * 90 + k * 25}ms` }}
-                  />
-                ))}
-              </g>
-            );
-          })}
-        </svg>
-
-        {/* Il centro, con la matita e un «+» per lato (aggiunge un ramo da quella parte). */}
-        <div className="group absolute" style={{ left: CX, top: cy, width: LARGO_CENTRO, transform: "translate(-50%, -50%)" }}>
-          <div className="grid place-items-center rounded-full bg-foreground px-5 py-3 text-center text-[20px] leading-tight font-semibold text-background shadow-md">{m.centro || "La tua nicchia"}</div>
-          {puoi ? (
-            <>
-              <Matita etichetta="Il centro della mappa" valore={m.centro} max={MAX_NOME} sempre={sempre} onSalva={(t) => onModifica({ tipo: "centro", testo: t })} />
-              {altriRami
-                ? ([-1, 1] as const).map((lato) => (
-                    <Piu
-                      key={lato}
-                      etichetta="Nuovo ramo"
-                      max={MAX_NOME}
-                      sempre={sempre}
-                      onAggiungi={(t) => onModifica({ tipo: "aggiungi-ramo", testo: t, lato: lato === 1 ? "dx" : "sx" })}
-                      className={cn("absolute top-1/2 -translate-y-1/2", lato === 1 ? "-right-9" : "-left-9")}
-                    />
-                  ))
-                : null}
-            </>
-          ) : null}
-        </div>
-
-        {nodi.map((n) => {
-          const c = colore(n.i);
-          const px = CX + n.lato * DIST_PILASTRO;
-          const bordo = px + n.lato * (LARGO_PILASTRO / 2);
-          const xFoglia = bordo + n.lato * STACCO_FOGLIE;
-          return (
-            <div key={`${n.i}-${n.p.nome}`}>
-              {/* Il pilastro: al clic perché, problemi e soluzioni; matita nell'angolo, «+» sul lato esterno. */}
-              <div className="group absolute" style={{ left: px, top: n.y, width: LARGO_PILASTRO, transform: "translate(-50%, -50%)" }}>
+              <div key={`p${n.i}-${n.p.nome}`} className="group absolute" style={{ left: CX + n.lato * DIST_PILASTRO, top: n.y, width: LARGO_PILASTRO, transform: "translate(-50%, -50%)" }}>
                 <Popover>
                   <PopoverTrigger className={cn("grid min-h-11 w-full place-items-center rounded-2xl border-2 bg-card px-3 py-2 text-center text-[14px] leading-tight font-semibold shadow-sm transition-shadow hover:shadow-md", c.nodo)}>
                     {n.p.nome}
@@ -261,32 +309,56 @@ function MappaRami({ m, onModifica, sempre }: { m: MappaIdee } & PropsModifica) 
                         etichetta="Nuova parola"
                         max={MAX_PAROLA}
                         sempre={sempre}
-                        onAggiungi={(t) => onModifica({ tipo: "aggiungi-parola", ramo: n.i, testo: t })}
+                        onAggiungi={(t) => onModifica({ tipo: "aggiungi-parola", ramo: n.i, percorso: [], testo: t })}
                         className={cn("absolute top-1/2 -translate-y-1/2", n.lato === 1 ? "-right-[34px]" : "-left-[34px]")}
                       />
                     ) : null}
                   </>
                 ) : null}
               </div>
-              {n.p.parole.map((x, k) => (
-                <div key={x.k} className="group absolute" style={{ left: xFoglia, top: n.foglie[k], transform: n.lato === 1 ? "translate(0, -50%)" : "translate(-100%, -50%)" }}>
-                  <Parola p={x} pilastro={n.p.nome} c={c} />
-                  {puoi ? (
+            );
+          })}
+
+          {/* Le foglie (parole e i loro rami): matita nell'angolo, «+» sul lato esterno per un ramo da qui. */}
+          {foglie.map((f) => {
+            const c = colore(f.ramo);
+            const figli = f.p.figli?.length ?? 0;
+            const sotto = puoi && puoiAggiungereSotto(f.percorso, figli);
+            return (
+              <div
+                key={`w${f.ramo}-${f.percorso.join(".")}-${f.p.k}`}
+                className="group absolute"
+                style={{ left: CX + f.lato * f.dentro, top: f.y, width: f.largo, transform: f.lato === 1 ? "translate(0, -50%)" : "translate(-100%, -50%)" }}
+              >
+                <Parola p={f.p} pilastro={f.etichetta} c={c} className={cn("w-full justify-center", f.percorso.length > 1 && "bg-card ring-1 ring-border")} />
+                {puoi ? (
+                  <>
                     <Matita
                       etichetta="La parola"
-                      valore={x.k}
+                      valore={f.p.k}
                       max={MAX_PAROLA}
                       sempre={sempre}
                       className="size-5 -top-2.5 -right-2.5"
-                      onSalva={(t) => onModifica({ tipo: "rinomina-parola", ramo: n.i, parola: k, testo: t })}
-                      onElimina={() => onModifica({ tipo: "elimina-parola", ramo: n.i, parola: k })}
+                      onSalva={(t) => onModifica({ tipo: "rinomina-parola", ramo: f.ramo, percorso: f.percorso, testo: t })}
+                      onElimina={() => onModifica({ tipo: "elimina-parola", ramo: f.ramo, percorso: f.percorso })}
+                      eliminaTesto={figli ? `Si cancellano anche i suoi ${figli} rami.` : undefined}
+                      onAggiungiSotto={sotto ? (t) => onModifica({ tipo: "aggiungi-parola", ramo: f.ramo, percorso: f.percorso, testo: t }) : undefined}
                     />
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          );
-        })}
+                    {sotto ? (
+                      <Piu
+                        etichetta={`Nuovo ramo da «${f.p.k}»`}
+                        max={MAX_PAROLA}
+                        sempre={sempre}
+                        onAggiungi={(t) => onModifica({ tipo: "aggiungi-parola", ramo: f.ramo, percorso: f.percorso, testo: t })}
+                        className={cn("absolute top-1/2 size-5 -translate-y-1/2", f.lato === 1 ? "-right-[30px]" : "-left-[30px]")}
+                      />
+                    ) : null}
+                  </>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -294,9 +366,70 @@ function MappaRami({ m, onModifica, sempre }: { m: MappaIdee } & PropsModifica) 
 
 /* ------------------------------------------------------------------------------------------------
  * Sul telefono la mappa diventa un albero verticale compatto: il centro in alto, un tronco a sinistra
- * da cui esce un ramo per pilastro, e dal pilastro le foglie. Problemi e soluzioni si aprono al tocco.
- * In «Modifica» compaiono le matite, «+ parola» in fondo a ogni ramo e «+ Aggiungi un ramo» in fondo.
+ * da cui esce un ramo per pilastro, e dal pilastro le foglie; le parole con dei rami li hanno sotto,
+ * rientrati. Problemi e soluzioni si aprono al tocco del pilastro. In «Modifica» compaiono le matite
+ * (con «Ramo da qui»), «+ parola» in fondo a ogni pilastro e «+ Aggiungi un ramo» in fondo.
  * ---------------------------------------------------------------------------------------------- */
+function FogliaTelefono({ p, ramo, percorso, etichetta, c, onModifica, modifica }: { p: ParolaMappa; ramo: number; percorso: number[]; etichetta: string; c: Colore; onModifica?: (m: ModificaMappa) => void; modifica: boolean }) {
+  const figli = p.figli?.length ?? 0;
+  return (
+    <div className="group relative">
+      {/* In «Modifica» la parola lascia spazio alla matita a destra. */}
+      <Parola p={p} pilastro={etichetta} c={c} className={cn("h-7 px-2.5 text-[12.5px] pointer-coarse:h-8", percorso.length > 1 && "bg-card ring-1 ring-border", modifica && "pr-6")} />
+      {modifica && onModifica ? (
+        <Matita
+          etichetta="La parola"
+          valore={p.k}
+          max={MAX_PAROLA}
+          sempre
+          className="top-1/2 -right-1.5 size-6 -translate-y-1/2 pointer-coarse:size-6"
+          onSalva={(t) => onModifica({ tipo: "rinomina-parola", ramo, percorso, testo: t })}
+          onElimina={() => onModifica({ tipo: "elimina-parola", ramo, percorso })}
+          eliminaTesto={figli ? `Si cancellano anche i suoi ${figli} rami.` : undefined}
+          onAggiungiSotto={puoiAggiungereSotto(percorso, figli) ? (t) => onModifica({ tipo: "aggiungi-parola", ramo, percorso, testo: t }) : undefined}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** Le parole di un livello: quelle senza rami in fila, quelle con i rami con il loro sotto-albero. */
+function ParoleTelefono({ parole, ramo, base, etichetta, c, onModifica, modifica }: { parole: ParolaMappa[]; ramo: number; base: number[]; etichetta: string; c: Colore; onModifica?: (m: ModificaMappa) => void; modifica: boolean }) {
+  const gruppi: { conFigli: boolean; voci: { p: ParolaMappa; k: number }[] }[] = [];
+  parole.forEach((p, k) => {
+    const conFigli = !!p.figli?.length;
+    const ultimo = gruppi[gruppi.length - 1];
+    if (!conFigli && ultimo && !ultimo.conFigli) ultimo.voci.push({ p, k });
+    else gruppi.push({ conFigli, voci: [{ p, k }] });
+  });
+  return (
+    <>
+      {gruppi.map((g, gi) =>
+        g.conFigli ? (
+          <div key={gi} className="grid w-full gap-1.5">
+            <div className="justify-self-start">
+              <FogliaTelefono p={g.voci[0].p} ramo={ramo} percorso={[...base, g.voci[0].k]} etichetta={etichetta} c={c} onModifica={onModifica} modifica={modifica} />
+            </div>
+            <div className={cn("ml-3 flex flex-wrap gap-1.5 border-l-2 border-border py-0.5 pl-3", modifica && "gap-2.5")}>
+              <ParoleTelefono
+                parole={g.voci[0].p.figli ?? []}
+                ramo={ramo}
+                base={[...base, g.voci[0].k]}
+                etichetta={`${etichetta} › ${g.voci[0].p.k}`}
+                c={c}
+                onModifica={onModifica}
+                modifica={modifica}
+              />
+            </div>
+          </div>
+        ) : (
+          g.voci.map(({ p, k }) => <FogliaTelefono key={`${k}-${p.k}`} p={p} ramo={ramo} percorso={[...base, k]} etichetta={etichetta} c={c} onModifica={onModifica} modifica={modifica} />)
+        ),
+      )}
+    </>
+  );
+}
+
 function AlberoVerticale({ m, onModifica, sempre }: { m: MappaIdee } & PropsModifica) {
   const modifica = !!onModifica && sempre;
   return (
@@ -336,26 +469,10 @@ function AlberoVerticale({ m, onModifica, sempre }: { m: MappaIdee } & PropsModi
                   />
                 ) : null}
               </div>
-              <div className={cn("ml-2 flex flex-wrap gap-1.5 border-l-2 border-dashed border-border py-0.5 pl-3", modifica && "gap-2.5 pt-2")}>
-                {p.parole.map((x, k) => (
-                  <div key={x.k} className="group relative">
-                    {/* In «Modifica» la parola lascia spazio alla matita a destra. */}
-                    <Parola p={x} pilastro={p.nome} c={c} className={cn("h-7 px-2.5 text-[12.5px] pointer-coarse:h-8", modifica && "pr-6")} />
-                    {modifica ? (
-                      <Matita
-                        etichetta="La parola"
-                        valore={x.k}
-                        max={MAX_PAROLA}
-                        sempre
-                        className="top-1/2 -right-1.5 size-6 -translate-y-1/2 pointer-coarse:size-6"
-                        onSalva={(t) => onModifica({ tipo: "rinomina-parola", ramo: i, parola: k, testo: t })}
-                        onElimina={() => onModifica({ tipo: "elimina-parola", ramo: i, parola: k })}
-                      />
-                    ) : null}
-                  </div>
-                ))}
+              <div className={cn("ml-2 flex flex-wrap gap-1.5 border-l-2 border-dashed border-border py-0.5 pl-3", modifica && "gap-2.5")}>
+                <ParoleTelefono parole={p.parole} ramo={i} base={[]} etichetta={p.nome} c={c} onModifica={onModifica} modifica={modifica} />
                 {modifica && p.parole.length < MAX_PAROLE ? (
-                  <Piu etichetta="Nuova parola" max={MAX_PAROLA} sempre onAggiungi={(t) => onModifica({ tipo: "aggiungi-parola", ramo: i, testo: t })}>
+                  <Piu etichetta="Nuova parola" max={MAX_PAROLA} sempre onAggiungi={(t) => onModifica({ tipo: "aggiungi-parola", ramo: i, percorso: [], testo: t })}>
                     <span className="inline-flex h-8 items-center gap-1 rounded-full border border-dashed px-2.5 text-[12.5px] text-muted-foreground">+ parola</span>
                   </Piu>
                 ) : null}
@@ -386,8 +503,9 @@ export function MappaAlbero({ m, onModifica, modifica = false }: { m: MappaIdee;
   const processo = (Object.keys(NOMI_PROCESSO) as (keyof MappaIdee["processo"])[]).filter((k) => m.processo[k].length);
   const lr = m.linee_rosse;
   return (
-    <div className="grid gap-6 md:gap-8">
-      <div className={cn("hidden rounded-2xl border bg-card px-12 py-4 md:block", modifica && "border-dashed border-foreground/30")}>
+    <div className="grid min-w-0 gap-6 md:gap-8">
+      {/* min-w-0: una mappa larga scorre dentro il suo riquadro invece di allargare la pagina. */}
+      <div className={cn("hidden min-w-0 rounded-2xl border bg-card px-6 py-4 md:block", modifica && "border-dashed border-foreground/30")}>
         <MappaRami m={m} onModifica={onModifica} sempre={modifica} />
       </div>
       <div className="md:hidden">

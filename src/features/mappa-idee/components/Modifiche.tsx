@@ -64,14 +64,24 @@ interface MatitaProps {
   onSalva: (t: string) => void;
   onElimina?: () => void;
   eliminaTesto?: string;
+  /** Per le parole: fa partire un ramo nuovo da questo box («+ Ramo da qui»). */
+  onAggiungiSotto?: (t: string) => void;
+  maxSotto?: number;
   className?: string;
 }
 
-/** La matita nell'angolo di un box: apre il campo per correggere il testo (ed eliminare il box). */
-export function Matita({ etichetta, valore, max, sempre, onSalva, onElimina, eliminaTesto, className }: MatitaProps) {
+/** La matita nell'angolo di un box: apre il campo per correggere il testo (ed eliminare il box, o farne partire un ramo). */
+export function Matita({ etichetta, valore, max, sempre, onSalva, onElimina, eliminaTesto, onAggiungiSotto, maxSotto = 60, className }: MatitaProps) {
   const [aperto, setAperto] = useState(false);
+  const [sotto, setSotto] = useState(false);
   return (
-    <Popover open={aperto} onOpenChange={setAperto}>
+    <Popover
+      open={aperto}
+      onOpenChange={(v) => {
+        setAperto(v);
+        if (!v) setSotto(false);
+      }}
+    >
       <PopoverTrigger
         aria-label={`Modifica «${valore}»`}
         className={cn(
@@ -83,26 +93,46 @@ export function Matita({ etichetta, valore, max, sempre, onSalva, onElimina, eli
         <Pencil className="size-3" aria-hidden />
       </PopoverTrigger>
       <PopoverContent className="w-60 p-3">
-        {aperto ? (
+        {aperto && sotto && onAggiungiSotto ? (
           <Campo
-            etichetta={etichetta}
-            iniziale={valore}
-            max={max}
-            conferma="Salva"
+            key="sotto"
+            etichetta={`Nuovo ramo da «${valore}»`}
+            iniziale=""
+            max={maxSotto}
+            conferma="Aggiungi"
             onSalva={(t) => {
-              onSalva(t);
+              onAggiungiSotto(t);
               setAperto(false);
+              setSotto(false);
             }}
-            onElimina={
-              onElimina
-                ? () => {
-                    onElimina();
-                    setAperto(false);
-                  }
-                : undefined
-            }
-            eliminaTesto={eliminaTesto}
           />
+        ) : aperto ? (
+          <div className="grid gap-2.5">
+            <Campo
+              etichetta={etichetta}
+              iniziale={valore}
+              max={max}
+              conferma="Salva"
+              onSalva={(t) => {
+                onSalva(t);
+                setAperto(false);
+              }}
+              onElimina={
+                onElimina
+                  ? () => {
+                      onElimina();
+                      setAperto(false);
+                    }
+                  : undefined
+              }
+              eliminaTesto={eliminaTesto}
+            />
+            {onAggiungiSotto ? (
+              <button type="button" className="inline-flex items-center gap-1 justify-self-start border-t pt-2 text-[12px] font-medium text-muted-foreground hover:text-foreground" onClick={() => setSotto(true)}>
+                <Plus className="size-3.5" aria-hidden /> Ramo da qui
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </PopoverContent>
     </Popover>
