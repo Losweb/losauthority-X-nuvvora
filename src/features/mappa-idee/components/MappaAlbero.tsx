@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Search } from "lucide-react";
 import { NOMI_ALLARGATA, NOMI_PROCESSO, type MappaIdee, type ParolaMappa, type PilastroMappa } from "@mappa-forma/forma";
@@ -5,27 +6,29 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/
 import { Dettaglio } from "@/shared/components/layout/Dettaglio";
 import { cn } from "@/lib/utils";
 
-/** Un colore per pilastro (solo il segno: puntino, bordo in alto, sfondo leggero delle parole). */
+/** Un colore per pilastro: il ramo, il puntino, lo sfondo leggero delle foglie. */
 const COLORI = [
-  { punto: "bg-sky-500", bordo: "border-t-sky-500", chip: "bg-sky-500/10 hover:bg-sky-500/20" },
-  { punto: "bg-amber-500", bordo: "border-t-amber-500", chip: "bg-amber-500/10 hover:bg-amber-500/20" },
-  { punto: "bg-emerald-500", bordo: "border-t-emerald-500", chip: "bg-emerald-500/10 hover:bg-emerald-500/20" },
-  { punto: "bg-violet-500", bordo: "border-t-violet-500", chip: "bg-violet-500/10 hover:bg-violet-500/20" },
-  { punto: "bg-rose-500", bordo: "border-t-rose-500", chip: "bg-rose-500/10 hover:bg-rose-500/20" },
-  { punto: "bg-teal-500", bordo: "border-t-teal-500", chip: "bg-teal-500/10 hover:bg-teal-500/20" },
-  { punto: "bg-orange-500", bordo: "border-t-orange-500", chip: "bg-orange-500/10 hover:bg-orange-500/20" },
-  { punto: "bg-indigo-500", bordo: "border-t-indigo-500", chip: "bg-indigo-500/10 hover:bg-indigo-500/20" },
+  { punto: "bg-sky-500", ramo: "stroke-sky-500", nodo: "border-sky-500", chip: "bg-sky-500/10 hover:bg-sky-500/20" },
+  { punto: "bg-amber-500", ramo: "stroke-amber-500", nodo: "border-amber-500", chip: "bg-amber-500/10 hover:bg-amber-500/20" },
+  { punto: "bg-emerald-500", ramo: "stroke-emerald-500", nodo: "border-emerald-500", chip: "bg-emerald-500/10 hover:bg-emerald-500/20" },
+  { punto: "bg-violet-500", ramo: "stroke-violet-500", nodo: "border-violet-500", chip: "bg-violet-500/10 hover:bg-violet-500/20" },
+  { punto: "bg-rose-500", ramo: "stroke-rose-500", nodo: "border-rose-500", chip: "bg-rose-500/10 hover:bg-rose-500/20" },
+  { punto: "bg-teal-500", ramo: "stroke-teal-500", nodo: "border-teal-500", chip: "bg-teal-500/10 hover:bg-teal-500/20" },
+  { punto: "bg-orange-500", ramo: "stroke-orange-500", nodo: "border-orange-500", chip: "bg-orange-500/10 hover:bg-orange-500/20" },
+  { punto: "bg-indigo-500", ramo: "stroke-indigo-500", nodo: "border-indigo-500", chip: "bg-indigo-500/10 hover:bg-indigo-500/20" },
 ] as const;
+type Colore = (typeof COLORI)[number];
+const colore = (i: number): Colore => COLORI[i % COLORI.length];
 
 /** Il link a Idea Script con la parola già nel campo. */
 const linkIdea = (testo: string) => `/area/crea-idee?spunto=${encodeURIComponent(testo)}`;
 
-/** Una parola chiave: al clic i sinonimi (come lo dice la gente) e «Crea un'idea» su questa parola. */
-function Parola({ p, pilastro, chip }: { p: ParolaMappa; pilastro: string; chip: string }) {
+/** Una parola chiave (foglia): al clic i sinonimi (come lo dice la gente) e «Crea un'idea» su questa parola. */
+function Parola({ p, pilastro, c, className }: { p: ParolaMappa; pilastro: string; c: Colore; className?: string }) {
   return (
     <Popover>
       <PopoverTrigger
-        className={cn("inline-flex min-h-8 items-center gap-1 rounded-full px-3 py-1 text-[13px] leading-snug font-medium text-foreground transition-colors pointer-coarse:min-h-10", chip)}
+        className={cn("inline-flex h-7 items-center gap-1 rounded-full px-3 text-[13px] leading-none font-medium whitespace-nowrap text-foreground transition-colors pointer-coarse:h-9", c.chip, className)}
       >
         {p.k}
         {p.sinonimi.length ? <span className="text-[11px] text-muted-foreground">+{p.sinonimi.length}</span> : null}
@@ -75,35 +78,205 @@ function Elenco({ titolo, voci }: { titolo: string; voci: string[] }) {
   );
 }
 
-function CartaPilastro({ p, i }: { p: PilastroMappa; i: number }) {
-  const c = COLORI[i % COLORI.length];
+/** Il contenuto di un pilastro (perché, problemi, soluzioni): nel popover del ramo e nell'albero del telefono. */
+function DentroPilastro({ p }: { p: PilastroMappa }) {
   return (
-    <article className={cn("relative grid content-start gap-4 rounded-2xl border border-t-4 bg-card p-4 md:p-5", c.bordo)}>
-      <header className="grid gap-1">
-        <h3 className="flex items-center gap-2 text-[17px] leading-tight font-semibold">
-          <span className={cn("size-2.5 shrink-0 rounded-full", c.punto)} aria-hidden />
-          {p.nome}
-        </h3>
-        {p.perche ? <p className="text-[13px] leading-snug text-muted-foreground">{p.perche}</p> : null}
-      </header>
-      <div className="flex flex-wrap gap-1.5">
-        {p.parole.map((x) => (
-          <Parola key={x.k} p={x} pilastro={p.nome} chip={c.chip} />
-        ))}
-      </div>
-      {p.problemi.length || p.soluzioni.length ? (
-        <div className="grid gap-3 border-t pt-3">
-          <Elenco titolo="Problemi (ogni problema è un gancio)" voci={p.problemi} />
-          <Elenco titolo="Soluzioni (ogni soluzione è una promessa)" voci={p.soluzioni} />
+    <div className="grid gap-3">
+      {p.perche ? <p className="text-[13px] leading-snug text-muted-foreground">{p.perche}</p> : null}
+      <Elenco titolo="Problemi (ogni problema è un gancio)" voci={p.problemi} />
+      <Elenco titolo="Soluzioni (ogni soluzione è una promessa)" voci={p.soluzioni} />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * La mappa con i rami (da md in su): il centro in mezzo, i pilastri divisi a destra e a sinistra,
+ * le parole chiave come foglie. Le coordinate sono calcolate qui (niente librerie): le linee sono un
+ * SVG sotto i nodi HTML, che restano testo vero e cliccabile. Il disegno si scala per stare nella pagina.
+ * ---------------------------------------------------------------------------------------------- */
+const L = 1200; // larghezza del disegno
+const CX = L / 2;
+const LARGO_CENTRO = 200;
+const LARGO_PILASTRO = 176;
+const DIST_PILASTRO = 250; // dal centro al centro del pilastro
+const STACCO_FOGLIE = 44; // dal bordo del pilastro all'inizio delle foglie
+const RIGA = 36; // altezza di una foglia
+const SPAZIO = 30; // tra due pilastri dello stesso lato
+const MARGINE = 24;
+
+interface Nodo {
+  p: PilastroMappa;
+  i: number;
+  lato: 1 | -1;
+  y: number;
+  foglie: number[];
+}
+
+function disponi(m: MappaIdee): { nodi: Nodo[]; altezza: number } {
+  // I pilastri si dividono tra destra e sinistra tenendo i due lati alti uguali.
+  const alt = (p: PilastroMappa) => Math.max(p.parole.length, 2) * RIGA;
+  const lati: { 1: number[]; [-1]: number[] } = { 1: [], [-1]: [] };
+  const peso = { 1: 0, [-1]: 0 } as Record<1 | -1, number>;
+  m.pilastri.forEach((p, i) => {
+    const lato: 1 | -1 = peso[1] <= peso[-1] ? 1 : -1;
+    lati[lato].push(i);
+    peso[lato] += alt(p) + SPAZIO;
+  });
+  const altezza = Math.max(peso[1], peso[-1]) - SPAZIO + MARGINE * 2;
+  const nodi: Nodo[] = [];
+  for (const lato of [1, -1] as const) {
+    let y = (altezza - (peso[lato] - SPAZIO)) / 2;
+    for (const i of lati[lato]) {
+      const p = m.pilastri[i];
+      const h = alt(p);
+      const inizio = y + (h - p.parole.length * RIGA) / 2;
+      nodi.push({ p, i, lato, y: y + h / 2, foglie: p.parole.map((_, k) => inizio + k * RIGA + RIGA / 2) });
+      y += h + SPAZIO;
+    }
+  }
+  return { nodi, altezza };
+}
+
+/** Curva morbida da (x1,y1) a (x2,y2), che parte e arriva in orizzontale. */
+const curva = (x1: number, y1: number, x2: number, y2: number) => {
+  const mx = (x1 + x2) / 2;
+  return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+};
+
+function MappaRami({ m }: { m: MappaIdee }) {
+  const fuori = useRef<HTMLDivElement>(null);
+  const [scala, setScala] = useState(1);
+  useLayoutEffect(() => {
+    const el = fuori.current;
+    if (!el) return;
+    const misura = () => setScala(Math.min(1, el.clientWidth / L));
+    misura();
+    const ro = new ResizeObserver(misura);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const { nodi, altezza } = disponi(m);
+  const cy = altezza / 2;
+
+  return (
+    <div ref={fuori} className="relative w-full overflow-hidden" style={{ height: altezza * scala }}>
+      <div className="absolute top-0 left-0 origin-top-left" style={{ width: L, height: altezza, transform: `scale(${scala})` }}>
+        <svg className="pointer-events-none absolute inset-0" width={L} height={altezza} aria-hidden fill="none">
+          {nodi.map((n) => {
+            const c = colore(n.i);
+            const px = CX + n.lato * DIST_PILASTRO;
+            const daCentro = CX + n.lato * (LARGO_CENTRO / 2);
+            const versoPilastro = px - n.lato * (LARGO_PILASTRO / 2);
+            const bordo = px + n.lato * (LARGO_PILASTRO / 2);
+            const xFoglia = bordo + n.lato * STACCO_FOGLIE;
+            return (
+              // I rami si disegnano entrando (stessa animazione delle linee del Cervello): prima il ramo, poi le foglie.
+              <g key={n.p.nome} className={c.ramo}>
+                <path d={curva(daCentro, cy, versoPilastro, n.y)} strokeWidth={3} strokeLinecap="round" pathLength={1} className="marmo-cervello-linea" style={{ animationDelay: `${n.i * 90}ms` }} />
+                {n.foglie.map((fy, k) => (
+                  <path
+                    key={k}
+                    d={curva(bordo, n.y, xFoglia, fy)}
+                    strokeWidth={1.5}
+                    strokeLinecap="round"
+                    opacity={0.55}
+                    pathLength={1}
+                    className="marmo-cervello-linea"
+                    style={{ animationDelay: `${300 + n.i * 90 + k * 25}ms` }}
+                  />
+                ))}
+              </g>
+            );
+          })}
+        </svg>
+
+        {/* Il centro */}
+        <div
+          className="absolute grid place-items-center rounded-full bg-foreground px-5 py-3 text-center text-[20px] leading-tight font-semibold text-background shadow-md"
+          style={{ left: CX, top: cy, width: LARGO_CENTRO, transform: "translate(-50%, -50%)" }}
+        >
+          {m.centro || "La tua nicchia"}
         </div>
-      ) : null}
-    </article>
+
+        {nodi.map((n) => {
+          const c = colore(n.i);
+          const px = CX + n.lato * DIST_PILASTRO;
+          const bordo = px + n.lato * (LARGO_PILASTRO / 2);
+          const xFoglia = bordo + n.lato * STACCO_FOGLIE;
+          return (
+            <div key={n.p.nome}>
+              {/* Il pilastro: al clic perché, problemi e soluzioni. */}
+              <Popover>
+                <PopoverTrigger
+                  className={cn("absolute grid min-h-11 place-items-center rounded-2xl border-2 bg-card px-3 py-2 text-center text-[14px] leading-tight font-semibold shadow-sm transition-shadow hover:shadow-md", c.nodo)}
+                  style={{ left: px, top: n.y, width: LARGO_PILASTRO, transform: "translate(-50%, -50%)" }}
+                >
+                  {n.p.nome}
+                </PopoverTrigger>
+                <PopoverContent className="grid w-80 gap-2">
+                  <p className="flex items-center gap-2 text-[16px] font-semibold">
+                    <span className={cn("size-2.5 rounded-full", c.punto)} aria-hidden />
+                    {n.p.nome}
+                  </p>
+                  <DentroPilastro p={n.p} />
+                </PopoverContent>
+              </Popover>
+              {n.p.parole.map((x, k) => (
+                <div key={x.k} className="absolute" style={{ left: xFoglia, top: n.foglie[k], transform: n.lato === 1 ? "translate(0, -50%)" : "translate(-100%, -50%)" }}>
+                  <Parola p={x} pilastro={n.p.nome} c={c} />
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Sul telefono la mappa diventa un albero verticale: il centro in alto, un tronco a sinistra da cui
+ * esce un ramo per pilastro, e dal pilastro le foglie. Problemi e soluzioni si aprono sotto.
+ * ---------------------------------------------------------------------------------------------- */
+function AlberoVerticale({ m }: { m: MappaIdee }) {
+  return (
+    <div className="grid gap-0">
+      <div className="justify-self-start rounded-full bg-foreground px-5 py-2.5 text-[18px] leading-tight font-semibold text-background shadow-sm">{m.centro || "La tua nicchia"}</div>
+      <ul className="relative ml-5 grid gap-5 border-l-2 border-border pt-5 pb-1">
+        {m.pilastri.map((p, i) => {
+          const c = colore(i);
+          return (
+            <li key={p.nome} className="relative grid gap-2.5 pl-6">
+              {/* il ramo dal tronco al pilastro */}
+              <span className="absolute top-5 -left-0.5 h-0.5 w-5 bg-border" aria-hidden />
+              <p className={cn("justify-self-start rounded-2xl border-2 bg-card px-3 py-2 text-[15px] leading-tight font-semibold", c.nodo)}>{p.nome}</p>
+              <div className="ml-3 flex flex-wrap gap-1.5 border-l-2 border-dashed border-border py-1 pl-4">
+                {p.parole.map((x) => (
+                  <Parola key={x.k} p={x} pilastro={p.nome} c={c} />
+                ))}
+              </div>
+              {p.perche || p.problemi.length || p.soluzioni.length ? (
+                <details className="group ml-3 rounded-xl border bg-card px-3 py-2">
+                  <summary className="flex min-h-9 cursor-pointer list-none items-center text-[13px] font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
+                    Problemi e soluzioni <span className="ml-auto transition-transform group-open:rotate-180">⌄</span>
+                  </summary>
+                  <div className="pt-2 pb-1">
+                    <DentroPilastro p={p} />
+                  </div>
+                </details>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
 /**
- * La mappa di idee disegnata nella pagina (30/11/2026): il centro in alto, una linea che scende e si
- * apre sui pilastri (le carte, un colore ciascuna), sotto i livelli in più come righe che si aprono.
+ * La mappa di idee disegnata nella pagina (30/11/2026; con i rami su richiesta di Wesley, «una mappa
+ * visiva, con rami»): da md la mappa mentale (`MappaRami`), sul telefono l'albero verticale; sotto,
+ * i livelli in più come righe che si aprono.
  */
 export function MappaAlbero({ m }: { m: MappaIdee }) {
   const allargata = (Object.keys(NOMI_ALLARGATA) as (keyof MappaIdee["allargata"])[]).filter((k) => m.allargata[k].length);
@@ -111,15 +284,11 @@ export function MappaAlbero({ m }: { m: MappaIdee }) {
   const lr = m.linee_rosse;
   return (
     <div className="grid gap-8">
-      {/* Il centro e i rami */}
-      <div className="grid justify-items-center">
-        <div className="rounded-full bg-foreground px-6 py-3 text-center text-[20px] leading-tight font-semibold text-background shadow-sm md:text-[24px]">{m.centro || "La tua nicchia"}</div>
-        <div className="h-6 w-px bg-border" aria-hidden />
-        <div className="grid w-full gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {m.pilastri.map((p, i) => (
-            <CartaPilastro key={p.nome} p={p} i={i} />
-          ))}
-        </div>
+      <div className="hidden rounded-2xl border bg-card p-4 md:block">
+        <MappaRami m={m} />
+      </div>
+      <div className="md:hidden">
+        <AlberoVerticale m={m} />
       </div>
 
       <div className="divide-y rounded-2xl border bg-card px-4 md:px-5">
