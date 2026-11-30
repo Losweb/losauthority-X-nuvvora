@@ -1,26 +1,30 @@
 import type { Tables } from "@/integrations/supabase/types";
 
 /** Pipeline del Workflow: l'ordine delle chiavi è l'ordine delle colonne. */
-export const STATO_CONTENUTO_KEYS = ["fase_script", "da_registrare", "da_editare", "pronto_upload", "pubblicato"] as const;
+export const STATO_CONTENUTO_KEYS = ["fase_script", "da_registrare", "da_editare", "pronto_upload", "programmato", "pubblicato"] as const;
 export type StatoContenuto = (typeof STATO_CONTENUTO_KEYS)[number];
 
 export const ETICHETTA_STATO_CONTENUTO: Record<StatoContenuto, string> = {
   fase_script: "Fase script",
   da_registrare: "Da registrare",
   da_editare: "Da editare",
-  pronto_upload: "Pronti per l'upload",
+  pronto_upload: "Pronto per upload",
+  // Il video non è ancora uscito ma è già programmato (30/11/2026, Wesley); «Pubblicato» solo per quelli usciti.
+  programmato: "Programmato",
   pubblicato: "Pubblicato",
 };
 
 /**
  * Colore minimo per fase (solo token del design system): grigio per l'idea,
- * poi ocra → argilla → inchiostro → salvia quando è pubblicato.
+ * poi ocra → argilla → inchiostro → cerchio salvia vuoto quando è programmato → salvia quando è pubblicato.
  */
 export const COLORE_STATO_CONTENUTO: Record<StatoContenuto, { punto: string; bordo: string }> = {
   fase_script: { punto: "bg-muted-foreground/60", bordo: "border-t-muted-foreground/40" },
   da_registrare: { punto: "bg-status-expiring", bordo: "border-t-status-expiring" },
   da_editare: { punto: "bg-status-churn", bordo: "border-t-status-churn" },
   pronto_upload: { punto: "bg-foreground", bordo: "border-t-foreground" },
+  // Cerchio vuoto: uscirà; pieno (pubblicato): è uscito.
+  programmato: { punto: "bg-transparent ring-[1.5px] ring-inset ring-status-active", bordo: "border-t-status-active/50" },
   pubblicato: { punto: "bg-status-active", bordo: "border-t-status-active" },
 };
 

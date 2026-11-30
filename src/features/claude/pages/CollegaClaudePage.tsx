@@ -21,7 +21,7 @@ import { esTeam, useAuth } from "@/features/auth";
 import { COSA_NON_PUO_FARE, COSA_NON_PUO_FARE_TEAM, COSA_PUO_FARE, COSA_PUO_FARE_TEAM, indirizzoMcp } from "../testi";
 
 const ESEMPI_TEAM = [
-  "Quali video ha Mario Rossi in «Pronti per l'upload»?",
+  "Quali video ha Mario Rossi in «Pronto per upload»?",
   "Nel Workflow di Mario Rossi crea la scheda «3 errori nei reel», da pubblicare giovedì alle 18:30, con questo link Drive: …",
   "Segna come programmati su TikTok e Instagram tutti i video di Mario Rossi di questa settimana.",
   "Leggi l'ultimo Piano Stories di Mario Rossi: quali parti tra parentesi restano da completare?",
@@ -30,7 +30,7 @@ const ESEMPI_TEAM = [
 const ESEMPI = [
   "Crea una scheda per il video «3 errori nei reel», da pubblicare giovedì alle 18:30, tipologia Valore, con questo link Drive: …",
   "Quali video ho in «Da editare»? Mettili in ordine di data.",
-  "Ho finito il montaggio di «Offerta di Natale»: aggiungi il link Drive, scrivi la didascalia nella descrizione e spostala in «Pronti per l'upload».",
+  "Ho finito il montaggio di «Offerta di Natale»: aggiungi il link Drive, scrivi la didascalia nella descrizione e spostala in «Pronto per upload».",
   "Segna «Come trovo clienti» come programmato su TikTok e Instagram.",
   "Apri il mio ultimo Piano Stories e completa le parti tra parentesi con quello che sai di me. Quello che non sai, chiedimelo.",
   "Le storie di mercoledì nel calendario sono girate: segnale come pronte.",

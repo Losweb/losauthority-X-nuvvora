@@ -12,7 +12,8 @@ export const INFO_SERVER = { name: "wesleycaicedo-workflow", title: "Workflow ·
 
 const ISTRUZIONI = [
   "Questo server gestisce il Workflow dei video del cliente su upscales.wesleycaicedo.com: una scheda per ogni video.",
-  "Fasi, in ordine: fase_script → da_registrare → da_editare → pronto_upload → pubblicato.",
+  "Fasi, in ordine: fase_script → da_registrare → da_editare → pronto_upload → programmato → pubblicato.",
+  "programmato = il video non è ancora uscito ma è programmato; pubblicato solo quando è già uscito.",
   "Una scheda ha: titolo, fase, tipologia (vedi elenca_tipologie), giorno e ora previsti di pubblicazione (ora italiana),",
   "script, descrizione (didascalia, hashtag, contesto), link Drive, riferimenti, note e lo stato di programmazione",
   "su TikTok, Instagram e YouTube (da_programmare | programmato).",
