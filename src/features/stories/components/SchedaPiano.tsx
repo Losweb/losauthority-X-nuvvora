@@ -82,7 +82,7 @@ export function SchedaPiano({ p, utente }: { p: PianoStories; utente: string }) 
                 {p.segnale ? <Voce etichetta="Il segnale della settimana" testo={p.segnale} /> : null}
                 {p.regalo ? <Voce etichetta={`Il regalo · parola ${p.regalo.parola}`} testo={p.regalo.cosa} /> : null}
               </dl>
-              <p className="text-[13px] text-muted-foreground">In ogni storia: nel riquadro tratteggiato cosa riprendi, nell'etichetta il testo che scrivi sullo schermo.</p>
+              <p className="text-[13px] text-muted-foreground">In ogni storia: nel riquadro tratteggiato come la giri, nell'etichetta il testo che scrivi sullo schermo.</p>
             </Dettaglio>
           ) : null}
           {p.da_preparare?.length ? (

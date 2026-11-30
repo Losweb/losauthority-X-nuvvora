@@ -21,7 +21,7 @@ const json = (v: unknown, max: number) => {
  * quelli arrivati da Crea idee (scritti da Aura): servono le parole sue, non le nostre.
  */
 const MAX_SCRIPT_VOCE = 3;
-async function scriptDelCliente(admin: SupabaseClient, clienteId: string): Promise<string | null> {
+export async function scriptDelCliente(admin: SupabaseClient, clienteId: string): Promise<string | null> {
   const [{ data: contenuti }, { data: daIdee }] = await Promise.all([
     admin.from("contenuti").select("id, script, stato").eq("cliente_id", clienteId).not("script", "is", null).order("updated_at", { ascending: false }).limit(30),
     admin.from("idee").select("contenuto_id").eq("cliente_id", clienteId).not("contenuto_id", "is", null),

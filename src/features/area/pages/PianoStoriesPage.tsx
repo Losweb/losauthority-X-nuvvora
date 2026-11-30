@@ -42,12 +42,15 @@ import { cn } from "@/lib/utils";
 import { AltreAzioni } from "../components/AltreAzioni";
 import { CampoCambia, Riquadro } from "../components/PezziPianoStories";
 
-const FASI = ["Rileggo il tuo avatar e la tua offerta", "Scelgo la promessa della settimana", "Decido che segnale manda ogni storia", "Scrivo le storie, una per una", "Scrivo i messaggi del dopo"] as const;
+// Più tempi (30/11/2026): prima Aura decide la settimana, poi cerca l'angolo di ogni giorno, poi scrive le storie.
+const FASI_DECIDE = ["Rileggo il tuo avatar e la tua offerta", "Guardo cosa succede questa settimana", "Scelgo l'obiettivo e l'arco della settimana", "Decido cosa deve muovere ogni giorno"] as const;
+const FASI_SCRIVE = ["Cerco gli angoli di ogni giorno", "Li metto a confronto e tengo i migliori", "Scrivo le storie, una per una", "Controllo che ogni set sia un ragionamento", "Scrivo i messaggi del dopo"] as const;
 
 /**
  * /area/piano-stories (29/11/2026, richiesta di Wesley): una settimana di storie Instagram
  * disegnata storia per storia. Si inizia con le domande di Aura (`InizioPiano`), poi lei la scrive
- * in un colpo da avatar, offerta, posizionamento e risposte; il cliente la cambia chiedendo ad Aura.
+ * in due tempi (30/11/2026: prima la strategia, poi le storie) da avatar, offerta, posizionamento e risposte;
+ * il cliente la cambia chiedendo ad Aura.
  * Ogni piano resta: si sceglie dall'elenco «Le tue settimane».
  * Due schede (29/11/2026, richiesta di Wesley): «Settimana» (il piano) e «Oggi» (`StorieOggi`: la chat in
  * cui Aura dà il set di storie del giorno). La scheda sta nell'indirizzo: «Oggi» è quella di partenza, `?vista=settimana` il piano.
@@ -158,12 +161,20 @@ export default function PianoStoriesPage() {
 
   // Aura sta scrivendo un piano nuovo (non c'è ancora niente da mostrare, o ne ha appena chiesto un altro).
   if (auraScrive && (crea.isPending || ultimo?.stato === "in_corso" || !pronti.length)) {
+    // Strategia già decisa (primo tempo finito): si mostra l'obiettivo mentre Aura scrive.
+    const decisa = ultimo?.stato === "in_corso" && !crea.isPending ? ultimo.contenuto.strategia?.obiettivo : undefined;
     return (
       <div className="grid gap-5">
         {intestazione()}
-        <Riquadro sfera={false} titolo="Aura sta scrivendo la tua settimana di storie" testo="Rilegge avatar e offerta, sceglie la promessa della settimana e scrive le storie una per una.">
-          <PensieroAura fasi={FASI} stima="Può volerci un paio di minuti." intervalloMs={18000} />
-        </Riquadro>
+        {decisa ? (
+          <Riquadro sfera={false} titolo="Ho deciso la settimana: ora cerco gli angoli e scrivo le storie" testo={`L'obiettivo: ${decisa}`}>
+            <PensieroAura key="scrive" fasi={FASI_SCRIVE} stima="Ancora qualche minuto. Puoi anche chiudere la pagina." intervalloMs={20000} />
+          </Riquadro>
+        ) : (
+          <Riquadro sfera={false} titolo="Aura sta pensando la tua settimana di storie" testo="Prima decide la settimana, poi per ogni giorno cerca più angoli e tiene il migliore, poi scrive le storie una per una.">
+            <PensieroAura key="decide" fasi={FASI_DECIDE} stima="Ci vogliono circa 4-5 minuti. Puoi anche chiudere la pagina: il piano arriva lo stesso." intervalloMs={20000} />
+          </Riquadro>
+        )}
       </div>
     );
   }

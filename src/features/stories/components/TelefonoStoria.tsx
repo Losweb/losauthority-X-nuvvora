@@ -35,7 +35,7 @@ export function TelefonoStoria({ s, indice, totale, utente }: { s: Storia; indic
         <span className="truncate">{utente}</span>
       </div>
       <figcaption className={cn("mx-2.5 rounded-lg border border-dashed px-2 py-1.5 text-[11.5px] leading-snug", chiara ? "border-neutral-500" : "border-white/50")}>
-        <span className="block text-[9.5px] font-bold tracking-wider opacity-75">COSA RIPRENDI</span>
+        <span className="block text-[9.5px] font-bold tracking-wider opacity-75">COME LA GIRI</span>
         <ConSegnaposto testo={s.ripresa} />
       </figcaption>
       <div className="flex min-h-0 flex-1 flex-col justify-center gap-2 px-3 py-2">

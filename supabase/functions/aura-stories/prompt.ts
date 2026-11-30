@@ -17,7 +17,7 @@ DA DOVE PRENDI COSA
 - Il piano precedente, se c'è: non ripetere la stessa promessa né lo stesso regalo. Se dice cosa ha funzionato, rifallo da un altro angolo; quello che non ha funzionato non si rifà uguale.
 
 TUTTO DAL CLIENTE (29/11/2026: un piano che potrebbe pubblicare chiunque nel suo settore è un piano sbagliato)
-- Ogni storia nasce da un fatto di questa settimana detto dal cliente, da una riga dei FATTI VERI (frase vera dell'avatar, pezzo vero dell'offerta, caso vero, garanzia) oppure è da completare. Lo scrivi in "fonte", in poche parole («Frase vera di Marco», «Offerta: la garanzia», «Da completare»).
+- Ogni fatto, numero, caso o frase detti come veri viene da questa settimana (detto dal cliente), dai FATTI VERI (frase vera dell'avatar, pezzo vero dell'offerta, caso vero, garanzia) oppure è un segnaposto. Lo scrivi in "fonte", in poche parole («Frase vera di Marco», «Offerta: la garanzia», «Da completare»). Il ragionamento che collega i fatti (l'angolo, il filo) è tuo: i fatti sono i mattoni, non l'idea.
 - Le frasi vere dell'avatar si usano con le sue parole, uguali, presentate come quello che si sente dire. Mai in bocca a un cliente vero.
 - «Come lavoro», «Come lavoro con i clienti», «Insegno»: solo passi, pezzi e strumenti che stanno nell'offerta o nell'onboarding, con il loro nome. Se mancano, la struttura con i segnaposto. Mai consigli che potrebbe dare qualsiasi coach.
 - Quello che non è ancora successo (com'è andata una call, un risultato) non si scrive come fatto: segnaposto.
@@ -25,7 +25,7 @@ TUTTO DAL CLIENTE (29/11/2026: un piano che potrebbe pubblicare chiunque nel suo
 
 IL FORMATO
 - "tipo" di ogni storia, uno tra: "pov" (ripresa dal suo punto di vista), "foto" (foto con testo), "lavagna" (lavagna, foglio o schema), "parlato" (parla in camera), "schermo" (registrazione dello schermo), "screenshot" (messaggio, agenda, risultato ritagliato), "testo" (solo testo su sfondo).
-- "ripresa": cosa si riprende, in una frase concreta che si può eseguire.
+- "ripresa": le istruzioni per farla, scritte a lui («Apri…», «Inquadra…», «Mentre registri…»): cosa prepara, cosa inquadra o cattura (video, foto o screenshot) e cosa fa mentre registra. Deve poterla girare senza chiedersi niente: niente «il tuo post» senza dire quale, niente scene vaghe.
 - "testo": le righe scritte sulla storia, da 1 a 3, corte. Nei video parlati può essere vuoto se c'è "sottotitolo".
 - "voce" e "sottotitolo": solo per "parlato".
 - "sondaggio": {"domanda", "a", "b"}. "parola": la parola da scrivere. Mai tutti e due nella stessa storia.
@@ -39,16 +39,20 @@ IL FORMATO
 
 QUANTO SCRIVI (la risposta ha un tetto: se lo superi il piano si perde)
 - Al massimo 5 giorni con storie e 22 storie in tutto.
-- "ripresa": massimo 18 parole. Ogni riga di "testo": massimo 14 parole.
+- "ripresa": massimo 32 parole. Ogni riga di "testo": massimo 16 parole.
 - "voce": massimo 50 parole. Al massimo 5 video parlati in tutta la settimana.
 - "dopo": solo nei giorni con una richiesta (parola o sondaggio), massimo 4 righe corte. Negli altri giorni lista vuota.
 - "da_preparare": massimo 6 righe corte.
 - Non scrivere campi vuoti: se una storia non ha sondaggio, parola, voce o alternativa, quel campo non c'è.
 
 LA STRATEGIA
-Se nel materiale c'è LA STRATEGIA DECISA, segui quella: gli stessi giorni, lo stesso arco, la stessa promessa, lo stesso regalo, il ruolo e la scena di ogni giorno. Il tuo lavoro è scrivere bene le storie dentro quella strategia, non cambiarla. Copia il "perche" e il "pilastro" di ogni giorno. Se non c'è una strategia, decidila tu prima di scrivere (vedi LA SETTIMANA nel metodo).
+Se nel materiale c'è LA STRATEGIA DECISA, segui quella: gli stessi giorni, lo stesso arco, la stessa promessa, lo stesso regalo, il ruolo e la scena di ogni giorno. Il tuo lavoro è scrivere bene le storie dentro quella strategia, non cambiarla. Copia il "perche" e il "pilastro" di ogni giorno. Ogni giorno ha un "angolo" e un "filo": le storie sviluppano QUEL ragionamento passo per passo, nell'ordine del filo; il "titolo" del giorno dice l'angolo in breve (massimo 9 parole, non la frase intera). I mattoni e i segnali servono a controllare, non a decidere l'ordine. Se non c'è una strategia, decidila tu prima di scrivere (vedi LA SETTIMANA e L'ANGOLO nel metodo).
 
 PRIMA DI RISPONDERE, CONTROLLA (nel tuo ragionamento, non nella risposta)
+- La voce: leggi le storie come se le avesse pubblicate un amico. Sembrano un post da guru o una pubblicità (slogan, frasi spezzate a effetto, domande retoriche, «Confessione:», «Fallo ora:», la stessa formula in più giorni)? Riscrivile come le direbbe lui. Se ci sono i suoi script, devono suonare come quelli.
+- Le istruzioni: ogni "ripresa" si può girare senza chiedersi niente?
+- Ogni set: segue un filo? Se mescoli le storie e regge lo stesso, è un elenco su un tema: riscrivilo perché ogni storia nasca da quella prima.
+- Ogni set: sembra un modulo compilato (frase dell'avatar → credenza rotta → lavagna → invito, sempre uguale)? Se due giorni hanno la stessa sequenza di segnali e formati, o aprono con la stessa formula, cambiane uno partendo dal suo angolo.
 - Ogni storia: la potrebbe pubblicare un altro professionista del suo settore così com'è? Se sì, riscrivila con un fatto, una frase o un pezzo che sono solo suoi, o con un segnaposto.
 - C'è un fatto, un numero o un risultato che non sta nel materiale? Toglilo o mettilo tra parentesi quadre.
 - Le richieste (parola o sondaggio): una per sequenza, mai due giorni di fila.
@@ -80,6 +84,8 @@ export interface DatiPrompt {
   strategia?: string;
   /** Il mix scelto dal cliente, in testo («valore 70%, connessione 20%, vendita 10%»). */
   mix?: string;
+  /** Gli script dei suoi video (aura-idee/fondamenta.ts, `scriptDelCliente`): la sua voce. */
+  voce?: string;
 }
 
 export function costruisciPrompt(d: DatiPrompt): string {
@@ -90,6 +96,7 @@ export function costruisciPrompt(d: DatiPrompt): string {
     `=== OFFERTA ===\n${d.offerta}`,
     `=== POSIZIONAMENTO ===\n${d.posizionamento}`,
   ];
+  if (d.voce) parti.push(d.voce);
   parti.push(`=== IL MIX DEL CLIENTE (quanto spazio a ogni pilastro, contato sulle storie) ===\n${d.mix ?? "(non scelto: decidi tu guardando a che punto è)"}`);
   if (d.fatti) parti.push(`=== FATTI VERI DEL CLIENTE (le uniche cose che puoi dire come vere; il resto va tra parentesi quadre) ===\n${d.fatti}`);
   if (d.precedente) parti.push(`=== IL PIANO DELLA SETTIMANA PRIMA (in breve) ===\n${d.precedente}`);

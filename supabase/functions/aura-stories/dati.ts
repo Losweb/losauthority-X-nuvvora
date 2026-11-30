@@ -6,6 +6,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { leggiMateriale, nomeCliente, renderScheda } from "../_shared/materiale.ts";
 import { pulisciPiano } from "../_shared/stories/forma.ts";
 import { avatarDi, renderAvatar } from "../aura-offerta/avatar.ts";
+import { scriptDelCliente } from "../aura-idee/fondamenta.ts";
 
 export const riga = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
@@ -54,15 +55,17 @@ async function pianoPrecedente(admin: SupabaseClient, clienteId: string, escludi
 
 /** Tutto quello che Aura legge del cliente, già in testo per il prompt. */
 export async function datiCliente(admin: SupabaseClient, clienteId: string, escludiPiano?: string) {
-  const [o, materiale, nome, avatar, posizionamento, precedente] = await Promise.all([
+  const [o, materiale, nome, avatar, posizionamento, precedente, voce] = await Promise.all([
     offertaDi(admin, clienteId),
     leggiMateriale(admin, clienteId).catch(() => null),
     nomeCliente(admin, clienteId),
     avatarDi(admin, clienteId),
     posizionamentoDi(admin, clienteId),
     pianoPrecedente(admin, clienteId, escludiPiano),
+    // La sua voce (30/11/2026, Wesley: storie «da venditore, linguaggio poco autentico»): gli script dei suoi video.
+    scriptDelCliente(admin, clienteId).catch(() => null),
   ]);
-  return { nome, onboarding: renderScheda(materiale), avatar: renderAvatar(avatar), offerta: o ? renderOfferta(o) : "(nessuna)", posizionamento, precedente };
+  return { nome, onboarding: renderScheda(materiale), avatar: renderAvatar(avatar), offerta: o ? renderOfferta(o) : "(nessuna)", posizionamento, precedente, voce: voce ?? undefined };
 }
 
 

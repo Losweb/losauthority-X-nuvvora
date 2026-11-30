@@ -6,8 +6,16 @@
  * Body:
  *   { azione: "domande" }                         → le domande di inizio (3-4), NON salvate: cosa succede questa
  *                                                   settimana e quello che manca ad Aura. { ok, domande: [{domanda, esempio}] }
- *   { azione: "crea", risposte?, richiesta?, mix? } → scrive un piano nuovo (mix = {valore, connessione, vendita} in %). risposte = [{domanda, risposta}] alle
+ *   { azione: "crea", risposte?, richiesta?, mix? } → piano nuovo (mix = {valore, connessione, vendita} in %). risposte = [{domanda, risposta}] alle
  *                                                   domande di inizio; richiesta = testo libero. { ok, piano_id }
+ *                                                   Dal 30/11/2026 in TRE TEMPI: questa chiamata decide solo la strategia
+ *                                                   della settimana (Opus) e la salva in `strategia_decisa`; il trigger
+ *                                                   `piano_stories_scrivi` richiama la funzione col CRON_SECRET e body {}
+ *                                                   e la coda trova gli angoli, poi in un'altra chiamata scrive le storie
+ *                                                   (`codaScrittura`). Il piano resta
+ *                                                   `in_corso` finché le storie non sono scritte.
+ *   (CRON_SECRET, body {})                        → la coda: angoli o storie di un piano con la strategia decisa, chiude
+ *                                                   in errore i piani fermi da 20 minuti. Anche dal cron ogni 5 minuti.
  *   { azione: "cambia", piano_id, richiesta }     → Aura riscrive quel piano con la richiesta del cliente. { ok }
  *   { azione: "oggi", richiesta, mix? }           → «Storie per oggi» (29/11/2026): la chat del set di storie del giorno
  *                                                   (oggi.ts, tabella storie_oggi). { ok, messaggio_id }
@@ -15,7 +23,7 @@
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { gestisciErrore, HttpError, json, leggiBody, preflight } from "../_shared/http.ts";
-import { adminClient, richiediUtente } from "../_shared/supabase.ts";
+import { adminClient, autorizzatoCron, richiediUtente } from "../_shared/supabase.ts";
 import { ANTHROPIC_MODEL, HAS_ANTHROPIC, streamAnthropicText } from "../_shared/anthropic.ts";
 import { logError } from "../_shared/log.ts";
 import { controllaCrediti } from "../_shared/crediti.ts";
@@ -24,7 +32,7 @@ import { avatarDi } from "../aura-offerta/avatar.ts";
 import { datiCliente, fattiVeri, offertaDi, riga } from "./dati.ts";
 import { costruisciPrompt, costruisciPromptDomande, SYSTEM, SYSTEM_DOMANDE } from "./prompt.ts";
 import { storieOggi } from "./oggi.ts";
-import { decidiStrategia } from "./strategia.ts";
+import { decidiSettimana, trovaAngoli } from "./strategia.ts";
 
 type Body = { azione?: unknown; richiesta?: unknown; piano_id?: unknown; risposte?: unknown; mix?: unknown };
 
@@ -124,14 +132,14 @@ function conStrategia(p: PianoStories | null, strategia: string | null, attuale:
   return p;
 }
 
-/** Fa scrivere il piano ad Aura e lo salva nella riga `pianoId`. Lancia HttpError se non riesce. */
-async function scrivi(admin: SupabaseClient, clienteId: string, pianoId: string, richiesta: string | undefined, attuale: PianoStories | undefined, signal: AbortSignal, mix: MixPilastri | null = null) {
+/**
+ * Fa scrivere il piano ad Aura e lo salva nella riga `pianoId`. Lancia HttpError se non riesce.
+ * `strategia`: la strategia decisa nel primo tempo (JSON) o null (modifica di un piano, o strategia non riuscita).
+ */
+async function scrivi(admin: SupabaseClient, clienteId: string, pianoId: string, richiesta: string | undefined, attuale: PianoStories | undefined, signal: AbortSignal, mix: MixPilastri | null = null, strategia: string | null = null) {
   // In una modifica vale il mix con cui il piano era nato.
   const mixUsato = mix ?? attuale?.mix ?? null;
   const [dati, fatti] = await Promise.all([datiCliente(admin, clienteId, pianoId), fattiVeri(admin, clienteId)]);
-  // Piano nuovo: prima la strategia (diagnosi, obiettivo, arco, perché di ogni giorno), poi le storie.
-  // In una modifica la strategia resta quella del piano di adesso.
-  const strategia = attuale ? null : await decidiStrategia(admin, clienteId, { ...dati, fatti, richiesta, mix: testoMix(mixUsato) }, signal);
   const testo = await streamAnthropicText({
     system: SYSTEM,
     user: costruisciPrompt({ ...dati, fatti, richiesta, mix: testoMix(mixUsato), strategia: strategia ?? undefined, attuale: attuale ? JSON.stringify(attuale) : undefined }),
@@ -144,8 +152,8 @@ async function scrivi(admin: SupabaseClient, clienteId: string, pianoId: string,
     tag: "aura-stories",
     utente: clienteId,
     signal,
-    // Con la strategia prima, il tempo che resta (la Edge Function ha ~150 s in tutto).
-    timeoutMs: strategia ? 95_000 : 130_000,
+    // Dal 30/11/2026 la scrittura ha una chiamata tutta sua (la Edge Function ha ~150 s).
+    timeoutMs: 130_000,
   });
   const p = testo ? conStrategia(estrai(testo), strategia, attuale) : null;
   if (p && mixUsato) p.mix = mixUsato;
@@ -159,10 +167,79 @@ async function scrivi(admin: SupabaseClient, clienteId: string, pianoId: string,
   if (error) throw error;
 }
 
+/**
+ * Primo tempo di un piano nuovo: decide la strategia della settimana e la salva in `strategia_decisa` (il
+ * trigger fa partire la coda: prima gli angoli, poi la scrittura). Se la strategia non riesce salva {}: le storie si scrivono lo stesso, in un tempo solo.
+ * Nel contenuto va già diagnosi/obiettivo/arco (la pagina può dire «ho deciso, ora scrivo») e il mix.
+ */
+async function decidi(admin: SupabaseClient, clienteId: string, pianoId: string, richiesta: string | undefined, mix: MixPilastri | null, signal: AbortSignal) {
+  const [dati, fatti] = await Promise.all([datiCliente(admin, clienteId, pianoId), fattiVeri(admin, clienteId)]);
+  const decisa = (await decidiSettimana(clienteId, { ...dati, fatti, richiesta, mix: testoMix(mix) }, signal)) ?? {};
+  const contenuto = pulisciPiano({ strategia: { diagnosi: decisa.diagnosi, obiettivo: decisa.obiettivo, arco: decisa.arco } });
+  if (mix) contenuto.mix = mix;
+  const { error } = await admin.from("piano_stories").update({ strategia_decisa: decisa, contenuto }).eq("id", pianoId);
+  if (error) throw error;
+}
+
+/** Dopo quanto una scrittura presa e mai finita si può riprendere, e dopo quanto un piano fermo va in errore. */
+const RIPRENDI_DOPO_MS = 4 * 60_000;
+const FERMO_DOPO_MS = 20 * 60_000;
+
+/**
+ * La coda (trigger `piano_stories_scrivi` o cron ogni 5 minuti, col CRON_SECRET): prende UN piano con la
+ * strategia decisa e fa il passo che manca: gli angoli dei giorni (secondo tempo) o le storie (terzo).
+ * Ogni passo ha la sua chiamata e i suoi ~150 s. Prima chiude in errore i piani fermi da 20 minuti.
+ */
+async function codaScrittura(admin: SupabaseClient, signal: AbortSignal): Promise<{ scritto: string | null; fermi: number }> {
+  const { data: fermi } = await admin
+    .from("piano_stories")
+    .update({ stato: "errore", errore: "Aura non è riuscita a scriverlo" })
+    .eq("stato", "in_corso")
+    .lt("created_at", new Date(Date.now() - FERMO_DOPO_MS).toISOString())
+    .select("id");
+  const soglia = new Date(Date.now() - RIPRENDI_DOPO_MS).toISOString();
+  const libero = `scrittura_avviata_il.is.null,scrittura_avviata_il.lt.${soglia}`;
+  const { data: candidati } = await admin
+    .from("piano_stories")
+    .select("id, cliente_id, richiesta, contenuto, strategia_decisa")
+    .eq("stato", "in_corso")
+    .not("strategia_decisa", "is", null)
+    .or(libero)
+    .order("created_at")
+    .limit(1);
+  const r = (candidati ?? [])[0] as { id: string; cliente_id: string; richiesta: string | null; contenuto: unknown; strategia_decisa: Record<string, unknown> } | undefined;
+  if (!r) return { scritto: null, fermi: fermi?.length ?? 0 };
+  // Lo prende solo se nessun altro l'ha preso nel frattempo (trigger e cron insieme).
+  const { data: preso } = await admin.from("piano_stories").update({ scrittura_avviata_il: new Date().toISOString() }).eq("id", r.id).eq("stato", "in_corso").or(libero).select("id");
+  if (!preso?.length) return { scritto: null, fermi: fermi?.length ?? 0 };
+  const mix = pulisciMix((r.contenuto as { mix?: unknown } | null)?.mix);
+  const decisa = r.strategia_decisa ?? {};
+  // Secondo tempo: gli angoli di ogni giorno. Poi si rilascia il piano: salvare la strategia con gli
+  // angoli fa ripartire il trigger, e la chiamata dopo (con i suoi 150 s) scrive le storie.
+  if (Array.isArray(decisa.giorni) && decisa.giorni.length && !decisa.angoli_fatti) {
+    const [dati, fatti] = await Promise.all([datiCliente(admin, r.cliente_id, r.id), fattiVeri(admin, r.cliente_id)]);
+    const conAngoli = await trovaAngoli(r.cliente_id, { ...dati, fatti, richiesta: r.richiesta ?? undefined, mix: testoMix(mix) }, decisa, signal);
+    const { error } = await admin.from("piano_stories").update({ strategia_decisa: { ...conAngoli, angoli_fatti: true }, scrittura_avviata_il: null }).eq("id", r.id).eq("stato", "in_corso");
+    if (error) await logError("aura-stories:angoli", error, { piano: r.id }, { silent: true });
+    return { scritto: null, fermi: fermi?.length ?? 0 };
+  }
+  // Terzo tempo: le storie.
+  const { angoli_fatti: _fatto, ...pulita } = decisa;
+  const strategia = Object.keys(pulita).length ? JSON.stringify(pulita) : null;
+  try {
+    await scrivi(admin, r.cliente_id, r.id, r.richiesta ?? undefined, undefined, signal, mix, strategia);
+  } catch (e) {
+    // `scrivi` ha già messo il piano in errore e scritto il log: qui non si rilancia.
+    if (!(e instanceof HttpError)) await logError("aura-stories:coda", e, { piano: r.id }, { silent: true });
+  }
+  return { scritto: r.id, fermi: fermi?.length ?? 0 };
+}
+
 Deno.serve(async (req: Request) => {
   const pre = preflight(req);
   if (pre) return pre;
   try {
+    if (autorizzatoCron(req)) return json({ ok: true, ...(await codaScrittura(adminClient(), req.signal)) });
     const c = await richiediUtente(req);
     if (c.rol !== "cliente") throw new HttpError(403, "Il Piano Stories è riservato ai clienti.");
     const body = await leggiBody<Body>(req);
@@ -200,7 +277,13 @@ Deno.serve(async (req: Request) => {
         .single();
       if (error || !nuovo) throw error ?? new Error("piano non creato");
       const pianoId = (nuovo as { id: string }).id;
-      await scrivi(admin, c.id, pianoId, richiesta || undefined, undefined, req.signal, pulisciMix(body.mix));
+      // Primo tempo: la strategia. Le storie le scrive la chiamata che parte dal trigger (codaScrittura).
+      try {
+        await decidi(admin, c.id, pianoId, richiesta || undefined, pulisciMix(body.mix), req.signal);
+      } catch (e) {
+        await admin.from("piano_stories").update({ stato: "errore", errore: "Aura non è riuscita a scriverlo" }).eq("id", pianoId);
+        throw e;
+      }
       // Si tengono gli ultimi MAX_PIANI: i più vecchi escono.
       const { data: vecchi } = await admin.from("piano_stories").select("id").eq("cliente_id", c.id).order("created_at", { ascending: false }).range(MAX_PIANI, MAX_PIANI + 50);
       const ids = ((vecchi ?? []) as { id: string }[]).map((r) => r.id);
