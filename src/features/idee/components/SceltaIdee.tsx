@@ -1,15 +1,19 @@
 import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { ChevronRight, Lightbulb } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import { useSidebarCompattaAttiva } from "@/shared/hooks/useSidebarCompatta";
 import { cn } from "@/lib/utils";
 import { ePaginaIdee, LIVELLI_IDEE } from "../livelli";
 
+/** Le righe del menu: stesso stile del «+» della chat (`MenuPiu`). */
+const VOCE = "flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-[14px] transition-colors outline-none hover:bg-muted focus-visible:bg-muted pointer-coarse:py-2.5";
+
 /**
- * La voce «Idee» del menu (30/11/2026): non porta a una pagina ma apre la finestra con i tre livelli
- * (Idea Script, Content Series, Mappa di idee). Stesso aspetto delle altre voci (`VoceNavSeto`),
- * attiva su tutte e tre le pagine.
+ * La voce «Idee» del menu (30/11/2026): non porta a una pagina ma apre i tre livelli (Idea Script,
+ * Content Series, Mappa di idee). Prima era una finestra al centro dello schermo; Wesley, lo stesso
+ * giorno: «deve uscire una finestra simile a quella del "+" nella chat, non invasiva» → un piccolo
+ * menu accanto alla voce. Stesso aspetto delle altre voci (`VoceNavSeto`), attiva su tutte e tre le pagine.
  */
 export function VoceIdee() {
   const [aperta, setAperta] = useState(false);
@@ -17,60 +21,40 @@ export function VoceIdee() {
   const compatta = useSidebarCompattaAttiva();
   const attiva = ePaginaIdee(pathname);
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setAperta(true)}
+    <Popover open={aperta} onOpenChange={setAperta}>
+      <PopoverTrigger
         title={compatta ? "Idee" : undefined}
         aria-label={compatta ? "Idee" : undefined}
-        aria-haspopup="dialog"
         className={cn(
           "relative flex h-10 shrink-0 items-center rounded-md text-sm leading-5 font-medium transition-colors",
           compatta ? "mx-auto w-10 justify-center" : "w-full gap-3 px-3 text-left",
-          attiva ? "bg-surface-hover font-semibold text-foreground [&_svg]:text-foreground" : "text-muted-foreground hover:bg-surface hover:text-foreground",
+          attiva || aperta ? "bg-surface-hover font-semibold text-foreground [&_svg]:text-foreground" : "text-muted-foreground hover:bg-surface hover:text-foreground",
         )}
       >
         <Lightbulb className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={2} aria-hidden />
         {compatta ? null : <span className="min-w-0 flex-1 truncate">Idee</span>}
-      </button>
-      <SceltaIdeeDialog aperta={aperta} onChiudi={() => setAperta(false)} />
-    </>
-  );
-}
-
-function SceltaIdeeDialog({ aperta, onChiudi }: { aperta: boolean; onChiudi: () => void }) {
-  return (
-    <Dialog open={aperta} onOpenChange={(v) => (v ? null : onChiudi())}>
-      <DialogContent className="gap-5 sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Idee</DialogTitle>
-          <DialogDescription>Da dove vuoi partire?</DialogDescription>
-        </DialogHeader>
-        <ul className="grid gap-2">
+        {compatta ? null : <ChevronRight className={cn("size-4 shrink-0 transition-transform", aperta && "rotate-90 md:rotate-0")} aria-hidden />}
+      </PopoverTrigger>
+      <PopoverContent side="right" align="start" sideOffset={8} className="w-[min(18.5rem,calc(100vw-2rem))] gap-0 p-1.5">
+        <ul className="grid">
           {LIVELLI_IDEE.map((l) => {
             const Icona = l.icona;
+            const qui = pathname === l.href;
             return (
               <li key={l.chiave}>
-                <Link
-                  to={l.href}
-                  onClick={onChiudi}
-                  className="group flex items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-foreground/25 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-foreground text-background">
-                    <Icona className="size-5" aria-hidden />
+                <Link to={l.href} onClick={() => setAperta(false)} aria-current={qui ? "page" : undefined} className={cn(VOCE, qui && "bg-muted")}>
+                  <Icona className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <span className="grid min-w-0 flex-1">
+                    <span className="font-semibold">{l.titolo}</span>
+                    <span className="line-clamp-2 text-[12.5px] leading-snug text-muted-foreground">{l.descrizione}</span>
                   </span>
-                  <span className="grid min-w-0 flex-1 gap-0.5">
-                    <span className="font-display text-[19px] leading-tight font-semibold text-foreground">{l.titolo}</span>
-                    <span className="text-[13px] leading-snug text-muted-foreground">{l.descrizione}</span>
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </Link>
               </li>
             );
           })}
         </ul>
-      </DialogContent>
-    </Dialog>
+      </PopoverContent>
+    </Popover>
   );
 }
 
