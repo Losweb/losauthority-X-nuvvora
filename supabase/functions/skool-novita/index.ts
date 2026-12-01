@@ -3,7 +3,8 @@
  * Wesley: «ogni giorno facciamo vedere le novità degli ultimi post nelle ultime 24 ore»).
  * Ogni mattina (pg_cron, CRON_SECRET) o a mano dal team: l'attore di Apify
  * (`memo23/skool-posts-with-comments-scraper`, tab community, gli stessi cookie delle lezioni) legge i post
- * pubblicati da ieri; si tengono quelli delle ultime 24 ore con titolo, inizio del testo, autore e link.
+ * pubblicati da ieri (alla prima lettura dalla settimana prima); si salvano quelli degli ultimi 7 giorni con
+ * titolo, inizio del testo, autore, categoria (es. «Wins», letta dalla pagina della community) e link.
  * I post più vecchi di 7 giorni si cancellano. Se l'attore o i cookie non vanno: Telegram urgente.
  * Risposta { ok, letti, nuovi }.
  */
@@ -13,8 +14,30 @@ import { adminClient, richiediCronOTeam } from "../_shared/supabase.ts";
 import { notifyTelegram } from "../_shared/telegram.ts";
 import { logError } from "../_shared/log.ts";
 
-const ORE = 24;
 const GIORNI_TENUTI = 7;
+/** Le «wins» restano di più: la sezione non deve restare vuota nelle settimane tranquille. */
+const GIORNI_WINS = 30;
+
+/**
+ * Le categorie della community (lette il 01/12/2026 dalla pagina di Skool nel Chrome di Wesley): dal server
+ * la pagina non si legge (protezione di Skool), quindi si tengono qui. Una categoria nuova senza nome
+ * resta senza etichetta finché non si aggiunge.
+ */
+const CATEGORIE_NOTE: Record<string, string> = {
+  "07f9e0531f0540ff84e0f8a9a1b4b637": "💡| Trends & Novità",
+  "50b8fa0f3bfa4d1aa10e1ae4bc439cce": "🙋‍♂️| Fai le tue domande",
+  "97a06e3af42e4106be4353d6518162a9": "💬Chat generale",
+  "b467feced8ae4d66b206d31ab05571b5": "📹| Revisione dei contenuti",
+  "b9f65c2379414896850966423458170a": "👋| Presentati qui!",
+  "fb4422b1087e4ad395e4e9bbe207657b": "🏆| le tue Wins!",
+  "ff970719932746899bd4b904c59efae9": "📢Annunci",
+};
+
+/** «🏆| le tue Wins! » → «Le tue Wins!» */
+function pulisciCategoria(nome: string): string {
+  const t = nome.replace(/^[^\p{L}\p{N}]+/u, "").trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 
 const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : null);
@@ -48,7 +71,7 @@ interface Post {
  * Forma di un post dell'attore (verificata il 01/12/2026): `id`, `name` (lo slug del link), `metadata.title`,
  * `metadata.content`, `user.firstName`/`lastName`, `createdAt`. Niente contatori di commenti o «mi piace».
  */
-function daItem(raw: unknown): Post | null {
+function daItem(raw: unknown, categorie: Map<string, string>): Post | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
   const quando = data(primo(o, ["createdAt", "metadata.createdAt"]));
@@ -67,12 +90,46 @@ function daItem(raw: unknown): Post | null {
     titolo: titolo.slice(0, 300),
     anteprima: testo ? testo.slice(0, 280) : null,
     autore: nome ? nome.slice(0, 120) : null,
-    categoria: null,
+    categoria: pulisciCategoria(categorie.get(str(o.labelId)) ?? CATEGORIE_NOTE[str(o.labelId)] ?? "").slice(0, 80) || null,
     url: url.slice(0, 500),
     pubblicato_il: quando.toISOString(),
     commenti: null,
     mi_piace: null,
   };
+}
+
+/**
+ * I nomi delle categorie della community (es. «Wins»): i post hanno solo `labelId`. Si leggono dalla
+ * pagina della community (dati Next.js), con gli stessi cookie. Se non riesce, mappa vuota.
+ */
+async function leggiCategorie(cookies: unknown[]): Promise<Map<string, string>> {
+  const mappa = new Map<string, string>();
+  try {
+    const cookie = cookies
+      .flatMap((c) => (c && typeof c === "object" && typeof (c as { name?: unknown }).name === "string" ? [`${(c as { name: string }).name}=${(c as { value?: string }).value ?? ""}`] : []))
+      .join("; ");
+    const res = await fetch(SKOOL_COMMUNITY_URL, { headers: { cookie, "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36" }, signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) return mappa;
+    const html = await res.text();
+    const m = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
+    if (!m) return mappa;
+    const visita = (x: unknown, profondita: number): void => {
+      if (!x || typeof x !== "object" || profondita > 12) return;
+      if (Array.isArray(x)) {
+        for (const y of x) visita(y, profondita + 1);
+        return;
+      }
+      const o = x as Record<string, unknown>;
+      const meta = o.metadata as Record<string, unknown> | undefined;
+      const nome = typeof meta?.displayName === "string" ? meta.displayName : null;
+      if (typeof o.id === "string" && nome && /^[0-9a-f]{32}$/.test(o.id)) mappa.set(o.id, nome);
+      for (const v of Object.values(o)) visita(v, profondita + 1);
+    };
+    visita(JSON.parse(m[1]), 0);
+  } catch {
+    /* senza nomi delle categorie si va avanti lo stesso */
+  }
+  return mappa;
 }
 
 async function avviso(testo: string): Promise<void> {
@@ -86,7 +143,9 @@ Deno.serve(async (req: Request) => {
   try {
     const chi = await richiediCronOTeam(req);
     const admin = adminClient();
-    await admin.from("skool_novita").delete().lt("pubblicato_il", new Date(Date.now() - GIORNI_TENUTI * 86_400_000).toISOString());
+    // Si cancellano i post più vecchi di 7 giorni, le wins dopo 30.
+    await admin.from("skool_novita").delete().lt("pubblicato_il", new Date(Date.now() - GIORNI_TENUTI * 86_400_000).toISOString()).not("categoria", "ilike", "%wins%");
+    await admin.from("skool_novita").delete().lt("pubblicato_il", new Date(Date.now() - GIORNI_WINS * 86_400_000).toISOString());
 
     let cookies: unknown;
     try {
@@ -99,7 +158,10 @@ Deno.serve(async (req: Request) => {
       return json({ ok: false, letti: 0, nuovi: 0 });
     }
 
-    const ieri = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+    // Si tengono 7 giorni (le «wins» della settimana): alla prima lettura si prende la settimana intera.
+    const { count: presenti } = await admin.from("skool_novita").select("id", { count: "exact", head: true });
+    const ieri = new Date(Date.now() - (presenti ? 2 : GIORNI_WINS) * 86_400_000).toISOString().slice(0, 10);
+    const categorie = await leggiCategorie(cookies as unknown[]);
     const endpoint = `https://api.apify.com/v2/acts/${APIFY_SKOOL_ACTOR}/run-sync-get-dataset-items?token=${encodeURIComponent(APIFY_TOKEN)}&timeout=115`;
     let res: Response;
     try {
@@ -112,7 +174,7 @@ Deno.serve(async (req: Request) => {
           itemStartDate: ieri,
           includeComments: false,
           includeMedia: false,
-          maxItems: 60,
+          maxItems: 120,
           cookies,
           proxy: { useApifyProxy: true },
         }),
@@ -132,9 +194,13 @@ Deno.serve(async (req: Request) => {
       return json({ ok: false, letti: 0, nuovi: 0 });
     }
 
-    const limite = Date.now() - ORE * 3_600_000;
-    const post = items.map(daItem).filter((p): p is Post => !!p && Date.parse(p.pubblicato_il) >= limite);
-    if (items.length > 0 && items.map(daItem).every((p) => p === null)) {
+    // Si salvano i post degli ultimi 7 giorni: la dashboard mostra quelli delle ultime 24 ore e le wins della settimana.
+    const limite = Date.now() - GIORNI_TENUTI * 86_400_000;
+    const limiteWins = Date.now() - GIORNI_WINS * 86_400_000;
+    const post = items
+      .map((i) => daItem(i, categorie))
+      .filter((p): p is Post => !!p && Date.parse(p.pubblicato_il) >= (/wins/i.test(p.categoria ?? "") ? limiteWins : limite));
+    if (items.length > 0 && items.map((i) => daItem(i, categorie)).every((p) => p === null)) {
       // L'attore ha cambiato forma: si salva un esempio delle chiavi per sistemare la lettura.
       await logError("skool-novita", "Post non riconosciuti", { chiavi: Object.keys(items[0] as Record<string, unknown>).slice(0, 40) });
     }
@@ -144,7 +210,7 @@ Deno.serve(async (req: Request) => {
     }
     // Al team (lancio a mano) si mostrano anche i nomi dei campi del primo post: servono se l'attore cambia forma.
     const chiavi = chi !== "cron" && items[0] && typeof items[0] === "object" ? Object.keys(items[0] as Record<string, unknown>).slice(0, 40) : undefined;
-    return json({ ok: true, letti: items.length, nuovi: post.length, chiavi });
+    return json({ ok: true, letti: items.length, nuovi: post.length, categorie: [...categorie.values()], chiavi });
   } catch (err) {
     return gestisciErrore(err);
   }

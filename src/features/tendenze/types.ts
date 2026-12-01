@@ -10,6 +10,10 @@ export type Leva = Tables<"tendenze_leve">;
 export type Mestiere = Tables<"tendenze_mestieri">;
 
 export const ETICHETTA_CATEGORIA: Record<string, string> = {
+  personaggi: "Personaggi",
+  giochi: "Videogiochi",
+  moda: "Moda",
+  politica: "Politica",
   evento: "Evento",
   spettacolo: "Spettacolo",
   cinema_tv: "Film e serie",

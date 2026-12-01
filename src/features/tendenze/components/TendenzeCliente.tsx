@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { useSettimaneCliente, useTendenzeCliente } from "../hooks/useTendenze";
 import { nomeSettimana, type VideoTendenza } from "../types";
-import { CardLeva } from "./CardLeva";
 import { CardVideo } from "./CardVideo";
 import { LettoreVideo } from "./LettoreVideo";
 
@@ -12,10 +11,24 @@ function breve(settimana: string): string {
 }
 
 /**
- * Area cliente → Tendenze (`/area/tendenze`): le tendenze della settimana (01/12/2026): video dall'Italia, dall'estero e
+ * Area cliente → Tendenze (`/area/tendenze`): i video della settimana (gli argomenti leva hanno la loro
+ * pagina, `/area/leve`, dal 01/12/2026) (01/12/2026): video dall'Italia, dall'estero e
  * argomenti leva. Escono il sabato alle 19:00; il cliente sfoglia le ultime 4 settimane (le più vecchie
  * si cancellano da sole). Prima della prima uscita la sezione non c'è.
  */
+export function SceltaSettimana({ elenco, scelta, onScegli }: { elenco: { settimana: string }[]; scelta: string; onScegli: (s: string) => void }) {
+  if (elenco.length <= 1) return <p className="text-[13.5px] text-muted-foreground">Uscite {nomeSettimana(scelta)}.</p>;
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Settimana">
+      {elenco.map((w, i) => (
+        <Button key={w.settimana} size="sm" variant={w.settimana === scelta ? "default" : "outline"} aria-pressed={w.settimana === scelta} onClick={() => onScegli(w.settimana)}>
+          {i === 0 ? `Questa settimana · ${breve(w.settimana)}` : breve(w.settimana)}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 export function TendenzeCliente() {
   const settimane = useSettimaneCliente();
   const [scelta, setScelta] = useState<string | null>(null);
@@ -26,41 +39,17 @@ export function TendenzeCliente() {
   if (!settimana) return null;
 
   const video = data?.video ?? [];
-  const leve = data?.leve ?? [];
   const italia = video.filter((v) => !v.estero);
   const estero = video.filter((v) => v.estero);
 
   return (
     <>
-      {elenco.length > 1 ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Settimana">
-          {elenco.map((w, i) => (
-            <Button key={w.settimana} size="sm" variant={w.settimana === settimana.settimana ? "default" : "outline"} aria-pressed={w.settimana === settimana.settimana} onClick={() => setScelta(w.settimana)}>
-              {i === 0 ? `Questa settimana · ${breve(w.settimana)}` : breve(w.settimana)}
-            </Button>
-          ))}
-        </div>
-      ) : (
-        <p className="text-[13.5px] text-muted-foreground">Uscite {nomeSettimana(settimana.settimana)}.</p>
-      )}
+      <SceltaSettimana elenco={elenco} scelta={settimana.settimana} onScegli={setScelta} />
       {italia.length > 0 ? (
         <RigaVideo id="idee-italia" titolo="Dall'Italia" testo="I video di professionisti italiani con più «mi piace», scelti da Wesley e da Aura." video={italia} onGuarda={setAperto} />
       ) : null}
       {estero.length > 0 ? (
         <RigaVideo id="idee-estero" titolo="Dall'estero: idee che in Italia non si vedono ancora" testo="I reel stranieri più apprezzati. Guarda l'idea: Aura ti spiega come rifarla in italiano per il tuo lavoro." video={estero} onGuarda={setAperto} />
-      ) : null}
-      {leve.length > 0 ? (
-        <section className="grid gap-3" aria-labelledby="leve-settimana">
-          <div className="grid gap-1">
-            <h2 id="leve-settimana" className="text-[20px] font-bold">Argomenti leva della settimana</h2>
-            <p className="text-[13.5px] text-muted-foreground">Le cose di cui tutti parlano: agganciale al tuo lavoro per farti vedere da più persone.</p>
-          </div>
-          <div className="grid gap-3">
-            {leve.map((l, i) => (
-              <CardLeva key={l.id} leva={l} numero={i + 1} conUsa />
-            ))}
-          </div>
-        </section>
       ) : null}
       <LettoreVideo video={aperto} onChiudi={() => setAperto(null)} />
     </>

@@ -19,10 +19,10 @@ export default function TendenzeClientePage() {
         className="mb-0"
         occhiello={nome ? `Ciao ${nome}` : undefined}
         titolo="Tendenze"
-        sottotitolo="Ogni sabato alle 19:00 i video più virali della settimana e gli argomenti di cui si parla, con l'idea pronta da rifare per il tuo lavoro."
+        sottotitolo="Ogni sabato alle 19:00 i video più virali della settimana, dall'Italia e dall'estero, con l'idea pronta da rifare per il tuo lavoro."
       />
       {!settimane.isLoading && (settimane.data ?? []).length === 0 ? (
-        <StatoVuoto titolo="Le prime tendenze escono sabato alle 19:00" testo="Ogni settimana trovi qui i video più virali e gli argomenti di cui tutti parlano." />
+        <StatoVuoto titolo="Le prime tendenze escono sabato alle 19:00" testo="Ogni settimana trovi qui i video più virali, dall'Italia e dall'estero." />
       ) : (
         <TendenzeCliente />
       )}

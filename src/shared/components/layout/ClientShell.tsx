@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { CalendarDays, Compass, Flame, GalleryHorizontalEnd, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
+import { CalendarDays, Compass, Flame, Newspaper, GalleryHorizontalEnd, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
 import { TornaAlGestionale, useAuth } from "@/features/auth";
 import { CreditiAura } from "@/features/crediti";
 import { VoceIdee } from "@/features/idee";
@@ -21,6 +21,8 @@ import { AzioneCardUtente, CardUtente, FinestraSeto, SidebarSeto, TitoloSezioneN
 const VOCE_PERCORSO: VoceNavBase = { href: "/area/dashboard", label: "Dashboard", icon: Route };
 /** Le tendenze della settimana, subito sotto la Dashboard (01/12/2026, Wesley: «così separiamo e si vede meglio»). */
 const VOCE_TENDENZE: VoceNavBase = { href: "/area/tendenze", label: "Tendenze", icon: Flame };
+/** Gli argomenti leva, sotto Tendenze (01/12/2026). */
+const VOCE_LEVE: VoceNavBase = { href: "/area/leve", label: "Leve", icon: Newspaper };
 const GRUPPI: Array<{ titolo: string; voci: VoceNavBase[] }> = [
   {
     titolo: "Fondamenta",
@@ -90,6 +92,7 @@ function NavPercorso() {
     <nav aria-label="Il tuo percorso" className="flex flex-1 flex-col gap-0.5 px-4 pt-2 pb-4 md:px-0 md:pt-0">
       <VoceNavSeto voce={VOCE_PERCORSO} />
       <VoceNavSeto voce={VOCE_TENDENZE} />
+      <VoceNavSeto voce={VOCE_LEVE} />
       {GRUPPI.map((g) => (
         <div key={g.titolo} className="mt-3 flex flex-col gap-0.5">
           <TitoloSezioneNav className="text-[12px] font-semibold text-muted-foreground">{g.titolo}</TitoloSezioneNav>

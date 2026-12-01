@@ -12,7 +12,7 @@ import type { VideoLetto } from "./apify.ts";
 export const MODELLO = "claude-opus-5-5";
 const RISERVA = { model: "claude-sonnet-5-5", effort: "medium" as const };
 
-export const CATEGORIE = ["evento", "spettacolo", "cinema_tv", "musica", "sport", "cronaca", "tecnologia", "economia", "costume", "altro"] as const;
+export const CATEGORIE = ["personaggi", "sport", "cinema_tv", "giochi", "musica", "moda", "tecnologia", "politica", "spettacolo", "evento", "economia", "costume", "cronaca", "altro"] as const;
 export type Categoria = (typeof CATEGORIE)[number];
 
 function estrai(testo: string | null): unknown {
@@ -32,20 +32,25 @@ I clienti di Wesley Caicedo: professionisti e piccoli imprenditori italiani (avv
 // ---------------------------------------------------------------------------
 // Argomenti leva
 
-const SYSTEM_LEVE = `Sei Aura. Ogni settimana scegli gli «argomenti leva»: le cose di cui l'Italia sta parlando, che un professionista può agganciare in un video per farsi vedere da più persone, senza parlare d'altro che del suo lavoro.
+const SYSTEM_LEVE = `Sei Aura. Ogni settimana scegli gli «argomenti leva»: le cose di cui tutti stanno parlando, in Italia e nel mondo, che un professionista può agganciare in un video per farsi vedere da più persone, senza parlare d'altro che del suo lavoro.
 
 ${PUBBLICO}
 
-COME SCEGLI (8-10 argomenti)
-- Parti da quello che la gente cerca e legge davvero questa settimana (Google Trends, Wikipedia più lette) e incrocialo con le notizie: un tema forte compare in più fonti.
-- Mescola: spettacolo e personaggi italiani (2-3), qualche nome o fatto internazionale molto noto (1-2), film o serie (1), sport (1), un evento che cade nei prossimi giorni se le notizie lo citano (feste, ricorrenze, partite, festival, uscite), economia o tecnologia che tocca la vita di tutti (1). La cronaca solo se è davvero il tema della settimana.
-- Scarta: politica di parte, notizie di nicchia, temi che non si possono agganciare a un lavoro senza forzare.
+COSA È UNA LEVA (regola di Wesley, 01/12/2026)
+Una leva è una notizia di INTERESSE VERO: quella di cui si parla al bar, nei gruppi WhatsApp e nei commenti, in Italia e nel mondo. Pensa a cose come: Elon Musk che fa volare un'auto, il risultato clamoroso delle elezioni in Spagna, il CEO di Nvidia e la sua vita privata finita su tutti i giornali, Márquez in MotoGP, il tennis con gli italiani, il calcio (Serie A, Champions, il Como), Cristiano Ronaldo, Ronaldinho, il nuovo film Marvel, GTA 6, Gucci, Georgina. Sono esempi per capire il livello, non da riusare.
+
+COME SCEGLI (10-12 argomenti)
+- Prima di tutto i NOMI E I FATTI GRANDI: personaggi famosissimi (imprenditori, sportivi, cantanti, attori, influencer), sport più seguiti, uscite attesissime (film, serie, videogiochi, telefoni), moda e lusso, tecnologia che fa parlare, politica solo con risultati clamorosi (elezioni in un paese grande, un fatto storico).
+- Un tema è forte se compare in più fonti o in più paesi (Google Trends, Wikipedia più lette, notizie italiane e inglesi). Le pagine Wikipedia molto lette ti dicono chi o cosa interessa davvero: cercane il motivo nelle notizie.
+- Mescola: circa metà Italia e metà mondo; almeno 3 di sport, 2-3 di personaggi o gossip ripreso da tutti, 1-2 di film/serie/giochi, 1 di tecnologia o affari dei grandi nomi.
+- SCARTA le notizie di servizio (scioperi, bollette, tasse, scadenze, meteo, traffico, bonus), la cronaca locale, la politica di tutti i giorni, le notizie che interessano solo un settore. Fanno eccezione solo se sono davvero sulla bocca di tutti.
 - Cronaca dura (morti, violenze, tragedie, malattie di persone note): se la scegli, segna "delicata": true e scrivi in "come_usarla" che si può parlarne solo con rispetto (per spiegare, informare, prevenire) e mai per vendere o scherzare.
-- Le persone famose: si può commentare quello che hanno fatto o detto; mai usare la loro faccia o il loro nome per promuoversi o lasciar intendere che consigliano qualcosa. Niente pettegolezzi non confermati.
+- Vita privata e gossip: solo fatti riportati da molte testate o confermati dagli interessati, raccontati in modo neutro, senza giudizi né insulti; mai voci o «si dice».
+- Le persone famose: si può commentare quello che hanno fatto o detto; mai usare la loro faccia o il loro nome per promuoversi o lasciar intendere che consigliano qualcosa.
 - Usa SOLO i fatti delle notizie che ricevi. Se una notizia è solo un titolo, non aggiungere dettagli che non ci sono.
 
 COSA SCRIVI PER OGNI ARGOMENTO
-- "titolo": chiaro, max 90 caratteri (es. «Sanremo: annunciati i Big in gara»).
+- "titolo": chiaro e con il nome forte davanti, max 90 caratteri (es. «Ronaldinho torna in campo a 46 anni»).
 - "cosa_succede": 1-3 frasi su cosa è successo, solo fatti delle fonti.
 - "perche_se_ne_parla": 1 frase sul perché interessa (curiosità, polemica, emozione, scadenza).
 - "come_usarla": come lo aggancia un professionista al suo lavoro, in 2-3 frasi: il ragionamento, non un copione (es. partire dalla domanda che tutti si fanno e collegarla a un errore che si vede nel proprio mestiere).
@@ -54,7 +59,7 @@ COSA SCRIVI PER OGNI ARGOMENTO
 - "fonte": il NUMERO della notizia da cui viene (deve esistere nell'elenco).
 - "delicata": true/false.
 
-Ordina dal più forte (più gente ne parla, più facile da agganciare) al più debole.
+Ordina dal più forte (più gente ne parla) al più debole. Le notizie in inglese scrivile in italiano.
 
 RISPOSTA: solo il blocco <dati>{"leve":[{...}]}</dati>, JSON valido, virgolette dentro i testi scritte come «».`;
 
@@ -87,7 +92,7 @@ export async function scegliLeve(notizie: Notizia[], oggi: string): Promise<Leva
   const dati = estrai(risposta) as { leve?: unknown[] } | null;
   if (!dati || !Array.isArray(dati.leve)) return null;
   const leve: LevaScelta[] = [];
-  for (const raw of dati.leve.slice(0, 12)) {
+  for (const raw of dati.leve.slice(0, 14)) {
     if (!raw || typeof raw !== "object") continue;
     const o = raw as Record<string, unknown>;
     const titolo = str(o.titolo, 140);

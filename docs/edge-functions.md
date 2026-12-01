@@ -133,6 +133,9 @@ alle 06:30 UTC (`skool-novita`) o a mano dal team; `--no-verify-jwt`. Attore `AP
 `SKOOL_COOKIES` delle lezioni; si tengono i post delle ultime 24 ore. Forma di un post (verificata il 01/12/2026):
 `id`, `name` (slug del link `skool.com/<community>/<name>`), `metadata.title`, `metadata.content`,
 `user.firstName`/`lastName`, `createdAt`; niente contatori. Tabella `skool_novita` (migrazione `20261201000121`):
-titolo, anteprima ≤ 280 caratteri senza markdown, autore, link; lettura clienti + team; i post più vecchi di 7
-giorni si cancellano. Attore o cookie che non vanno → Telegram «🚨 URGENTE». Costo: ~0,005 $ di avvio + ~0,004 $
+titolo, anteprima ≤ 280 caratteri senza markdown, autore, categoria, link; lettura clienti + team; i post più
+vecchi di 7 giorni si cancellano, le «wins» (categoria «🏆| le tue Wins!») dopo 30. La categoria viene da `labelId`:
+i nomi si leggono dalla pagina della community quando riesce (di solito Skool la blocca dal server), altrimenti da
+`CATEGORIE_NOTE` nel codice (lette il 01/12/2026 dal Chrome di Wesley): una categoria nuova va aggiunta lì. La
+dashboard mostra in ordine: community ultime 24 ore, ultime wins, nuove lezioni e live (da `lezioni`, 7 giorni). Attore o cookie che non vanno → Telegram «🚨 URGENTE». Costo: ~0,005 $ di avvio + ~0,004 $
 a post (pochi centesimi al giorno). Al team la risposta include i nomi dei campi del primo post (`chiavi`).

@@ -26,6 +26,7 @@ const SchedaPage = lazy(() => import("@/features/area/pages/SchedaPage"));
 const BenvenutoPage = lazy(() => import("@/features/area/pages/BenvenutoPage"));
 const DashboardClientePage = lazy(() => import("@/features/area/pages/DashboardClientePage"));
 const TendenzeClientePage = lazy(() => import("@/features/tendenze/pages/TendenzeClientePage"));
+const LeveClientePage = lazy(() => import("@/features/tendenze/pages/LeveClientePage"));
 const WorkflowPage = lazy(() => import("@/features/area/pages/WorkflowPage"));
 const StiliPage = lazy(() => import("@/features/area/pages/StiliPage"));
 const CreaIdeePage = lazy(() => import("@/features/area/pages/CreaIdeePage"));
@@ -206,6 +207,7 @@ export function AppRoutes() {
         >
           <Route path="/area/dashboard" element={<DashboardClientePage />} />
           <Route path="/area/tendenze" element={<TendenzeClientePage />} />
+          <Route path="/area/leve" element={<LeveClientePage />} />
           <Route path="/area/workflow" element={<WorkflowPage />} />
           {/* La pagina Numeri è tolta il 26/11/2026: i vecchi link portano al percorso. */}
           <Route path="/area/pubblicazioni" element={<Navigate to="/area/dashboard" replace />} />
