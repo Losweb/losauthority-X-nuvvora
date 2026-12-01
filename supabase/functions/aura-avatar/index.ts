@@ -95,8 +95,8 @@ async function turno(admin: SupabaseClient, clienteId: string, auraId: string, e
   // Stop esplicito ({ azione: "ferma" }): la riga non è più in corso, la risposta si scarta e non tocca la mappa.
   const { data: ancora } = await admin.from("avatar_mappa_messaggi").select("stato").eq("id", auraId).maybeSingle();
   if ((ancora as { stato: string } | null)?.stato !== "in_corso") throw new HttpError(499, "Fermata dal cliente.");
-  const { risposta, dati: nuovi, motivo, grezzo } = estraiDati(testo);
-  if (motivo !== "ok") await logError(`aura-avatar:dati_${motivo}`, `Blocco <dati> ${motivo}`, { mappa: mappa.id, estratto: grezzo.slice(0, 500) }, { silent: true });
+  const { risposta, dati: nuovi, motivo, grezzo, errore } = estraiDati(testo);
+  if (motivo !== "ok") await logError(`aura-avatar:dati_${motivo}`, `Blocco <dati> ${motivo}`, { mappa: mappa.id, errore, estratto: grezzo.slice(0, 500), fine: grezzo.slice(-300) }, { silent: true });
   await applicaDati(admin, mappa, schede, nuovi, ANTHROPIC_MODEL);
   const contenuto = risposta || "Ho aggiornato la mappa qui accanto.";
   const { error } = await admin.from("avatar_mappa_messaggi").update({ stato: "completato", contenuto, errore: null }).eq("id", auraId);

@@ -8,6 +8,7 @@ import { leggiMateriale, nomeCliente, renderScheda } from "./materiale.ts";
 import { bloccoPosizionamento } from "./posizionamento/blocco.ts";
 import { bloccoFondamenta } from "../aura-idee/fondamenta.ts";
 import { fattiVeri } from "../aura-stories/dati.ts";
+import { riparaVirgolette } from "./json.ts";
 
 export interface FondamentaCliente {
   nome: string;
@@ -42,42 +43,6 @@ export function testoFondamenta(f: FondamentaCliente): string {
     .join("\n\n");
 }
 
-/**
- * Ripara gli errori tipici del JSON scritto dal modello: virgole prima di } o ], virgolette doppie
- * dentro un testo (una " che non apre né chiude una stringa si protegge con \").
- */
-export function riparaJson(t: string): string {
-  const senzaVirgole = t.replace(/,(\s*[}\]])/g, "$1");
-  let fuori = "";
-  let inStringa = false;
-  for (let i = 0; i < senzaVirgole.length; i++) {
-    const c = senzaVirgole[i];
-    if (c === "\\" && inStringa) {
-      fuori += c + (senzaVirgole[i + 1] ?? "");
-      i++;
-      continue;
-    }
-    if (c === '"') {
-      if (!inStringa) {
-        inStringa = true;
-      } else {
-        // Chiude la stringa solo se dopo viene , : } ] (o la fine): altrimenti è una virgoletta del testo.
-        const dopo = senzaVirgole.slice(i + 1).match(/^\s*([,:}\]]|$)/);
-        if (dopo) inStringa = false;
-        else {
-          fuori += '\\"';
-          continue;
-        }
-      }
-    } else if (inStringa && (c === "\n" || c === "\r")) {
-      fuori += c === "\n" ? "\\n" : "";
-      continue;
-    }
-    fuori += c;
-  }
-  return fuori;
-}
-
 /** Estrae il JSON dal blocco <dati> (o il primo oggetto della risposta). null se non si legge nemmeno riparato. */
 export function estraiDati(testo: string | null): unknown {
   if (!testo) return null;
@@ -88,7 +53,7 @@ export function estraiDati(testo: string | null): unknown {
     return JSON.parse(grezzo);
   } catch {
     try {
-      return JSON.parse(riparaJson(grezzo));
+      return JSON.parse(riparaVirgolette(grezzo));
     } catch {
       return null;
     }

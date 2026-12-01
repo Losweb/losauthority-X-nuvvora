@@ -6,6 +6,7 @@
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { type Fermo, pulisciFermo, pulisciScheda, type SchedaOfferta, voce } from "../_shared/offerta/forma.ts";
+import { leggiJsonModello } from "../_shared/json.ts";
 import { logError } from "../_shared/log.ts";
 import { notifyTelegram } from "../_shared/telegram.ts";
 
@@ -32,7 +33,7 @@ export interface DatiTurno {
 
 export type MotivoDati = "ok" | "nessun_blocco" | "json_invalido";
 
-export function estraiDati(testo: string): { risposta: string; dati: DatiTurno; motivo: MotivoDati; grezzo: string } {
+export function estraiDati(testo: string): { risposta: string; dati: DatiTurno; motivo: MotivoDati; grezzo: string; errore?: string } {
   const vuoti: DatiTurno = { fraseApprovata: false, fine: false, scheda: {} };
   const pulisci = (t: string) => t.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s+/gm, "").trim();
   const apre = testo.indexOf("<dati>");
@@ -40,15 +41,11 @@ export function estraiDati(testo: string): { risposta: string; dati: DatiTurno; 
   const chiude = testo.indexOf("</dati>", apre);
   const grezzo = chiude > apre ? testo.slice(apre + 6, chiude) : testo.slice(apre + 6);
   const risposta = pulisci(`${testo.slice(0, apre)}\n${chiude > apre ? testo.slice(chiude + 7) : ""}`);
-  const a = grezzo.indexOf("{");
-  const b = grezzo.lastIndexOf("}");
-  let j: Record<string, unknown>;
-  try {
-    if (a === -1 || b <= a) throw new Error("niente JSON");
-    j = JSON.parse(grezzo.slice(a, b + 1));
-  } catch {
-    return { risposta, dati: vuoti, motivo: "json_invalido", grezzo };
-  }
+  // Le virgolette dentro i testi (frasi vere, «…») rompevano il blocco e il turno andava perso (01/12/2026).
+  const letto = leggiJsonModello(grezzo);
+  if (!letto.json) return { risposta, dati: vuoti, motivo: "json_invalido", grezzo, errore: letto.errore ?? undefined };
+  if (letto.riparato) console.warn(`[aura-offerta] blocco <dati> riparato: ${letto.errore}`);
+  const j = letto.json;
   const d: DatiTurno = { fraseApprovata: j.frase_approvata === true, fine: j.fine === true, scheda: pulisciScheda(j.scheda) };
   const p = Number(j.passo);
   if (Number.isInteger(p) && p >= 0 && p <= 7) d.passo = p;

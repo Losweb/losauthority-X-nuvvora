@@ -14,6 +14,7 @@ import {
   pulisciPartenza,
   pulisciScheda,
 } from "../_shared/avatar/forma.ts";
+import { leggiJsonModello } from "../_shared/json.ts";
 import { logError } from "../_shared/log.ts";
 
 export type RigaMappa = CampiMappa & { id: string; cliente_id: string; passo: Passo; stato: string; convertita: boolean };
@@ -30,7 +31,7 @@ export interface DatiTurno {
 export type MotivoDati = "ok" | "nessun_blocco" | "json_invalido";
 
 /** Separa il testo per il cliente dal blocco <dati>; il testo arriva comunque anche se il blocco manca o è rotto. */
-export function estraiDati(testo: string): { risposta: string; dati: DatiTurno; motivo: MotivoDati; grezzo: string } {
+export function estraiDati(testo: string): { risposta: string; dati: DatiTurno; motivo: MotivoDati; grezzo: string; errore?: string } {
   const vuoti: DatiTurno = { mappa: {}, schede: {} };
   // Niente grassetti né titoli; le tabelle con | restano (il frontend le disegna).
   const pulisci = (t: string) => t.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s+/gm, "").trim();
@@ -39,15 +40,11 @@ export function estraiDati(testo: string): { risposta: string; dati: DatiTurno; 
   const chiude = testo.indexOf("</dati>", apre);
   const grezzo = chiude > apre ? testo.slice(apre + 6, chiude) : testo.slice(apre + 6);
   const risposta = pulisci(`${testo.slice(0, apre)}\n${chiude > apre ? testo.slice(chiude + 7) : ""}`);
-  const a = grezzo.indexOf("{");
-  const b = grezzo.lastIndexOf("}");
-  let json: Record<string, unknown>;
-  try {
-    if (a === -1 || b <= a) throw new Error("niente JSON");
-    json = JSON.parse(grezzo.slice(a, b + 1));
-  } catch {
-    return { risposta, dati: vuoti, motivo: "json_invalido", grezzo };
-  }
+  // Le virgolette dentro i testi (frasi vere, «…») rompevano il blocco e il turno andava perso (01/12/2026).
+  const letto = leggiJsonModello(grezzo);
+  if (!letto.json) return { risposta, dati: vuoti, motivo: "json_invalido", grezzo, errore: letto.errore ?? undefined };
+  if (letto.riparato) console.warn(`[aura-avatar] blocco <dati> riparato: ${letto.errore}`);
+  const json = letto.json;
   const dati: DatiTurno = { mappa: pulisciMappa(json.mappa), schede: {} };
   if ((PASSI as readonly string[]).includes(json.passo as string)) dati.passo = json.passo as Passo;
   if (Array.isArray(json.partenze) && json.partenze.length > 0) dati.partenze = json.partenze.slice(0, 3).map(pulisciPartenza);

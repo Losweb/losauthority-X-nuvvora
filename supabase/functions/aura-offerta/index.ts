@@ -111,8 +111,8 @@ async function turno(admin: SupabaseClient, clienteId: string, auraId: string, e
   // Stop esplicito ({ azione: "ferma" }): la riga non è più in corso, la risposta si scarta e non tocca l'offerta.
   const { data: ancora } = await admin.from("offerta_messaggi").select("stato").eq("id", auraId).maybeSingle();
   if ((ancora as { stato: string } | null)?.stato !== "in_corso") throw new HttpError(499, "Fermata dal cliente.");
-  const { risposta, dati, motivo, grezzo } = estraiDati(testo);
-  if (motivo !== "ok") await logError(`aura-offerta:dati_${motivo}`, `Blocco <dati> ${motivo}`, { offerta: o.id, estratto: grezzo.slice(0, 500) }, { silent: true });
+  const { risposta, dati, motivo, grezzo, errore } = estraiDati(testo);
+  if (motivo !== "ok") await logError(`aura-offerta:dati_${motivo}`, `Blocco <dati> ${motivo}`, { offerta: o.id, errore, estratto: grezzo.slice(0, 500), fine: grezzo.slice(-300) }, { silent: true });
   await applicaDati(admin, o, dati, nome);
   const contenuto = risposta || "Ho aggiornato la scheda qui accanto.";
   const { error } = await admin.from("offerta_messaggi").update({ stato: "completato", contenuto, errore: null }).eq("id", auraId);
