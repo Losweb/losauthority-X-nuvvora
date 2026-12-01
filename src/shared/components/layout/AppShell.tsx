@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Clapperboard, FileSignature, KanbanSquare, LayoutGrid, Plug, Plus, ShieldAlert, Tag, Tags, TrendingUp, UserCog, Users } from "lucide-react";
+import { BookOpen, Clapperboard, FileSignature, Flame, KanbanSquare, LayoutGrid, Plug, Plus, ShieldAlert, Tag, Tags, TrendingUp, UserCog, Users } from "lucide-react";
 import { useAuth, esFinance, esTeam, etichettaRuolo, PassaAccountPersonale } from "@/features/auth";
 import { NuovoLeadRapido } from "@/features/pipeline";
 import { Button } from "@/shared/components/ui/button";
@@ -23,6 +23,7 @@ const VOCI_PRINCIPALI: VoceNav[] = [
   { href: "/offerte", label: "Offerte", icon: Tag, soloAdmin: true },
   { href: "/lezioni", label: "Lezioni", icon: BookOpen },
   { href: "/skool-video", label: "Skool Video", icon: Clapperboard },
+  { href: "/tendenze", label: "Tendenze", icon: Flame },
 ];
 
 const VOCI_SECONDARIE: VoceNav[] = [
@@ -48,6 +49,7 @@ const TITOLI: Array<[string, string]> = [
   ["/staff", "Staff"],
   ["/tag", "Tag"],
   ["/errori", "Errori"],
+  ["/tendenze", "Tendenze"],
 ];
 
 function titoloPer(pathname: string): string {

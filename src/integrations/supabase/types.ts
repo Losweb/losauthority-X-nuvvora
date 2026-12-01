@@ -3725,6 +3725,51 @@ export type Database = {
           },
         ]
       }
+      skool_novita: {
+        Row: {
+          anteprima: string | null
+          autore: string | null
+          categoria: string | null
+          commenti: number | null
+          created_at: string
+          id: string
+          mi_piace: number | null
+          post_id: string
+          pubblicato_il: string
+          titolo: string
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          anteprima?: string | null
+          autore?: string | null
+          categoria?: string | null
+          commenti?: number | null
+          created_at?: string
+          id?: string
+          mi_piace?: number | null
+          post_id: string
+          pubblicato_il: string
+          titolo: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          anteprima?: string | null
+          autore?: string | null
+          categoria?: string | null
+          commenti?: number | null
+          created_at?: string
+          id?: string
+          mi_piace?: number | null
+          post_id?: string
+          pubblicato_il?: string
+          titolo?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
       skool_sessione: {
         Row: {
           aggiornata_il: string
@@ -4218,6 +4263,271 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      tendenze_leve: {
+        Row: {
+          categoria: string
+          come_usarla: string
+          cosa_succede: string
+          created_at: string
+          delicata: boolean
+          esempio: string | null
+          fonte_nome: string | null
+          fonte_url: string | null
+          id: string
+          nascosta: boolean
+          ordine: number
+          perche_se_ne_parla: string | null
+          settimana: string
+          titolo: string
+          updated_at: string
+        }
+        Insert: {
+          categoria: string
+          come_usarla: string
+          cosa_succede: string
+          created_at?: string
+          delicata?: boolean
+          esempio?: string | null
+          fonte_nome?: string | null
+          fonte_url?: string | null
+          id?: string
+          nascosta?: boolean
+          ordine?: number
+          perche_se_ne_parla?: string | null
+          settimana: string
+          titolo: string
+          updated_at?: string
+        }
+        Update: {
+          categoria?: string
+          come_usarla?: string
+          cosa_succede?: string
+          created_at?: string
+          delicata?: boolean
+          esempio?: string | null
+          fonte_nome?: string | null
+          fonte_url?: string | null
+          id?: string
+          nascosta?: boolean
+          ordine?: number
+          perche_se_ne_parla?: string | null
+          settimana?: string
+          titolo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tendenze_leve_settimana_fkey"
+            columns: ["settimana"]
+            isOneToOne: false
+            referencedRelation: "tendenze_settimane"
+            referencedColumns: ["settimana"]
+          },
+        ]
+      }
+      tendenze_impostazioni: {
+        Row: {
+          giorni: number
+          id: boolean
+          min_like_estero: number
+          min_like_italia: number
+          per_parola: number
+          quanti_estero: number
+          quanti_italia: number
+          updated_at: string
+        }
+        Insert: {
+          giorni?: number
+          id?: boolean
+          min_like_estero?: number
+          min_like_italia?: number
+          per_parola?: number
+          quanti_estero?: number
+          quanti_italia?: number
+          updated_at?: string
+        }
+        Update: {
+          giorni?: number
+          id?: boolean
+          min_like_estero?: number
+          min_like_italia?: number
+          per_parola?: number
+          quanti_estero?: number
+          quanti_italia?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tendenze_mestieri: {
+        Row: {
+          parole_estere: string[]
+          attivo: boolean
+          created_at: string
+          hashtag: string[]
+          id: string
+          nome: string
+          ordine: number
+          updated_at: string
+        }
+        Insert: {
+          parole_estere?: string[]
+          attivo?: boolean
+          created_at?: string
+          hashtag?: string[]
+          id?: string
+          nome: string
+          ordine?: number
+          updated_at?: string
+        }
+        Update: {
+          parole_estere?: string[]
+          attivo?: boolean
+          created_at?: string
+          hashtag?: string[]
+          id?: string
+          nome?: string
+          ordine?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tendenze_settimane: {
+        Row: {
+          apify_runs: Json
+          avvisato_il: string | null
+          avviata_il: string | null
+          created_at: string
+          errore: string | null
+          leve_stato: string
+          settimana: string
+          updated_at: string
+          video_stato: string
+        }
+        Insert: {
+          apify_runs?: Json
+          avvisato_il?: string | null
+          avviata_il?: string | null
+          created_at?: string
+          errore?: string | null
+          leve_stato?: string
+          settimana: string
+          updated_at?: string
+          video_stato?: string
+        }
+        Update: {
+          apify_runs?: Json
+          avvisato_il?: string | null
+          avviata_il?: string | null
+          created_at?: string
+          errore?: string | null
+          leve_stato?: string
+          settimana?: string
+          updated_at?: string
+          video_stato?: string
+        }
+        Relationships: []
+      }
+      tendenze_video: {
+        Row: {
+          estero: boolean
+          trascrizione: string | null
+          autore: string | null
+          codice: string
+          come_rifarlo: string | null
+          commenti: number | null
+          copertina_path: string | null
+          created_at: string
+          creato_da: string | null
+          didascalia: string | null
+          errore: string | null
+          gancio: string | null
+          id: string
+          lettura_avviata_il: string | null
+          mestiere: string | null
+          mi_piace: number | null
+          nascosto: boolean
+          ordine: number
+          origine: string
+          perche_funziona: string | null
+          piattaforma: string
+          pubblicato_il: string | null
+          settimana: string
+          stato: string
+          tentativi: number
+          updated_at: string
+          url: string
+          visualizzazioni: number | null
+        }
+        Insert: {
+          estero?: boolean
+          trascrizione?: string | null
+          autore?: string | null
+          codice: string
+          come_rifarlo?: string | null
+          commenti?: number | null
+          copertina_path?: string | null
+          created_at?: string
+          creato_da?: string | null
+          didascalia?: string | null
+          errore?: string | null
+          gancio?: string | null
+          id?: string
+          lettura_avviata_il?: string | null
+          mestiere?: string | null
+          mi_piace?: number | null
+          nascosto?: boolean
+          ordine?: number
+          origine: string
+          perche_funziona?: string | null
+          piattaforma: string
+          pubblicato_il?: string | null
+          settimana?: string
+          stato?: string
+          tentativi?: number
+          updated_at?: string
+          url: string
+          visualizzazioni?: number | null
+        }
+        Update: {
+          estero?: boolean
+          trascrizione?: string | null
+          autore?: string | null
+          codice?: string
+          come_rifarlo?: string | null
+          commenti?: number | null
+          copertina_path?: string | null
+          created_at?: string
+          creato_da?: string | null
+          didascalia?: string | null
+          errore?: string | null
+          gancio?: string | null
+          id?: string
+          lettura_avviata_il?: string | null
+          mestiere?: string | null
+          mi_piace?: number | null
+          nascosto?: boolean
+          ordine?: number
+          origine?: string
+          perche_funziona?: string | null
+          piattaforma?: string
+          pubblicato_il?: string | null
+          settimana?: string
+          stato?: string
+          tentativi?: number
+          updated_at?: string
+          url?: string
+          visualizzazioni?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tendenze_video_settimana_fkey"
+            columns: ["settimana"]
+            isOneToOne: false
+            referencedRelation: "tendenze_settimane"
+            referencedColumns: ["settimana"]
+          },
+        ]
       }
       tipologie_contenuto: {
         Row: {

@@ -21,6 +21,18 @@ export function adminClient(): SupabaseClient {
   });
 }
 
+/** true se il token (già verificato da `getUser`) è stato emesso a un'app OAuth: ha il claim `client_id`. */
+function daAppCollegata(token: string): boolean {
+  try {
+    const parte = token.split(".")[1] ?? "";
+    const claims = JSON.parse(atob(parte.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(parte.length / 4) * 4, "=")));
+    return typeof claims?.client_id === "string" && claims.client_id !== "";
+  } catch {
+    // Non leggibile: per prudenza come un'app.
+    return true;
+  }
+}
+
 /** Chi sta chiamando (dal JWT dell'header Authorization). null se non loggato. */
 export async function chiamante(req: Request): Promise<Chiamante | null> {
   const auth = req.headers.get("Authorization") ?? "";
@@ -31,6 +43,9 @@ export async function chiamante(req: Request): Promise<Chiamante | null> {
   });
   const { data, error } = await userClient.auth.getUser();
   if (error || !data.user) return null;
+  // Token di un'app collegata con «Collega Claude» (OAuth, claim `client_id`): può usare solo il
+  // Workflow e le storie tramite il server MCP, mai le funzioni (migrazione 20261130000102).
+  if (daAppCollegata(auth.slice(7).trim())) return null;
   const { data: ruolo } = await adminClient()
     .from("user_roles")
     .select("id, email, nombre, rol")

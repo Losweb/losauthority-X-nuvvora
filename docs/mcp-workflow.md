@@ -49,6 +49,25 @@ Supabase Auth OAuth 2.1 (registrazione dinamica, PKCE) ──▶ /oauth/consent 
   query dopo il login; testi diversi per il team) e «Collega Claude» in `/area/claude` (cliente) e `/claude` (team) (indirizzo da copiare, istruzioni per claude.ai e
   Claude Code, collegamenti attivi con «Scollega» via `auth.oauth.listGrants/revokeGrant`).
 
+## Cosa può toccare un'app collegata (30/11/2026)
+
+Richiesta di Wesley: Claude deve vedere e gestire solo Workflow e storie, mai altri dati del sito o di altri clienti.
+Il token OAuth ha di suo gli stessi permessi di una sessione; lo si limita riconoscendolo dal claim `client_id`
+(le sessioni del sito non ce l'hanno). Migrazione `20261130000102_app_esterne_solo_workflow.sql`:
+
+- **API** (`pgrst.db_pre_request` = `controlli.app_collegate()`): con un token di un'app l'API risponde solo su
+  `contenuti`, `tipologie_contenuto`, `piano_stories`, `storie_calendario` e `user_roles`; ogni altra tabella, vista
+  e funzione `/rpc/…` dà 403 «Questa app può usare solo il Workflow e le storie». Le tabelle nuove sono chiuse da sole.
+- **Tabelle**: policy RESTRICTIVE «app collegate: niente» su tutte le altre tabelle di `public` (chiude anche gli
+  agganci tipo `contenuti?select=*,clienti(*)`); sulle quattro del Workflow le app non cancellano; su `user_roles`
+  leggono solo la propria riga e i clienti e non scrivono. **Tabella nuova**: aggiungere la stessa policy
+  (`using (not (select private.da_app_esterna()))`) se può essere agganciata da una delle quattro.
+- **File**: policy RESTRICTIVE su `storage.objects`, nessun file.
+- **Edge Function**: `chiamante()` in `_shared/supabase.ts` rifiuta i token con `client_id` (401): niente Aura,
+  niente funzioni del team.
+- Il server MCP è il solo ingresso pensato per le app; un cliente vede comunque solo il suo Workflow (RLS), il team
+  tutti i Workflow (scelta del 13/11/2026).
+
 ## Impostazioni di Supabase (dashboard)
 
 Authentication → **OAuth Server**: abilitato, *Authorization Path* `/oauth/consent`, **Allow Dynamic OAuth Apps**

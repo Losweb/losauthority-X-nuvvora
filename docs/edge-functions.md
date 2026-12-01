@@ -82,3 +82,57 @@ Regola per le funzioni nuove: passare sempre `utente`, mettere prima ciò che no
 4. Nel `context` di `logError` mai token, cookie o segreti.
 5. Le date sono istanti reali (`timestamptz`): il backend salva ISO UTC così com'è, il frontend formatta nel fuso del browser (Italia). Niente più "ora a muro salvata come UTC" del vecchio sistema.
 6. La fase del cliente avanza da sola ma non regredisce mai e non tocca `completato`.
+
+## tendenze (01/12/2026)
+
+Le «Tendenze della settimana» della dashboard del cliente (sezioni «Le idee della settimana» e «Argomenti leva
+della settimana»), gestite dal team in `/tendenze`. Escono il **sabato alle 19:00** (ora italiana): prima la RLS
+non le mostra ai clienti (`private.tendenze_visibile`). Tabelle in `20261201000103_tendenze_settimana.sql`.
+
+- **Chiamata**: pg_cron ogni 10 minuti (`tendenze`) e il trigger `tendenze_video_leggi` quando arriva un link
+  (CRON_SECRET, corpo `{}`), oppure il team: `{ azione: "leve" | "ricerca" | "giro", settimana }`.
+  Deploy con `--no-verify-jwt`.
+- **Giro**: (1) legge fino a 5 link `da_leggere` (presa in carico con `lettura_avviata_il`; Apify per link + Aura
+  `spiegaVideo`; 3 tentativi poi `errore`); (2) raccoglie una ricerca `in_corso` appena le run di Apify finiscono;
+  (3) il sabato dalle 07:00: argomenti leva (`faiLeve`, solo in un giro senza link), poi avvia la ricerca;
+  (4) dalle 17:00, se qualcosa manca, avviso.
+- **Argomenti leva** (`notizie.ts` + `aura.ts`): Google Trends IT (RSS), Google News IT (prima pagina,
+  spettacolo, sport, economia, tecnologia), Wikipedia italiana più letta negli ultimi 7 giorni; Opus 5.5 sceglie
+  8-10 argomenti con categoria, fatti, come usarla, esempio per un mestiere, fonte; `delicata` per la cronaca dura
+  (al cliente niente «Usala in un video»).
+- **Ricerca video** (`apify.ts`, dal 01/12/2026 solo Instagram): due run asincrone di `deepmine~instagram-reels-search`
+  (reel per parola, ordinati dai più recenti, con trascrizione del parlato), una con le parole italiane
+  (`tendenze_mestieri.hashtag`) e una con quelle straniere (`parole_estere`), con i filtri di `tendenze_impostazioni`
+  (gestionale → Tendenze → Ricerca e filtri): ultimi N giorni (7), «mi piace» minimi Italia (200) ed estero (1000),
+  reel per parola (15), quanti mostrarne (5 italiani, 10 stranieri). I reel scartati dai filtri non si pagano
+  (~0,65 $ ogni 1000 consegnati: una settimana costa pochi centesimi). Per mestiere e gruppo i primi 2 per «mi piace»;
+  Opus legge didascalia + trascrizione e sceglie N italiani e M stranieri (il numero lo garantisce il codice).
+  `tendenze_video.estero` e `trascrizione`. Se una ricerca non trova niente: Telegram urgente (abbassare i «mi piace»
+  o cambiare attore). Prima (prova del 01/12 notte) si usavano gli hashtag su Instagram e TikTok: ~4,3 $ a settimana
+  e molti video vecchi o stranieri.
+- **Link di Wesley**: `apify~instagram-scraper` (directUrls) e `xmolodtsov~tiktok-search-scraper` (videoUrls).
+  Un video di Wesley entra una volta sola (indice unico su piattaforma + codice). La cartella Instagram «alunni»
+  la legge il compito pianificato di Claude «tendenze-salvati-alunni» (sabato 06:00, Chrome di Wesley con
+  Instagram aperto, insert via SQL).
+- **Niente copie dei contenuti degli altri** (01/12/2026, per restare in regola): i video si guardano con il lettore
+  ufficiale di Instagram/TikTok direttamente nella scheda (`CardVideo`, iframe `instagram.com/p/<codice>/embed/`, con
+  `LettoreVideo` come finestra di riserva), non si scaricano; non si salvano copertine (il bucket `tendenze` è vuoto e la funzione lo svuota a ogni giro), né didascalie
+  né trascrizioni (Aura le legge solo al momento). Aura scrive gancio e «come lo rifai» con parole sue, senza ricopiare
+  il copione dell'originale; ai clienti la riga «I video appartengono ai loro autori: usali come ispirazione».
+- **Allarmi**: se un attore di Apify fallisce (HTTP, stato della run, dataset vuoto), se le notizie non si
+  leggono o se Aura non risponde → Telegram «🚨 URGENTE», al massimo uno all'ora per tipo (`error_log`
+  scope `tendenze:*`). Gli attori si cambiano con i secret `APIFY_TENDENZE_IG_RICERCA`, `APIFY_TENDENZE_IG_LINK`,
+  `APIFY_TENDENZE_TT_LINK`.
+- Rifare argomenti o ricerca sostituisce quelli della settimana (anche le voci nascoste a mano).
+
+## skool-novita (01/12/2026)
+
+«Novità su Skool» nella dashboard del cliente: i post della community delle ultime 24 ore. pg_cron ogni mattina
+alle 06:30 UTC (`skool-novita`) o a mano dal team; `--no-verify-jwt`. Attore `APIFY_SKOOL_ACTOR`
+(`memo23/skool-posts-with-comments-scraper`) con `tab: community`, `itemStartDate` = due giorni fa, gli stessi
+`SKOOL_COOKIES` delle lezioni; si tengono i post delle ultime 24 ore. Forma di un post (verificata il 01/12/2026):
+`id`, `name` (slug del link `skool.com/<community>/<name>`), `metadata.title`, `metadata.content`,
+`user.firstName`/`lastName`, `createdAt`; niente contatori. Tabella `skool_novita` (migrazione `20261201000121`):
+titolo, anteprima ≤ 280 caratteri senza markdown, autore, link; lettura clienti + team; i post più vecchi di 7
+giorni si cancellano. Attore o cookie che non vanno → Telegram «🚨 URGENTE». Costo: ~0,005 $ di avvio + ~0,004 $
+a post (pochi centesimi al giorno). Al team la risposta include i nomi dei campi del primo post (`chiavi`).

@@ -20,10 +20,12 @@ const StaffPage = lazy(() => import("@/features/staff/pages/StaffPage"));
 const NuovoStaffPage = lazy(() => import("@/features/staff/pages/NuovoStaffPage"));
 const TagPage = lazy(() => import("@/features/tag/pages/TagPage"));
 const ErroriPage = lazy(() => import("@/features/errori/pages/ErroriPage"));
+const TendenzePage = lazy(() => import("@/features/tendenze/pages/TendenzePage"));
 const AreaPage = lazy(() => import("@/features/area/pages/AreaPage"));
 const SchedaPage = lazy(() => import("@/features/area/pages/SchedaPage"));
 const BenvenutoPage = lazy(() => import("@/features/area/pages/BenvenutoPage"));
 const DashboardClientePage = lazy(() => import("@/features/area/pages/DashboardClientePage"));
+const TendenzeClientePage = lazy(() => import("@/features/tendenze/pages/TendenzeClientePage"));
 const WorkflowPage = lazy(() => import("@/features/area/pages/WorkflowPage"));
 const StiliPage = lazy(() => import("@/features/area/pages/StiliPage"));
 const CreaIdeePage = lazy(() => import("@/features/area/pages/CreaIdeePage"));
@@ -106,6 +108,7 @@ export function AppRoutes() {
           <Route path="/tag" element={<TagPage />} />
           <Route path="/claude" element={<CollegaClaudePage />} />
           <Route path="/errori" element={<ErroriPage />} />
+          <Route path="/tendenze" element={<TendenzePage />} />
           <Route
             path="/finance"
             element={
@@ -202,6 +205,7 @@ export function AppRoutes() {
           }
         >
           <Route path="/area/dashboard" element={<DashboardClientePage />} />
+          <Route path="/area/tendenze" element={<TendenzeClientePage />} />
           <Route path="/area/workflow" element={<WorkflowPage />} />
           {/* La pagina Numeri è tolta il 26/11/2026: i vecchi link portano al percorso. */}
           <Route path="/area/pubblicazioni" element={<Navigate to="/area/dashboard" replace />} />
