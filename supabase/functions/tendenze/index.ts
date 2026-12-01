@@ -20,7 +20,7 @@ import { logError } from "../_shared/log.ts";
 import { rigaLink, sitoGestionale } from "../_shared/sito.ts";
 import { ATTORI, avviaRun, daInstagram, daRicercaReel, daTiktok, ErroreApify, itemsDataset, runSincrona, statoRun, type RunAvviata, type VideoLetto } from "./apify.ts";
 import { leggiNotizie } from "./notizie.ts";
-import { scegliLeve, scegliVideo, spiegaVideo, type Spiegazione } from "./aura.ts";
+import { scegliLeve, scegliVideo, scriviAngoli, spiegaVideo, type Spiegazione } from "./aura.ts";
 
 /** Lavoro dopo la risposta: su Supabase la funzione resta viva finché finisce. */
 function inSottofondo(p: Promise<unknown>): void {
@@ -190,14 +190,44 @@ async function faiLeve(admin: Admin, settimana: string): Promise<void> {
     return;
   }
   await admin.from("tendenze_leve").delete().eq("settimana", settimana);
-  const righe = leve.map((l, i) => ({ ...l, fonte_url: l.fonte_url && l.fonte_url.length <= 2000 ? l.fonte_url : null, settimana, ordine: i }));
+  const righe = leve.map((l, i) => ({ ...l, fonte_url: l.fonte_url && l.fonte_url.length <= 2000 ? l.fonte_url : null, settimana, ordine: i, angoli: [] }));
   const { error } = await admin.from("tendenze_leve").insert(righe);
   if (error) {
     await admin.from("tendenze_settimane").update({ leve_stato: "errore", errore: `Argomenti non salvati: ${error.message}`.slice(0, 1000) }).eq("settimana", settimana);
     await logError("tendenze:leve", error, { settimana });
     return;
   }
-  await admin.from("tendenze_settimane").update({ leve_stato: "fatte", errore: mancanti.length ? `Fonti mancanti: ${mancanti.join("; ")}`.slice(0, 1000) : null }).eq("settimana", settimana);
+  // Primo passaggio fatto: il trigger `tendenze_leve_angoli` fa partire subito il secondo (cuore e angoli).
+  await admin.from("tendenze_settimane").update({ leve_stato: "angoli", errore: mancanti.length ? `Fonti mancanti: ${mancanti.join("; ")}`.slice(0, 1000) : null }).eq("settimana", settimana);
+}
+
+/** Secondo passaggio: per ogni leva il cuore della notizia e 3 angoli (Opus, ragionamento alto). */
+async function faiAngoli(admin: Admin, settimana: string, statoLetto: string, aggiornataIl: string): Promise<void> {
+  // Presa in carico: passa solo chi ha letto lo stesso stato (due giri insieme non scrivono due volte).
+  const { data: presa } = await admin
+    .from("tendenze_settimane")
+    .update({ leve_stato: "angoli_in_corso" })
+    .eq("settimana", settimana)
+    .eq("leve_stato", statoLetto)
+    .eq("updated_at", aggiornataIl)
+    .select("settimana");
+  if (!presa?.length) return;
+  const { data: leve, error } = await admin.from("tendenze_leve").select("id, titolo, cosa_succede, perche_se_ne_parla, delicata").eq("settimana", settimana).order("ordine");
+  if (error) throw error;
+  const angoli = leve?.length ? await scriviAngoli(leve) : null;
+  if (!angoli) {
+    await admin.from("tendenze_settimane").update({ leve_stato: "errore", errore: "Aura non ha scritto gli angoli delle leve" }).eq("settimana", settimana);
+    await allarme(admin, "leve", "Aura non è riuscita a scrivere gli angoli degli argomenti leva (riprova dal gestionale).");
+    return;
+  }
+  for (const a of angoli) {
+    const leva = leve![a.indice];
+    await admin.from("tendenze_leve").update({ cuore: a.cuore, come_usarla: a.come_usarla || null, angoli: a.angoli, esempio: a.angoli[0]?.esempio ?? null }).eq("id", leva.id);
+  }
+  // Le leve senza angoli (Aura le ha saltate) non si mostrano: meglio poche e buone.
+  const senza = leve!.filter((_, i) => !angoli.some((a) => a.indice === i)).map((l) => l.id);
+  if (senza.length) await admin.from("tendenze_leve").update({ nascosta: true }).in("id", senza);
+  await admin.from("tendenze_settimane").update({ leve_stato: "fatte" }).eq("settimana", settimana);
 }
 
 // ---------------------------------------------------------------------------
@@ -399,6 +429,24 @@ async function giro(admin: Admin): Promise<Record<string, unknown>> {
   await togliCopertineVecchie(admin);
   await togliSettimaneVecchie(admin);
   const fatto: Record<string, unknown> = { link: await leggiLink(admin) };
+
+  // Secondo passaggio delle leve (cuore e angoli): appena le notizie sono scelte, in qualsiasi giorno.
+  const { data: daAngoli } = await admin.from("tendenze_settimane").select("settimana, leve_stato, updated_at").in("leve_stato", ["angoli", "angoli_in_corso"]).limit(1);
+  const angoliPronti = daAngoli?.[0] && (daAngoli[0].leve_stato === "angoli" || Date.now() - Date.parse(daAngoli[0].updated_at as string) > 10 * 60_000);
+  if (angoliPronti && (fatto.link as number) === 0 && Date.now() - inizio < 10_000) {
+    await faiAngoli(admin, daAngoli![0].settimana as string, daAngoli![0].leve_stato as string, daAngoli![0].updated_at as string);
+    fatto.angoli = true;
+    return fatto;
+  }
+
+  // Argomenti da rifare per una settimana già uscita (rimessa «da fare» dal team): si rifanno subito.
+  const oggiRoma = oraRoma().data;
+  const { data: daRifare } = await admin.from("tendenze_settimane").select("settimana").eq("leve_stato", "da_fare").lt("settimana", oggiRoma).limit(1);
+  if (daRifare?.length && (fatto.link as number) === 0 && Date.now() - inizio < 10_000) {
+    await faiLeve(admin, daRifare[0].settimana as string);
+    fatto.leve = true;
+    return fatto;
+  }
 
   // Ricerche partite (anche a mano dal gestionale): si raccolgono appena finiscono.
   const { data: inCorso } = await admin.from("tendenze_settimane").select("settimana, apify_runs").eq("video_stato", "in_corso").limit(1);

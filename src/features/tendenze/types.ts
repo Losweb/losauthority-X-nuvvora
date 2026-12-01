@@ -29,6 +29,8 @@ export const ETICHETTA_CATEGORIA: Record<string, string> = {
 export const ETICHETTA_STATO_LAVORO: Record<string, string> = {
   da_fare: "da fare",
   in_corso: "in corso",
+  angoli: "notizie scelte, angoli in arrivo",
+  angoli_in_corso: "Aura scrive gli angoli",
   fatte: "pronti",
   fatti: "pronti",
   errore: "non riusciti",
@@ -56,9 +58,31 @@ export function spuntoVideo(v: VideoTendenza): string {
   ].filter(Boolean).join("\n").slice(0, 500);
 }
 
-/** Testo per Idea Script quando il cliente vuole usare un argomento leva. */
-export function spuntoLeva(l: Leva): string {
-  return [`Voglio fare un video agganciandomi a questo argomento della settimana: ${l.titolo}.`, l.cosa_succede, `Idea: ${l.come_usarla}`]
+/** Un angolo di una leva (scritto da Aura nel secondo passaggio). */
+export interface AngoloLeva {
+  tipo: string;
+  idea: string;
+  esempio: string;
+}
+
+export function angoliDi(l: Leva): AngoloLeva[] {
+  return Array.isArray(l.angoli)
+    ? (l.angoli as unknown[]).flatMap((a) => {
+        if (!a || typeof a !== "object") return [];
+        const o = a as Record<string, unknown>;
+        return typeof o.idea === "string" && typeof o.esempio === "string" ? [{ tipo: typeof o.tipo === "string" ? o.tipo : "Angolo", idea: o.idea, esempio: o.esempio }] : [];
+      })
+    : [];
+}
+
+/** Testo per Idea Script quando il cliente vuole usare un argomento leva (con l'angolo scelto, se c'è). */
+export function spuntoLeva(l: Leva, angolo?: AngoloLeva): string {
+  return [
+    `Voglio fare un video agganciandomi a questa notizia della settimana: ${l.titolo}.`,
+    l.cuore ? `Il cuore: ${l.cuore}` : l.cosa_succede,
+    angolo ? `Angolo «${angolo.tipo}»: ${angolo.idea}` : l.come_usarla ? `Idea: ${l.come_usarla}` : null,
+  ]
+    .filter(Boolean)
     .join("\n")
     .slice(0, 500);
 }

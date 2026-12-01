@@ -4266,8 +4266,10 @@ export type Database = {
       }
       tendenze_leve: {
         Row: {
+          angoli: Json
+          cuore: string | null
           categoria: string
-          come_usarla: string
+          come_usarla: string | null
           cosa_succede: string
           created_at: string
           delicata: boolean
@@ -4283,8 +4285,10 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          angoli?: Json
+          cuore?: string | null
           categoria: string
-          come_usarla: string
+          come_usarla?: string | null
           cosa_succede: string
           created_at?: string
           delicata?: boolean
@@ -4300,6 +4304,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          angoli?: Json
+          cuore?: string | null
           categoria?: string
           come_usarla?: string
           cosa_succede?: string

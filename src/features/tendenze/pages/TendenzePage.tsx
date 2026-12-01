@@ -86,7 +86,7 @@ export default function TendenzePage() {
             <Stato etichetta="Ricerca video" stato={s?.video_stato ?? "da_fare"} />
             {s?.errore ? <span className="text-destructive">{s.errore}</span> : null}
             <span className="ml-auto flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" disabled={avvia.isPending || s?.leve_stato === "in_corso"} onClick={() => avvia.mutate({ azione: "leve", settimana })}>
+              <Button size="sm" variant="outline" disabled={avvia.isPending || ["in_corso", "angoli", "angoli_in_corso"].includes(s?.leve_stato ?? "")} onClick={() => avvia.mutate({ azione: "leve", settimana })}>
                 <Newspaper aria-hidden />
                 {leve.length ? "Rifai gli argomenti" : "Scrivi gli argomenti adesso"}
               </Button>
@@ -156,7 +156,7 @@ function GruppoVideo({ titolo, video, onGuarda }: { titolo: string; video: Video
 function Stato({ etichetta, stato }: { etichetta: string; stato: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      {stato === "in_corso" ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <span className={cn("size-2 rounded-full", stato === "errore" ? "bg-destructive" : stato === "da_fare" ? "bg-muted-foreground/40" : "bg-emerald-500")} aria-hidden />}
+      {stato === "in_corso" || stato.startsWith("angoli") ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <span className={cn("size-2 rounded-full", stato === "errore" ? "bg-destructive" : stato === "da_fare" ? "bg-muted-foreground/40" : "bg-emerald-500")} aria-hidden />}
       {etichetta}: {ETICHETTA_STATO_LAVORO[stato] ?? stato}
     </span>
   );

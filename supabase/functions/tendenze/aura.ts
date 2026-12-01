@@ -44,17 +44,18 @@ COME SCEGLI (10-12 argomenti)
 - Un tema è forte se compare in più fonti o in più paesi (Google Trends, Wikipedia più lette, notizie italiane e inglesi). Le pagine Wikipedia molto lette ti dicono chi o cosa interessa davvero: cercane il motivo nelle notizie.
 - Mescola: circa metà Italia e metà mondo; almeno 3 di sport, 2-3 di personaggi o gossip ripreso da tutti, 1-2 di film/serie/giochi, 1 di tecnologia o affari dei grandi nomi.
 - SCARTA le notizie di servizio (scioperi, bollette, tasse, scadenze, meteo, traffico, bonus), la cronaca locale, la politica di tutti i giorni, le notizie che interessano solo un settore. Fanno eccezione solo se sono davvero sulla bocca di tutti.
-- Cronaca dura (morti, violenze, tragedie, malattie di persone note): se la scegli, segna "delicata": true e scrivi in "come_usarla" che si può parlarne solo con rispetto (per spiegare, informare, prevenire) e mai per vendere o scherzare.
+- Cronaca dura (morti, violenze, tragedie, malattie di persone note): se la scegli, segna "delicata": true (se ne potrà parlare solo con rispetto, per spiegare, informare o prevenire).
 - Vita privata e gossip: solo fatti riportati da molte testate o confermati dagli interessati, raccontati in modo neutro, senza giudizi né insulti; mai voci o «si dice».
 - Le persone famose: si può commentare quello che hanno fatto o detto; mai usare la loro faccia o il loro nome per promuoversi o lasciar intendere che consigliano qualcosa.
 - Usa SOLO i fatti delle notizie che ricevi. Se una notizia è solo un titolo, non aggiungere dettagli che non ci sono.
 
-COSA SCRIVI PER OGNI ARGOMENTO
-- "titolo": chiaro e con il nome forte davanti, max 90 caratteri (es. «Ronaldinho torna in campo a 46 anni»).
-- "cosa_succede": 1-3 frasi su cosa è successo, solo fatti delle fonti.
-- "perche_se_ne_parla": 1 frase sul perché interessa (curiosità, polemica, emozione, scadenza).
-- "come_usarla": come lo aggancia un professionista al suo lavoro, in 2-3 frasi: il ragionamento, non un copione (es. partire dalla domanda che tutti si fanno e collegarla a un errore che si vede nel proprio mestiere).
-- "esempio": UNA apertura di video concreta per un mestiere preso a caso (scrivi il mestiere), max 200 caratteri. Ogni argomento un mestiere diverso.
+IL LIVELLO GIUSTO (importante)
+Racconta la notizia come ne parla la gente, non come la scrive un sito di settore. La storia grande, non il dettaglio tecnico: «GTA 6: l'uscita più attesa di sempre fa ancora parlare», non «l'errore CE-108255-1 su PS5». Se nelle fonti c'è solo un dettaglio minore di un tema enorme, il tema è la leva e il dettaglio al massimo una frase. Niente codici, sigle o numeri che una persona normale non capirebbe.
+
+COSA SCRIVI PER OGNI ARGOMENTO (solo i fatti: gli agganci al lavoro li scrive un secondo passaggio)
+- "titolo": come lo direbbe un amico, con il nome forte davanti, max 80 caratteri.
+- "cosa_succede": 2-3 frasi semplici su cosa è successo e il contesto minimo per capirlo, solo fatti delle fonti.
+- "perche_se_ne_parla": il motivo UMANO per cui la gente ne parla (sorpresa, orgoglio, rabbia, nostalgia, invidia, paura, ammirazione, curiosità), 1-2 frasi.
 - "categoria": una tra ${CATEGORIE.join(", ")}.
 - "fonte": il NUMERO della notizia da cui viene (deve esistere nell'elenco).
 - "delicata": true/false.
@@ -68,21 +69,20 @@ export interface LevaScelta {
   titolo: string;
   cosa_succede: string;
   perche_se_ne_parla: string | null;
-  come_usarla: string;
-  esempio: string | null;
   fonte_url: string | null;
   fonte_nome: string | null;
   delicata: boolean;
 }
 
+/** Primo passaggio: le notizie della settimana, raccontate come ne parla la gente. */
 export async function scegliLeve(notizie: Notizia[], oggi: string): Promise<LevaScelta[] | null> {
   const elenco = notizie
     .map((n, i) => `${i + 1}. [${n.fonte}] ${n.titolo}${n.sorgente ? ` — ${n.sorgente}` : ""}${n.dettaglio ? ` (${n.dettaglio})` : ""}`)
     .join("\n");
   const risposta = await streamAnthropicText({
     system: SYSTEM_LEVE,
-    user: `Oggi è ${oggi}. Le notizie della settimana in Italia:\n\n${elenco}\n\nScegli gli argomenti leva.`,
-    maxTokens: 7000,
+    user: `Oggi è ${oggi}. Le notizie della settimana, in Italia e nel mondo:\n\n${elenco}\n\nScegli gli argomenti leva.`,
+    maxTokens: 6000,
     tag: "tendenze-leve",
     model: MODELLO,
     effort: "medium",
@@ -92,13 +92,12 @@ export async function scegliLeve(notizie: Notizia[], oggi: string): Promise<Leva
   const dati = estrai(risposta) as { leve?: unknown[] } | null;
   if (!dati || !Array.isArray(dati.leve)) return null;
   const leve: LevaScelta[] = [];
-  for (const raw of dati.leve.slice(0, 14)) {
+  for (const raw of dati.leve.slice(0, 12)) {
     if (!raw || typeof raw !== "object") continue;
     const o = raw as Record<string, unknown>;
     const titolo = str(o.titolo, 140);
     const cosa = str(o.cosa_succede, 700);
-    const come = str(o.come_usarla, 800);
-    if (titolo.length < 3 || !cosa || !come) continue;
+    if (titolo.length < 3 || !cosa) continue;
     const n = typeof o.fonte === "number" ? notizie[o.fonte - 1] : undefined;
     const categoria = (CATEGORIE as readonly string[]).includes(String(o.categoria)) ? (o.categoria as Categoria) : "altro";
     leve.push({
@@ -106,14 +105,104 @@ export async function scegliLeve(notizie: Notizia[], oggi: string): Promise<Leva
       titolo,
       cosa_succede: cosa,
       perche_se_ne_parla: str(o.perche_se_ne_parla, 500) || null,
-      come_usarla: come,
-      esempio: str(o.esempio, 400) || null,
       fonte_url: n?.url ?? null,
       fonte_nome: (n?.sorgente ?? n?.fonte ?? "").slice(0, 100) || null,
       delicata: o.delicata === true,
     });
   }
   return leve.length ? leve : null;
+}
+
+// ---------------------------------------------------------------------------
+// Secondo passaggio: il cuore della notizia e gli angoli
+
+const SYSTEM_ANGOLI = `Sei Aura. Hai le notizie della settimana di cui parlano tutti. Per ognuna trovi come un professionista può usarla in un video senza forzare: è la parte più difficile, prenditi il tempo per ragionare.
+
+${PUBBLICO}
+
+COME RAGIONI (nel tuo pensiero, per ogni notizia)
+1. IL CUORE. Prima di pensare a qualsiasi mestiere, chiediti: perché alla gente importa davvero? Cosa sente (orgoglio, invidia, nostalgia, rabbia, sollievo, ammirazione)? Qual è la morale o la tensione che tutti riconoscono, la verità universale dentro la notizia? Es.: un campione che torna dopo anni → «non è mai troppo tardi, ma il corpo presenta il conto»; un'uscita attesissima rimandata più volte → «l'attesa fa crescere il desiderio, ma solo se poi mantieni la promessa»; una squadra che vince senza la sua stella → «nessuno vince da solo».
+2. IL PONTE. Dal cuore, non dalla parola chiave, cerchi dove quella stessa verità si vede nel lavoro di un professionista e dei suoi clienti. Il ponte è il significato, non l'oggetto: se la notizia è sul tennis, l'aggancio non è «anche io gioco a tennis», è la verità che il tennis ha mostrato.
+3. LA PROVA DEL BAR. Leggi l'aggancio come se lo dicesse un professionista a un amico al bar. Se suona forzato, pubblicitario o costruito («Tutti parlano di X. Anche nel mio lavoro X…»), buttalo e cercane un altro. Meglio un aggancio semplice e vero che uno brillante e tirato.
+4. Scarta gli angoli banali (la prima cosa che viene in mente a tutti) e quelli che hanno bisogno di troppe spiegazioni.
+
+COSA SCRIVI PER OGNI NOTIZIA
+- "n": il numero della notizia.
+- "cuore": la verità universale o il sentimento comune, in 1-2 frasi semplici (max 220 caratteri).
+- "come_usarla": il ponte spiegato in 2 frasi: dal cuore della notizia al lavoro di chiunque abbia dei clienti.
+- "angoli": ESATTAMENTE 3 angoli DIVERSI tra loro, ognuno {"tipo", "idea", "esempio"}:
+   - "tipo": uno tra «La lezione» (la morale applicata al lavoro), «Controcorrente» (un'opinione che va contro quello che dicono tutti, con rispetto), «Dietro le quinte» (cosa c'è dietro, come nel tuo lavoro), «La domanda» (chiedi al pubblico, apre i commenti), «Il paragone» (la notizia come metafora di una situazione dei tuoi clienti).
+   - "idea": cosa dice il video in una frase (max 160 caratteri).
+   - "esempio": la frase d'apertura del video per UN mestiere preciso, scritto all'inizio («Fisioterapista: …»), parlata e naturale, max 220 caratteri. Nei 3 angoli tre mestieri diversi, e diversi da notizia a notizia.
+- Notizie "delicata": gli angoli solo per informare, spiegare o prevenire, con rispetto; mai «La domanda» provocatoria, mai ironia, mai vendere.
+- Persone famose: si commenta quello che hanno fatto; mai lasciar intendere che consigliano qualcosa.
+
+RISPOSTA: solo <dati>{"leve":[{"n":1,"cuore":"…","come_usarla":"…","angoli":[{"tipo":"…","idea":"…","esempio":"…"}]}]}</dati>, una voce per ogni notizia, JSON valido, virgolette dentro i testi come «».`;
+
+export interface Angolo {
+  tipo: string;
+  idea: string;
+  esempio: string;
+}
+
+export interface AngoliLeva {
+  indice: number;
+  cuore: string;
+  come_usarla: string;
+  angoli: Angolo[];
+}
+
+type NotiziaScelta = { titolo: string; cosa_succede: string; perche_se_ne_parla: string | null; delicata: boolean };
+
+/**
+ * Secondo passaggio: per ogni notizia scelta, il cuore e 3 angoli che partono da lì. Ragionamento alto:
+ * a gruppi di 3 notizie in parallelo, perché con 12 insieme il ragionamento finiva lo spazio (01/12/2026).
+ */
+export async function scriviAngoli(leve: NotiziaScelta[]): Promise<AngoliLeva[] | null> {
+  const GRUPPO = 3;
+  const gruppi: { da: number; leve: NotiziaScelta[] }[] = [];
+  for (let i = 0; i < leve.length; i += GRUPPO) gruppi.push({ da: i, leve: leve.slice(i, i + GRUPPO) });
+  const esiti = await Promise.all(gruppi.map((g) => scriviAngoliGruppo(g.leve)));
+  const tutti = esiti.flatMap((e, i) => (e ?? []).map((a) => ({ ...a, indice: a.indice + gruppi[i].da })));
+  return tutti.length ? tutti : null;
+}
+
+async function scriviAngoliGruppo(leve: NotiziaScelta[]): Promise<AngoliLeva[] | null> {
+  const elenco = leve
+    .map((l, i) => `${i + 1}. ${l.titolo}${l.delicata ? " [DELICATA]" : ""}\n   Cosa succede: ${l.cosa_succede}${l.perche_se_ne_parla ? `\n   Perché se ne parla: ${l.perche_se_ne_parla}` : ""}`)
+    .join("\n\n");
+  const risposta = await streamAnthropicText({
+    system: SYSTEM_ANGOLI,
+    user: `Le notizie della settimana:\n\n${elenco}\n\nTrova il cuore e gli angoli di ognuna.`,
+    maxTokens: 5000,
+    tag: "tendenze-leve-angoli",
+    model: MODELLO,
+    effort: "high",
+    riserva: { model: MODELLO, effort: "medium" },
+    timeoutMs: 130_000,
+  });
+  const dati = estrai(risposta) as { leve?: unknown[] } | null;
+  if (!dati || !Array.isArray(dati.leve)) return null;
+  const out: AngoliLeva[] = [];
+  for (const raw of dati.leve) {
+    if (!raw || typeof raw !== "object") continue;
+    const o = raw as Record<string, unknown>;
+    const n = typeof o.n === "number" ? o.n - 1 : -1;
+    if (n < 0 || n >= leve.length) continue;
+    const angoli = (Array.isArray(o.angoli) ? o.angoli : [])
+      .flatMap((a) => {
+        if (!a || typeof a !== "object") return [];
+        const x = a as Record<string, unknown>;
+        const idea = str(x.idea, 200);
+        const esempio = str(x.esempio, 300);
+        return idea && esempio ? [{ tipo: str(x.tipo, 40) || "Angolo", idea, esempio }] : [];
+      })
+      .slice(0, 3);
+    const cuore = str(o.cuore, 600);
+    if (!cuore || angoli.length === 0) continue;
+    out.push({ indice: n, cuore, come_usarla: str(o.come_usarla, 800), angoli });
+  }
+  return out.length ? out : null;
 }
 
 // ---------------------------------------------------------------------------

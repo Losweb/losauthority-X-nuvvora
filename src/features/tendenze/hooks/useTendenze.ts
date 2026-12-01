@@ -72,7 +72,7 @@ export function useTendenzeSettimana(settimana: string | null) {
     },
     refetchInterval: (q) => {
       const d = q.state.data as DatiSettimana | undefined;
-      const inLavoro = d?.settimana && (d.settimana.leve_stato === "in_corso" || d.settimana.video_stato === "in_corso");
+      const inLavoro = d?.settimana && (["in_corso", "angoli", "angoli_in_corso"].includes(d.settimana.leve_stato) || d.settimana.video_stato === "in_corso");
       return inLavoro || d?.video.some((v) => v.stato === "da_leggere") ? 8000 : false;
     },
   });

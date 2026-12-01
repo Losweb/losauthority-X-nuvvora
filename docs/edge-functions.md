@@ -96,7 +96,13 @@ non le mostra ai clienti (`private.tendenze_visibile`). Tabelle in `202612010001
   `spiegaVideo`; 3 tentativi poi `errore`); (2) raccoglie una ricerca `in_corso` appena le run di Apify finiscono;
   (3) il sabato dalle 07:00: argomenti leva (`faiLeve`, solo in un giro senza link), poi avvia la ricerca;
   (4) dalle 17:00, se qualcosa manca, avviso.
-- **Argomenti leva** (`notizie.ts` + `aura.ts`): Google Trends IT (RSS), Google News IT (prima pagina,
+- **Argomenti leva in due passaggi** (dal 01/12/2026, Wesley: «angoli deboli, virata forzata, troppo specifico»):
+  (1) `scegliLeve` (Opus medium) sceglie 10-12 notizie e le racconta come ne parla la gente (la storia grande, niente
+  codici), `leve_stato` → `angoli`; il trigger `tendenze_leve_angoli` richiama subito la funzione e (2) `scriviAngoli`
+  (Opus effort high) trova per ognuna il «cuore» (cosa sente la gente, la morale) e da lì 3 angoli diversi
+  (La lezione, Controcorrente, Dietro le quinte, La domanda, Il paragone) con un esempio per mestiere, con la «prova del
+  bar» contro gli agganci forzati → `fatte`. Colonne `cuore`, `angoli` jsonb. Una settimana già uscita rimessa
+  `da_fare` si rifà al giro successivo. Prima versione: Google Trends IT (RSS), Google News IT (prima pagina,
   spettacolo, sport, economia, tecnologia), Wikipedia italiana più letta negli ultimi 7 giorni; Opus 5.5 sceglie
   8-10 argomenti con categoria, fatti, come usarla, esempio per un mestiere, fonte; `delicata` per la cronaca dura
   (al cliente niente «Usala in un video»).
