@@ -5,7 +5,7 @@
  * inventa cosa succede sullo schermo.
  */
 import { streamAnthropicText } from "../_shared/anthropic.ts";
-import { riparaVirgolette } from "../_shared/json.ts";
+import { leggiJson, riparaJson } from "../_shared/json.ts";
 import type { Notizia } from "./notizie.ts";
 import type { VideoLetto } from "./apify.ts";
 
@@ -20,15 +20,9 @@ function estrai(testo: string | null): unknown {
   const m = testo.match(/<dati>\s*([\s\S]*?)\s*(?:<\/dati>|$)/) ?? testo.match(/(\{[\s\S]*\})/);
   if (!m) return null;
   const grezzo = m[1].trim().replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-  try {
-    return JSON.parse(grezzo);
-  } catch {
-    try {
-      return JSON.parse(riparaVirgolette(grezzo));
-    } catch {
-      return null;
-    }
-  }
+  // Virgole prima di } o ] (errore tipico del modello), poi un JSON troncato si chiude da solo.
+  const pulito = grezzo.replace(/,(\s*[}\]])/g, "$1");
+  return leggiJson(pulito) ?? riparaJson(pulito);
 }
 const str = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\s+\n/g, "\n").trim().slice(0, max) : "");
 
