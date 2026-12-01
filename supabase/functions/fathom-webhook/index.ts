@@ -1,23 +1,27 @@
-import { errore, json, leggiBody } from "../_shared/http.ts";
+import { errore, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
 import { logError } from "../_shared/log.ts";
 import { FATHOM_WEBHOOK_TOKEN } from "../_shared/config.ts";
+import { segretiUguali } from "../_shared/confronto.ts";
+import { firmaWebhookValida } from "../_shared/firma-webhook.ts";
 import { cleanCallTitle, emailsInPayload, parseFathomCall, traduciRiassunto } from "../_shared/fathom.ts";
 import { abbinaCliente, clientiPerEmail, scriviAzioni, upsertChiamata } from "../_shared/chiamate.ts";
 
 /**
  * Webhook Fathom "new meeting content ready" (verify_jwt: false).
- * Auth: `?token=` oppure header `x-fathom-token` = FATHOM_WEBHOOK_TOKEN.
+ * Auth: `?token=` oppure header `x-fathom-token` = FATHOM_WEBHOOK_TOKEN, e in più (audit 01/12/2026)
+ * la firma di Fathom (header webhook-id/-timestamp/-signature) quando `fathom_webhook_segreto`
+ * ha il secret del webhook, salvato da fathom-webhook-setup alla creazione.
  * Dopo l'auth risponde SEMPRE 200 { ok }: Fathom non deve ritentare all'infinito;
  * gli errori finiscono in error_log via logError. Il payload grezzo resta in
  * fathom_webhook_log per l'assegnazione manuale dei casi non abbinati.
  */
 
-function autenticato(req: Request): boolean {
+async function autenticato(req: Request): Promise<boolean> {
   if (!FATHOM_WEBHOOK_TOKEN) return false;
   const daQuery = new URL(req.url).searchParams.get("token");
   const token = daQuery ?? req.headers.get("x-fathom-token");
-  return token === FATHOM_WEBHOOK_TOKEN;
+  return token !== null && (await segretiUguali(token, FATHOM_WEBHOOK_TOKEN));
 }
 
 async function elabora(payload: Record<string, unknown>): Promise<void> {
@@ -76,11 +80,49 @@ async function elabora(payload: Record<string, unknown>): Promise<void> {
   );
 }
 
+/** Il secret della firma salvato da fathom-webhook-setup; "" se il webhook è ancora quello senza firma. */
+async function secretFirma(): Promise<string> {
+  const { data, error } = await adminClient().from("fathom_webhook_segreto").select("secret").eq("id", true).maybeSingle();
+  if (error) throw error;
+  return (data as { secret?: string } | null)?.secret ?? "";
+}
+
+function comeJson(testo: string): Record<string, unknown> {
+  try {
+    const v = JSON.parse(testo) as unknown;
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return errore("Metodo non consentito", 405);
-  if (!autenticato(req)) return errore("Non autorizzato", 401);
+  if (!(await autenticato(req))) return errore("Non autorizzato", 401);
 
-  const payload = await leggiBody<Record<string, unknown>>(req);
+  // La firma si calcola sul corpo grezzo, prima di leggerlo come JSON.
+  const corpo = await req.text();
+  let secret: string;
+  try {
+    secret = await secretFirma();
+  } catch (err) {
+    // Senza sapere se la firma è obbligatoria non si accetta nulla (Fathom riproverà o la call si recupera a mano).
+    await logError("fathom-webhook:secret", err, {}, { silent: true });
+    return errore("Errore temporaneo", 503);
+  }
+  if (secret) {
+    const valida = await firmaWebhookValida(secret, {
+      id: req.headers.get("webhook-id"),
+      timestamp: req.headers.get("webhook-timestamp"),
+      firma: req.headers.get("webhook-signature"),
+    }, corpo);
+    if (!valida) {
+      console.warn("[fathom-webhook] firma assente o non valida: richiesta rifiutata");
+      return errore("Firma non valida", 401);
+    }
+  }
+
+  const payload = comeJson(corpo);
   if (Object.keys(payload).length === 0) {
     console.warn("[fathom-webhook] payload vuoto o non JSON");
     return json({ ok: true });

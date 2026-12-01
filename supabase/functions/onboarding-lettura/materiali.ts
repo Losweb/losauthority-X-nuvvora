@@ -52,7 +52,9 @@ export async function estraiMateriali(admin: SupabaseClient, clienteId: string):
     await logError("onboarding-lettura:materiali:lista", error, { cliente: clienteId }, { silent: true });
     return null;
   }
-  const leggibili = ((data ?? []) as FileRiga[]).filter((f) => MEDIA[estensione(f.storage_path)] && f.dimensione <= MAX_BYTE_FILE).slice(0, MAX_FILE);
+  // Solo file nella cartella del cliente: il percorso lo scrive il browser (audit 01/12/2026).
+  const suoi = ((data ?? []) as FileRiga[]).filter((f) => f.storage_path.startsWith(`${clienteId}/`) && !f.storage_path.includes(".."));
+  const leggibili = suoi.filter((f) => MEDIA[estensione(f.storage_path)] && f.dimensione <= MAX_BYTE_FILE).slice(0, MAX_FILE);
   if (leggibili.length === 0) return null;
 
   // In parallelo: due PDF lunghi uno dopo l'altro (~2 minuti) non lasciavano tempo alla lettura

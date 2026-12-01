@@ -166,6 +166,11 @@ async function resetPassword(body: Body, c: Chiamante): Promise<Response> {
   if (target.rol !== "cliente" && c.rol !== "admin") {
     throw new HttpError(403, "Solo l'admin può resettare la password di un membro del team.");
   }
+  // «Wesley ME» si apre col link di un solo uso (accedi_account_personale): una password fissa
+  // scelta da un collaboratore gli lascerebbe l'accesso anche dopo l'uscita dal team.
+  if (c.rol !== "admin" && (await accountPersonale())?.id === userId) {
+    throw new HttpError(403, "Solo l'admin può cambiare la password dell'account personale.");
+  }
   const { password } = passwordValida(body.password);
   const { error } = await adminClient().auth.admin.updateUserById(userId, { password });
   if (error) {

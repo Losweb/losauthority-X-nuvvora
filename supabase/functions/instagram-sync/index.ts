@@ -39,6 +39,8 @@ const MAX_FOLLOWER_PER_GIRO = 6;
 const BUDGET_GIRO_MS = 100_000;
 /** Il cliente può far rileggere il profilo al massimo una volta al giorno. */
 const ORE_TRA_LETTURE_CLIENTE = 24;
+/** Letture del profilo chieste dal cliente in 24 ore, contando anche quelle finite in errore. */
+const MAX_LETTURE_CLIENTE_GIORNO = 5;
 
 const MSG_PROFILO = "Non sono riuscita a leggere il profilo Instagram. Riprovo da sola nei prossimi giorni.";
 
@@ -119,6 +121,16 @@ async function richiestaCliente(admin: SupabaseClient, clienteId: string, body: 
     cliente.instagram_sync_il &&
     Date.now() - new Date(cliente.instagram_sync_il).getTime() < ORE_TRA_LETTURE_CLIENTE * 3_600_000;
   if (recente) return json({ ok: true, instagram: cliente.instagram, saltato: true });
+  // Tetto ai tentativi anche dopo un errore: ogni lettura sono due run Apify (audit 01/12/2026).
+  const { data: permesso, error: errLimite } = await admin.rpc("aura_help_allowed", {
+    p_user: clienteId,
+    p_max: MAX_LETTURE_CLIENTE_GIORNO,
+    p_window_secs: 86_400,
+    p_scope: "instagram",
+  });
+  if (errLimite || permesso !== true) {
+    throw new HttpError(429, "Hai già chiesto diverse letture del profilo oggi: riprova domani.");
+  }
   const esito = await sincronizzaProfilo(admin, cliente);
   if (!esito.ok) throw new HttpError(esito.privato ? 422 : 502, esito.privato ? esito.errore : MSG_PROFILO);
   return json({ ok: true, instagram: cliente.instagram, profilo: esito });

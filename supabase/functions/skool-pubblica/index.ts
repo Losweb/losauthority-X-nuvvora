@@ -15,6 +15,19 @@ import { type Azione, azione, HAS_SKOOL_API, login, SKOOL_EMAIL, SKOOL_GROUP_SLU
 import { adminClient, autorizzatoCron, chiamante, esTeam } from "../_shared/supabase.ts";
 import { COLONNE_PUBBLICA, pubblicaVideo, type VideoDaPubblicare } from "./pubblica.ts";
 
+/** Azioni che l'admin può lanciare a mano con `raw` (le stesse di `Azione`, senza il login). */
+const AZIONI_RAW: readonly Azione[] = [
+  "classroom:listCourses",
+  "classroom:getTree",
+  "classroom:createCourse",
+  "classroom:createFolder",
+  "classroom:createPage",
+  "classroom:setBody",
+  "classroom:updateCourse",
+  "classroom:updateResources",
+  "classroom:deleteUnit",
+];
+
 interface Body extends Record<string, unknown> {
   azione?: string;
   corso_id?: string;
@@ -88,12 +101,19 @@ Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
   try {
+    let eAdmin = false;
     if (!autorizzatoCron(req)) {
       const c = await chiamante(req);
       if (!c || !esTeam(c.rol)) throw new HttpError(403, "Riservato al team.");
+      eAdmin = c.rol === "admin";
     }
     const body = await leggiBody<Body>(req);
     const admin = adminClient();
+    // Manutenzione sull'account Skool di Wesley (diagnosi, eliminare, azioni libere): solo l'admin.
+    // Il resto del team usa solo corsi/albero/pubblica, come la pagina Skool Video.
+    if ((body.azione === "stato" || body.azione === "elimina" || body.azione === "raw") && !eAdmin) {
+      throw new HttpError(403, "Solo l'admin può fare questa operazione su Skool.");
+    }
 
     if (body.azione === "stato") {
       const config = { apify: APIFY_TOKEN.length > 0, email: SKOOL_EMAIL.length > 0, password: SKOOL_PASSWORD.length > 0, slug: SKOOL_GROUP_SLUG };
@@ -128,6 +148,8 @@ Deno.serve(async (req) => {
     }
     if (body.azione === "raw") {
       if (typeof body.nome !== "string" || !body.nome) throw new HttpError(400, "nome mancante");
+      // Solo azioni conosciute; mai auth:login, che restituirebbe i cookie della sessione.
+      if (!AZIONI_RAW.includes(body.nome as Azione)) throw new HttpError(400, "Azione Skool non ammessa.");
       const params = body.params && typeof body.params === "object" ? (body.params as Record<string, unknown>) : {};
       const r = await azione(admin, body.nome as Azione, params);
       return json(r.ok ? { ok: true, items: r.items } : { ok: false, stato: r.stato, dettaglio: r.dettaglio });

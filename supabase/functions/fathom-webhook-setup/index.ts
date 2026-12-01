@@ -54,7 +54,7 @@ Deno.serve(async (req: Request) => {
     if (body.azione === "elimina") {
       if (typeof body.webhook_id !== "string" || !body.webhook_id) return errore("webhook_id mancante.", 400);
       const { status, data } = await fathom(`/webhooks/${encodeURIComponent(body.webhook_id)}`, { method: "DELETE" });
-      if (status < 200 || status >= 300) return errore(`Fathom ${status}: ${JSON.stringify(data ?? {}).slice(0, 300)}`, 502);
+      if (status < 200 || status >= 300) return errore(maschera(`Fathom ${status}: ${JSON.stringify(data ?? {}).slice(0, 300)}`), 502);
       return json({ ok: true, eliminato: body.webhook_id });
     }
 
@@ -89,16 +89,37 @@ Deno.serve(async (req: Request) => {
       }),
     });
     if (status < 200 || status >= 300) {
-      return errore(`Fathom ${status}: ${JSON.stringify(data ?? {}).slice(0, 300)}`, 502);
+      return errore(maschera(`Fathom ${status}: ${JSON.stringify(data ?? {}).slice(0, 300)}`), 502);
     }
-    const creato = (data ?? {}) as { id?: unknown };
+    const creato = (data ?? {}) as { id?: unknown; secret?: unknown };
     const webhookId = creato.id != null ? String(creato.id).slice(0, 100) : null;
+    // Il secret per la firma Fathom lo dà solo ora: si salva dove lo legge solo il service role
+    // (fathom-webhook lo usa per verificare ogni consegna). Mai nella risposta.
+    const secret = typeof creato.secret === "string" ? creato.secret.trim() : "";
+    let firmaAttiva = false;
+    if (secret) {
+      const { error: eSegreto } = await admin
+        .from("fathom_webhook_segreto")
+        .upsert({ id: true, webhook_id: webhookId, secret }, { onConflict: "id" });
+      if (eSegreto) console.error("[fathom-webhook-setup] secret non salvato:", eSegreto.message);
+      else firmaAttiva = true;
+    } else {
+      console.error("[fathom-webhook-setup] Fathom non ha restituito il secret del webhook");
+    }
     const { error: eSalva } = await admin
       .from("impostazioni_app")
       .update({ fathom_webhook_id: webhookId, fathom_webhook_registrato_il: new Date().toISOString() })
       .eq("id", true);
     if (eSalva) console.error("[fathom-webhook-setup] memoria non salvata:", eSalva.message);
-    return json({ ok: true, creato: true, webhook_id: webhookId, destinazione: maschera(destinazione), sostituisce: memoria.fathom_webhook_id });
+    return json({
+      ok: true,
+      creato: true,
+      webhook_id: webhookId,
+      destinazione: maschera(destinazione),
+      sostituisce: memoria.fathom_webhook_id,
+      // false = il webhook funziona solo col token: rifare «forza» e poi eliminare quello in più.
+      firma_attiva: firmaAttiva,
+    });
   } catch (err) {
     return gestisciErrore(err);
   }

@@ -13,6 +13,7 @@ import { rigaLink, sitoGestionale } from "../_shared/sito.ts";
 import { archiviaPdf, componiDaRiga, contrattoPerToken, normalizzaRiga, type RigaContratto } from "../_shared/contratti-archivio.ts";
 import { STATI_APERTI, STATI_FIRMATI, TIPI_CLIENTE, type DocumentoContratto, type TipoCliente } from "../_shared/contratti/tipi.ts";
 import { nomeCliente, validaDati, validaFirma, type Errori } from "../_shared/contratti/validazione.ts";
+import { ipDellaRichiesta } from "./ip.ts";
 
 export type Esito<T> = ({ ok: true } & T) | { ok: false; status: number; error: string; errori?: Errori; documento?: DocumentoContratto; sha?: string };
 
@@ -62,13 +63,6 @@ export async function salvaDati(admin: SupabaseClient, token: string, body: Reco
   return { ok: true, documento, sha };
 }
 
-function ipDellaRichiesta(req: Request): string | null {
-  const inoltrato = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
-  if (inoltrato) return inoltrato.slice(0, 64);
-  const reale = req.headers.get("x-real-ip") ?? req.headers.get("cf-connecting-ip");
-  return reale ? reale.slice(0, 64) : null;
-}
-
 /** La firma: da qui in poi il contratto non si modifica più. */
 export async function firma(admin: SupabaseClient, token: string, body: Record<string, unknown>, req: Request): Promise<Esito<{ firmato_il: string }>> {
   const row = await contrattoPerToken(admin, token);
@@ -99,7 +93,7 @@ export async function firma(admin: SupabaseClient, token: string, body: Record<s
     .update({
       stato: "firmato",
       firmato_il: adesso,
-      firma_ip: ipDellaRichiesta(req),
+      firma_ip: ipDellaRichiesta(req.headers),
       firma_user_agent: (req.headers.get("user-agent") ?? "").slice(0, 400) || null,
       modello: documento.modello,
       documento,
