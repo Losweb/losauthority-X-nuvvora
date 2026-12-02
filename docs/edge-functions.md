@@ -131,6 +131,45 @@ non le mostra ai clienti (`private.tendenze_visibile`). Tabelle in `202612010001
   `APIFY_TENDENZE_TT_LINK`.
 - Rifare argomenti o ricerca sostituisce quelli della settimana (anche le voci nascoste a mano).
 
+## aura-roadmap (03/12/2026)
+
+La roadmap della pagina Percorso. `--no-verify-jwt`; cron `aura-roadmap` ogni 15 minuti o team. Serve **onboarding
+inviato + piano d'azione di Aura** (tappe `compiti` con `origine = aura`); senza onboarding non si fa (il cliente vede
+prima l'onboarding: `GatePercorso` + `AreaPage`, che a chi ha già il piano dice che la roadmap arriva dopo l'invio).
+Input: obiettivi del blocco F (`obiettivo_6_mesi`, `competenza_obiettivo`, `da_evitare`, `perche_ora`) + `fatturato_fascia`,
+date del programma (`clienti.data_inizio/data_fine`; senza: dalla chiamata per 6 mesi), riassunto della chiamata col
+piano `pronto` (senza link Fathom, 6.000 caratteri), tappe numerate con i loro compiti. Aura (Opus 5.5 effort medium,
+riserva `ANTHROPIC_MODEL`; `ROADMAP_MODEL` per cambiarlo) risponde in `<dati>`: meta, partenza, da_evitare, 3-5 fasi
+{titolo, dal, al, risultato, perche, tappe: numeri, da_definire}. `fasiDaRisposta` ripulisce: ogni tappa una volta sola
+e in ordine (una dimenticata va nella fase della tappa prima), date contigue dentro il programma (la prima dall'inizio,
+l'ultima fino alla fine), numeri → id di `compiti`. Tabella `roadmap` (migrazione `20261203000125`): una riga per
+cliente, `fasi` jsonb, `fonte_hash` = impronta di obiettivi + date + tappe (le spunte no): se cambia, il giro la
+riscrive; `{cliente_id, rigenera: true}` la rifà subito. Stati in_corso → pronta | errore (3 tentativi, poi ferma
+finché non cambia qualcosa). Frontend: `useRoadmap` unisce la riga e i `compiti` veri (le spunte funzionano),
+`RoadmapPercorso` la disegna (meta, linea delle fasi con «Oggi», avviso se il calendario è più avanti del lavoro, fasi
+con risultato e tappe apribili). In sviluppo `/area/percorso?simulazione=1` legge `src/dev/simulazione-roadmap.ts`
+(solo locale, escluso da git).
+
+## skool-punti (02/12/2026)
+
+«I tuoi punti su Skool» nella dashboard del cliente: punti, livello e una barra verso i premi dei livelli 5-6-7.
+`--no-verify-jwt`; cron o team. Attore `memo23/skool-members-scraper` (`APIFY_SKOOL_MEMBRI_ACTOR` per cambiarlo)
+sulla pagina `/-/members` con gli stessi `SKOOL_COOKIES` delle novità (la community è privata: senza cookie 0
+membri). L'attore fa ~120 pagine per 40 membri (~4 minuti, ~0,15 $), più del limite di una funzione: si lavora in
+**due tempi** guardando l'ultima run dell'attore su Apify (`/acts/{attore}/runs/last`): run in corso → `in_corso`;
+finita bene e più nuova dell'ultima lettura (`max(skool_punti.letto_il)`) → si salva (`salvata`); fallita → Telegram
+urgente una volta (solo dal cron); altrimenti, se l'ultima run è partita più di 20 ore fa o chiama il team → nuova
+run (`avviata`). Cron `*/10 6 * * *` (il primo giro avvia, uno dei successivi salva). Il tasto «Aggiorna i punti»
+(pagina Lezioni) avvia e richiama ogni 30 s finché non ha salvato. Forma di un membro (verificata il 02/12/2026):
+`id`, `name` (slug), `firstName`/`lastName`, `metadata.spData` {pts, lv, pcl, pnl} (oggetto; nella pagina di Skool è
+una stringa JSON: si leggono tutte e due), `member.metadata.mbme` (email, solo admin), `member.inviteEmail`.
+Abbinamento al cliente (`user_roles`, rol cliente): email uguale → email senza «+qualcosa» (così Wesley ME trova
+l'account di Wesley) → nome e cognome con le parole in qualunque ordine e senza accenti, solo se unico da tutte e due
+le parti (un nome da solo non basta); gli abbinamenti `manuale` non si toccano. Chi non è più nella community si
+cancella se la lettura ha almeno l'80 % dei membri di prima. Tabelle `skool_punti` (il cliente legge solo la sua
+riga) e `skool_premi` (livello, titolo, soglia, premio; il team scrive il premio in Lezioni), migrazione
+`20261202000124`. Soglie standard di Skool: 5 = 155, 6 = 515, 7 = 2015.
+
 ## skool-novita (01/12/2026)
 
 «Novità su Skool» nella dashboard del cliente: i post della community delle ultime 24 ore. pg_cron ogni mattina

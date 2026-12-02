@@ -86,7 +86,7 @@ export default function PianoStoriesPage() {
   const intestazione = (azioni?: ReactNode, fissa = false) => (
     <>
       <div className="grid gap-3">
-        <Link to="/area/dashboard" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-coarse:-my-2 pointer-coarse:min-h-9 pointer-coarse:py-2">
+        <Link to="/area/percorso" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-coarse:-my-2 pointer-coarse:min-h-9 pointer-coarse:py-2">
           <ArrowLeft className="size-3.5" aria-hidden /> Il tuo percorso
         </Link>
         <PageHeader titolo="Piano Stories" azioni={fissa ? undefined : azioni} className="mb-0 items-center" />

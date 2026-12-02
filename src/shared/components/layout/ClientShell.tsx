@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { CalendarDays, Compass, Flame, Newspaper, GalleryHorizontalEnd, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
+import { CalendarDays, Compass, LayoutDashboard, Flame, Newspaper, GalleryHorizontalEnd, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
 import { TornaAlGestionale, useAuth } from "@/features/auth";
 import { CreditiAura } from "@/features/crediti";
 import { VoceIdee } from "@/features/idee";
@@ -18,7 +18,9 @@ import { AzioneCardUtente, CardUtente, FinestraSeto, SidebarSeto, TitoloSezioneN
  * una voce come le altre: è un tasto a parte, in fondo, ben visibile (richiesta di Wesley, 26/11/2026).
  * La pagina Numeri è tolta (26/11/2026).
  */
-const VOCE_PERCORSO: VoceNavBase = { href: "/area/dashboard", label: "Dashboard", icon: Route };
+const VOCE_DASHBOARD: VoceNavBase = { href: "/area/dashboard", label: "Dashboard", icon: LayoutDashboard };
+/** Il percorso nella sua pagina, sotto la Dashboard (02/12/2026, Wesley: «io separerei il percorso dal dashboard»). */
+const VOCE_PERCORSO: VoceNavBase = { href: "/area/percorso", label: "Percorso", icon: Route };
 /** Le tendenze della settimana, subito sotto la Dashboard (01/12/2026, Wesley: «così separiamo e si vede meglio»). */
 const VOCE_TENDENZE: VoceNavBase = { href: "/area/tendenze", label: "Tendenze", icon: Flame };
 /** Gli argomenti leva, sotto Tendenze (01/12/2026). */
@@ -90,6 +92,7 @@ function TastoCoach() {
 function NavPercorso() {
   return (
     <nav aria-label="Il tuo percorso" className="flex flex-1 flex-col gap-0.5 px-4 pt-2 pb-4 md:px-0 md:pt-0">
+      <VoceNavSeto voce={VOCE_DASHBOARD} />
       <VoceNavSeto voce={VOCE_PERCORSO} />
       <VoceNavSeto voce={VOCE_TENDENZE} />
       <VoceNavSeto voce={VOCE_LEVE} />

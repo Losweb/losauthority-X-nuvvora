@@ -66,7 +66,7 @@ export default function PosizionamentoPage() {
   // Senza frase sotto il titolo: la spiegazione sta già nel riquadro (prima) o si vede dalla pagina (dopo).
   const intestazione = (azioni?: ReactNode) => (
     <>
-      <Link to="/area/dashboard" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-coarse:-my-2 pointer-coarse:min-h-9 pointer-coarse:py-2">
+      <Link to="/area/percorso" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-coarse:-my-2 pointer-coarse:min-h-9 pointer-coarse:py-2">
         <ArrowLeft className="size-3.5" aria-hidden /> Il tuo percorso
       </Link>
       <PageHeader titolo="Posizionamento" azioni={azioni} />

@@ -106,7 +106,7 @@ export default function AvatarPage() {
   // La frase sotto il titolo serve finché si lavora; a lavoro finito si toglie.
   const intestazione = (azioni?: ReactNode, conSottotitolo = true) => (
     <>
-      <Link to="/area/dashboard" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-coarse:-my-2 pointer-coarse:min-h-9 pointer-coarse:py-2">
+      <Link to="/area/percorso" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-coarse:-my-2 pointer-coarse:min-h-9 pointer-coarse:py-2">
         <ArrowLeft className="size-3.5" aria-hidden /> Il tuo percorso
       </Link>
       <PageHeader titolo="Avatar" sottotitolo={conSottotitolo ? "A chi parlano i tuoi contenuti. Aura legge quello che sa già di te e ti propone la mappa: tu correggi." : undefined} azioni={azioni} />

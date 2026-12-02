@@ -25,6 +25,7 @@ const AreaPage = lazy(() => import("@/features/area/pages/AreaPage"));
 const SchedaPage = lazy(() => import("@/features/area/pages/SchedaPage"));
 const BenvenutoPage = lazy(() => import("@/features/area/pages/BenvenutoPage"));
 const DashboardClientePage = lazy(() => import("@/features/area/pages/DashboardClientePage"));
+const PercorsoClientePage = lazy(() => import("@/features/area/pages/PercorsoClientePage"));
 const TendenzeClientePage = lazy(() => import("@/features/tendenze/pages/TendenzeClientePage"));
 const LeveClientePage = lazy(() => import("@/features/tendenze/pages/LeveClientePage"));
 const WorkflowPage = lazy(() => import("@/features/area/pages/WorkflowPage"));
@@ -206,6 +207,7 @@ export function AppRoutes() {
           }
         >
           <Route path="/area/dashboard" element={<DashboardClientePage />} />
+          <Route path="/area/percorso" element={<PercorsoClientePage />} />
           <Route path="/area/tendenze" element={<TendenzeClientePage />} />
           <Route path="/area/leve" element={<LeveClientePage />} />
           <Route path="/area/workflow" element={<WorkflowPage />} />

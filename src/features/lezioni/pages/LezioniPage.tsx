@@ -4,6 +4,7 @@ import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { ErroreCaricamento, SkeletonBlocco, StatoVuoto } from "@/shared/components/layout/StatoCaricamento";
 import { Input } from "@/shared/components/ui/input";
 import { CardCorso } from "../components/CardCorso";
+import { CardPuntiSkool } from "../components/CardPuntiSkool";
 import { CardSincronizzazione } from "../components/CardSincronizzazione";
 import { useCatalogoLezioni, useSincronizzaSkool, useStatoSyncSkool } from "../hooks/useLezioni";
 import { CORSO_SENZA_CAPITOLO, type GruppoCorso, type Lezione } from "../types";
@@ -52,6 +53,8 @@ export default function LezioniPage() {
         onSincronizza={() => sincronizza.mutate()}
       />
       {sync.isError ? <ErroreCaricamento messaggio="Stato della sincronizzazione non disponibile." /> : null}
+
+      <CardPuntiSkool />
 
       {catalogo.isLoading ? <SkeletonBlocco /> : null}
       {catalogo.isError ? <ErroreCaricamento /> : null}

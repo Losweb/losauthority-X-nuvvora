@@ -3725,6 +3725,81 @@ export type Database = {
           },
         ]
       }
+      roadmap: {
+        Row: {
+          avviata_il: string | null
+          cliente_id: string
+          created_at: string
+          da_evitare: string | null
+          errore: string | null
+          fasi: Json
+          fine: string | null
+          fonte_hash: string | null
+          generata_il: string | null
+          inizio: string | null
+          meta: string | null
+          meta_onboarding: string | null
+          modello: string | null
+          partenza: string | null
+          stato: string
+          tentativi: number
+          updated_at: string
+        }
+        Insert: {
+          avviata_il?: string | null
+          cliente_id: string
+          created_at?: string
+          da_evitare?: string | null
+          errore?: string | null
+          fasi?: Json
+          fine?: string | null
+          fonte_hash?: string | null
+          generata_il?: string | null
+          inizio?: string | null
+          meta?: string | null
+          meta_onboarding?: string | null
+          modello?: string | null
+          partenza?: string | null
+          stato?: string
+          tentativi?: number
+          updated_at?: string
+        }
+        Update: {
+          avviata_il?: string | null
+          cliente_id?: string
+          created_at?: string
+          da_evitare?: string | null
+          errore?: string | null
+          fasi?: Json
+          fine?: string | null
+          fonte_hash?: string | null
+          generata_il?: string | null
+          inizio?: string | null
+          meta?: string | null
+          meta_onboarding?: string | null
+          modello?: string | null
+          partenza?: string | null
+          stato?: string
+          tentativi?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roadmap_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: true
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roadmap_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: true
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       skool_novita: {
         Row: {
           anteprima: string | null
@@ -3769,6 +3844,93 @@ export type Database = {
           url?: string
         }
         Relationships: []
+      }
+      skool_premi: {
+        Row: {
+          livello: number
+          premio: string | null
+          soglia: number
+          titolo: string | null
+          updated_at: string
+        }
+        Insert: {
+          livello: number
+          premio?: string | null
+          soglia: number
+          titolo?: string | null
+          updated_at?: string
+        }
+        Update: {
+          livello?: number
+          premio?: string | null
+          soglia?: number
+          titolo?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      skool_punti: {
+        Row: {
+          abbinato_con: string | null
+          cliente_id: string | null
+          created_at: string
+          email: string | null
+          letto_il: string
+          livello: number
+          nome: string
+          punti: number
+          punti_livello: number | null
+          punti_prossimo: number | null
+          skool_user_id: string
+          slug: string | null
+          updated_at: string
+        }
+        Insert: {
+          abbinato_con?: string | null
+          cliente_id?: string | null
+          created_at?: string
+          email?: string | null
+          letto_il?: string
+          livello: number
+          nome: string
+          punti: number
+          punti_livello?: number | null
+          punti_prossimo?: number | null
+          skool_user_id: string
+          slug?: string | null
+          updated_at?: string
+        }
+        Update: {
+          abbinato_con?: string | null
+          cliente_id?: string | null
+          created_at?: string
+          email?: string | null
+          letto_il?: string
+          livello?: number
+          nome?: string
+          punti?: number
+          punti_livello?: number | null
+          punti_prossimo?: number | null
+          skool_user_id?: string
+          slug?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "skool_punti_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "skool_punti_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       skool_sessione: {
         Row: {
