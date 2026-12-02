@@ -89,10 +89,10 @@ export function PuntiSkool({ clienteId }: { clienteId: string }) {
 
         {/* La linea: piena fino a dove sei, con i tuoi punti sopra. */}
         <div className="relative mt-9 h-9" role="img" aria-label={`${numero(io.punti)} punti${prossimo ? `: ne mancano ${numero(prossimo.soglia - io.punti)} al livello ${prossimo.livello}` : ""}`}>
-          <div className="absolute top-1/2 right-[calc(100%/6)] left-0 h-2.5 -translate-y-1/2 rounded-full bg-muted" aria-hidden />
-          <div className="absolute top-1/2 left-0 h-2.5 -translate-y-1/2 rounded-full bg-primary transition-[width] duration-700" style={{ width: `${quota}%` }} aria-hidden />
+          <div className="absolute top-1/2 right-[calc(100%/6)] left-0 h-2.5 -translate-y-1/2 rounded-full bg-muted dark:bg-white/10" aria-hidden />
+          <div className="absolute top-1/2 left-0 h-2.5 -translate-y-1/2 rounded-full bg-status-active transition-[width] duration-700" style={{ width: `${quota}%` }} aria-hidden />
           <span
-            className="absolute -top-8 -translate-x-1/2 rounded-full bg-primary px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-primary-foreground shadow-sm after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-x-[5px] after:border-t-[5px] after:border-x-transparent after:border-t-primary"
+            className="absolute -top-8 -translate-x-1/2 rounded-full bg-status-active px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-background shadow-sm after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-x-[5px] after:border-t-[5px] after:border-x-transparent after:border-t-status-active"
             style={{ left: `clamp(2.6rem, ${quota}%, calc(100% - 2.6rem))` }}
             aria-hidden
           >
@@ -104,8 +104,8 @@ export function PuntiSkool({ clienteId }: { clienteId: string }) {
               aria-hidden
               className={cn(
                 "absolute top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-[12px] font-bold ring-4 ring-card",
-                fatto(p) && "size-8 bg-status-active text-white",
-                !fatto(p) && prossimo?.livello === p.livello && "size-9 border-2 border-primary bg-background text-primary shadow-md",
+                fatto(p) && "size-8 bg-status-active text-background",
+                !fatto(p) && prossimo?.livello === p.livello && "size-9 border-2 border-status-active bg-background text-status-active shadow-md",
                 !fatto(p) && prossimo?.livello !== p.livello && "size-8 border-2 border-line-strong bg-background text-muted-foreground",
               )}
               style={{ left: `${((2 * i + 1) / (2 * premi.length)) * 100}%` }}
