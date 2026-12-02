@@ -20,7 +20,7 @@ export function CardLezione({ lezione, capitolo = null, indice = 0 }: CardLezion
         <PlayCircle className="mt-0.5 size-5 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
         <div className="min-w-0 flex-1">
           {lezione.corso ? <p className="eyebrow truncate text-[12px]">{lezione.corso}</p> : null}
-          <h3 className="font-display text-[21px] leading-tight font-semibold">{lezione.titolo}</h3>
+          <h3 className="font-display text-[19px] leading-tight font-semibold break-words sm:text-[21px]">{lezione.titolo}</h3>
         </div>
       </div>
       {capitolo ? (
@@ -35,7 +35,7 @@ export function CardLezione({ lezione, capitolo = null, indice = 0 }: CardLezion
         </p>
       ) : null}
       {lezione.url ? (
-        <Button size="sm" className="w-fit" nativeButton={false} render={<a href={lezione.url} target="_blank" rel="noopener noreferrer" />}>
+        <Button size="sm" className="mt-auto w-full max-w-full sm:w-fit" nativeButton={false} render={<a href={lezione.url} target="_blank" rel="noopener noreferrer" />}>
           Guarda la lezione su Skool <ExternalLink aria-hidden />
         </Button>
       ) : (

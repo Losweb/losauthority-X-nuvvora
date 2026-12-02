@@ -54,14 +54,29 @@ export interface Candidata {
   punti: number;
 }
 
+/** Parole di un testo senza accenti, minuscole, di almeno 4 lettere (per confrontare titoli e argomenti). */
+function parole(t: string): Set<string> {
+  return new Set(
+    // Solo lettere: nei titoli delle live la data è spesso attaccata («content series28-9-26»).
+    t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^a-z]+/).filter((p) => p.length >= 4),
+  );
+}
+
 /**
  * Le lezioni sugli argomenti scelti, dalla più utile: conta la profondità migliore
  * (passo passo > spiegazione > accenno), poi l'ordine degli argomenti, poi i corsi
- * prima delle live a parità. Si aggiungono le pertinenti per parole chiave non già dentro. Max 6.
+ * prima delle live a parità. In più (03/12/2026, Wesley: «mi dà le lezioni ma non pezzi di
+ * live»): +3 per ogni altro punto della stessa lezione sul tema (max +6: una live che ne parla
+ * più volte è una live sul tema) e +8 se il titolo della lezione nomina l'argomento (la live
+ * «Analizzare format per le tue content series» restava fuori a parità con le altre).
+ * Max 9, con fino a 6 posti per le live (03/12/2026, Wesley: «ma solo 1 live parlo di format o content series?»):
+ * prima erano 6 con 3 live e il coach ne proponeva una sola.
+ * Si aggiungono le pertinenti per parole chiave non già dentro.
  */
 export function candidate(scelti: Argomento[], voci: VoceArgomento[], lezioni: Map<string, Lezione>, pertinenti: Lezione[]): Candidata[] {
   const ordine = new Map(scelti.map((a, i) => [a.id, i]));
   const nomi = new Map(scelti.map((a) => [a.id, a.nome]));
+  const paroleArgomento = new Map(scelti.map((a) => [a.id, parole(a.nome)]));
   const perLezione = new Map<string, Candidata>();
   for (const v of voci) {
     const l = lezioni.get(v.lezione_id);
@@ -72,7 +87,21 @@ export function candidate(scelti: Argomento[], voci: VoceArgomento[], lezioni: M
     c.punti = Math.max(c.punti, punti);
     perLezione.set(l.id, c);
   }
-  const dallaMappa = [...perLezione.values()].sort((a, b) => b.punti - a.punti).slice(0, 6);
+  for (const c of perLezione.values()) {
+    const utili = c.voci.filter((v) => v.profondita !== "accenno").length;
+    c.punti += Math.min(6, Math.max(0, utili - 1) * 3);
+    const titolo = parole(c.lezione.titolo);
+    const nominato = c.voci.some((v) => {
+      const p = [...(paroleArgomento.get(v.argomento_id) ?? [])];
+      return p.length > 0 && p.every((x) => titolo.has(x));
+    });
+    if (nominato) c.punti += 8;
+  }
+  const ordinate = [...perLezione.values()].sort((a, b) => b.punti - a.punti);
+  const live = ordinate.filter((c) => eLive(c.lezione) && c.voci.some((v) => v.profondita !== "accenno")).slice(0, 6);
+  const corsi = ordinate.filter((c) => !eLive(c.lezione)).slice(0, 3);
+  // Solo accenni nelle live e nessun corso: meglio quelli che niente (il coach li presenta come assaggi).
+  const dallaMappa = (corsi.length + live.length ? [...corsi, ...live] : ordinate.slice(0, 3)).sort((a, b) => b.punti - a.punti);
   // Rete di sicurezza: le parole chiave di prima, solo per ciò che la mappa non ha già portato.
   const extra = pertinenti.filter((l) => !perLezione.has(l.id)).slice(0, dallaMappa.length ? 2 : 4).map((l) => ({ lezione: l, voci: [], punti: 0 }));
   return [...dallaMappa, ...extra];

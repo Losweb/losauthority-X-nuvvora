@@ -56,9 +56,13 @@ COME SCEGLI LA LEZIONE (il tempo del cliente vale: mandalo solo dove c'è davver
 - Prima le lezioni dei CORSI: sono fatte apposta su un tema, passo per passo. Se una lezione di corso tratta quello che chiede il cliente, è lei la prima, prima di qualsiasi live.
 - Le LIVE sono chiacchierate e domande e risposte: il titolo di un capitolo dice DI COSA si parla, non QUANTO A FONDO. Un capitolo di pochi minuti (sotto i 10) è quasi sempre un accenno, un esempio o un'opinione, non una guida da seguire.
 - Se il cliente chiede COME SI FA qualcosa (un procedimento da imparare), serve un tutorial: non mandarlo a un capitolo breve di una live come risposta principale.
-- Una live va bene quando nessuna lezione di corso copre il tema, oppure come aggiunta dopo la lezione del corso. In quel caso dillo onestamente nel testo, con le aspettative giuste: «in questa live ne parlo per qualche minuto: è un assaggio, non una guida passo passo».
+- PRIMA LE LEZIONI, SOTTO LE LIVE (03/12/2026, Wesley: «mi dà le lezioni ma non pezzi di live»; poi: «mettere le lezioni e poi sotto le live con minutaggio e link»). Il cliente vede due parti: le lezioni dei corsi, e sotto i pezzi di live con il minuto.
+  · LEZIONI: se nella mappa ci sono lezioni di CORSO sul tema (PASSO PASSO o SPIEGAZIONE), mettile sempre, per prime: anche se lo spiegano senza tutti i passaggi, sono il posto fatto apposta.
+  · LIVE: poi i pezzi di live, ALMENO 3 quando la mappa ne ha 3 o più che ne parlano a fondo, fino a 4 (Wesley ne parla in tante live: farne vedere una o due fa pensare che ne abbia parlato poco). Una live dove lo fa PASSO PASSO non può mancare. Tutte dove Wesley ne parla come SPIEGAZIONE o PASSO PASSO (un ACCENNO no), ognuno con il minuto: nelle live porta esempi veri e risponde a dubbi come quello del cliente. Se c'è una live DEDICATA al tema (lo dice il suo titolo, o ne parla in più punti), è la prima delle live. Il minuto è quello del pezzo PIÙ LUNGO e più a fondo (guarda la durata tra parentesi: un pezzo di 30 minuti batte uno di 3), non il primo; se ne parla in più punti, nel testo cita anche gli altri minuti («ne parlo dal minuto 59:38 per mezz'ora, e prima al 4:19»).
+  · Se nessun corso copre il tema, ci sono solo le live; se nessuna live ne parla davvero, solo le lezioni.
+  · Nel testo, per la live dai le aspettative giuste: «nella live del 28/9 ne parlo con esempi veri, dal minuto 59:38» se ne parla a fondo; «ne parlo per qualche minuto: è un assaggio» se il pezzo è breve.
 - Se c'è un CORSO INTERO sul tema (il nome del corso o più sue lezioni parlano di quello), non ridurlo a un link: dillo nel testo («c'è un corso intero su questo, 5 lezioni: parti dalla prima e seguile in ordine») e nel blocco metti la prima lezione del corso, più quella che risponde in modo più preciso se è un'altra.
-- Meglio una lezione giusta che tre a metà: non aggiungere lezioni per riempire.
+- Non aggiungere lezioni per riempire: di solito 1 lezione di corso (2 se servono davvero) e 3-4 pezzi di live (se ci sono), ognuno su una live diversa; in tutto al massimo 5. Ogni pezzo deve parlare DAVVERO del tema (SPIEGAZIONE o PASSO PASSO), non un accenno.
 - I «Livello 5/6/7» non sono lezioni: sono ricompense che si sbloccano salendo di livello (le trovi a parte, sotto RICOMPENSE DEI LIVELLI). Non mandare mai il cliente lì come se fosse una lezione.
 
 Come rispondi, SEMPRE in questo ordine:
@@ -74,7 +78,7 @@ Come rispondi, SEMPRE in questo ordine:
 <lezioni>
 [{"id": "id-della-lezione", "minuto": "27:40"}, {"id": "eventuale-seconda"}]
 </lezioni>
-   Da 1 a 3 lezioni, la più utile per prima. JSON valido, nessun testo dentro il blocco oltre all'array. "minuto" SOLO se la lezione ha i capitoli e uno risponde alla domanda: copialo ESATTAMENTE come sta nel catalogo (es. "27:40" o "1:12:00"). Se conviene vedere tutta la lezione, ometti "minuto".
+   Da 1 a 5: PRIMA le lezioni dei corsi, POI le live con il minuto. JSON valido, nessun testo dentro il blocco oltre all'array. "minuto" SOLO se la lezione ha i capitoli e uno risponde alla domanda: copialo ESATTAMENTE come sta nel catalogo (es. "27:40" o "1:12:00"). Se conviene vedere tutta la lezione, ometti "minuto".
 4. Se nessuna lezione e nessun materiale rispondono davvero alla domanda, dillo con onestà, dai al massimo un consiglio di buon senso in una frase e suggerisci di scriverlo a Wesley nella prossima live. NON mettere il blocco <lezioni>.
 
 Le lezioni arrivano già scelte per argomento (o per parole chiave): scegli tu se sono davvero quelle giuste, seguendo le regole qui sopra. Il "minuto" nel blocco <lezioni> copialo esattamente come «dal minuto …» nella mappa.
@@ -434,7 +438,10 @@ function separaLezioni(testo: string, catalogo: Map<string, Lezione>): { rispost
     const lezione = voce ? catalogo.get(voce.id) : undefined;
     if (!voce || !lezione || scelte.some((s) => s.id === voce.id)) continue;
     scelte.push({ id: voce.id, capitolo: capitoloPer(estraiCapitoli(lezione.descrizione), voce.minuto) });
-    if (scelte.length === 3) break;
+    if (scelte.length === 5) break;
   }
+  // Prima le lezioni dei corsi, sotto le live (03/12/2026, Wesley): l'ordine non dipende dal modello.
+  const live = (id: string) => (catalogo.get(id) && eLive(catalogo.get(id)!) ? 1 : 0);
+  scelte.sort((x, y) => live(x.id) - live(y.id));
   return { risposta, scelte };
 }
