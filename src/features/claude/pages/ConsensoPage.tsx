@@ -7,6 +7,7 @@ import { ErroreCaricamento, SkeletonBlocco } from "@/shared/components/layout/St
 import { Button } from "@/shared/components/ui/button";
 import { useDecisioneAccesso, useRichiestaAccesso } from "../hooks/useCollegamentoClaude";
 import { COSA_NON_PUO_FARE, COSA_NON_PUO_FARE_TEAM, COSA_PUO_FARE, COSA_PUO_FARE_TEAM } from "../testi";
+import { COSA_NON_PUO_FARE_LOS, COSA_PUO_FARE_LOS, LOS_EDITORS_CLIENT_ID } from "@/features/los-editors";
 
 /** Cornice a tutta pagina con solo il marchio, come le pagine pubbliche del contratto. */
 function Cornice({ children }: { children: ReactNode }) {
@@ -92,8 +93,10 @@ export default function ConsensoPage() {
   const dettagli = richiesta.data;
   const nomeApp = dettagli.client.name?.trim() || "Un'applicazione";
   const team = esTeam(utente?.rol ?? null);
-  const puo = team ? COSA_PUO_FARE_TEAM : COSA_PUO_FARE;
-  const nonPuo = team ? COSA_NON_PUO_FARE_TEAM : COSA_NON_PUO_FARE;
+  // L'app fissa della CLI `los` (riconosciuta dall'id, non dal nome: chiunque può registrare un'app «Los-editors»).
+  const losEditors = dettagli.client.id === LOS_EDITORS_CLIENT_ID;
+  const puo = losEditors ? COSA_PUO_FARE_LOS : team ? COSA_PUO_FARE_TEAM : COSA_PUO_FARE;
+  const nonPuo = losEditors ? COSA_NON_PUO_FARE_LOS : team ? COSA_NON_PUO_FARE_TEAM : COSA_NON_PUO_FARE;
   const occupato = decisione.isPending || decisione.isSuccess;
 
   return (
@@ -102,12 +105,20 @@ export default function ConsensoPage() {
         <div className="grid gap-2">
           <p className="eyebrow">Collegamento al tuo account</p>
           <h1 className="text-[26px] leading-tight">
-            {nomeApp} vuole accedere {team ? "ai Workflow e alle storie dei clienti" : "al tuo Workflow e alle tue storie"}
+            {losEditors
+              ? "Los-editors vuole collegare il tuo Claude Code"
+              : `${nomeApp} vuole accedere ${team ? "ai Workflow e alle storie dei clienti" : "al tuo Workflow e alle tue storie"}`}
           </h1>
           <p className="text-[14px] leading-relaxed text-muted-foreground">
             Account: <span className="font-medium text-foreground">{dettagli.user.email}</span>
             <br />
-            Dopo il consenso torni su <span className="font-medium text-foreground">{dominio(dettagli.redirect_uri)}</span>.
+            {losEditors ? (
+              <>Dopo il consenso torni al terminale del tuo computer.</>
+            ) : (
+              <>
+                Dopo il consenso torni su <span className="font-medium text-foreground">{dominio(dettagli.redirect_uri)}</span>.
+              </>
+            )}
           </p>
         </div>
 
@@ -133,8 +144,9 @@ export default function ConsensoPage() {
         </div>
         <p className="flex gap-2 rounded-md bg-muted px-3 py-2.5 text-[13px] leading-snug text-muted-foreground">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Consenti solo se hai appena collegato tu Claude. Puoi scollegarlo quando vuoi dalla pagina «Collega Claude»
-          {team ? " del gestionale" : " della tua area"}.
+          {losEditors
+            ? "Consenti solo se hai appena lanciato tu «los login» sul tuo computer. Puoi scollegarlo quando vuoi dalla sezione Los-editors della tua area."
+            : `Consenti solo se hai appena collegato tu Claude. Puoi scollegarlo quando vuoi dalla pagina «Collega Claude»${team ? " del gestionale" : " della tua area"}.`}
         </p>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

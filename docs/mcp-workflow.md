@@ -49,6 +49,12 @@ Supabase Auth OAuth 2.1 (registrazione dinamica, PKCE) ──▶ /oauth/consent 
   query dopo il login; testi diversi per il team) e «Collega Claude» in `/area/claude` (cliente) e `/claude` (team) (indirizzo da copiare, istruzioni per claude.ai e
   Claude Code, collegamenti attivi con «Scollega» via `auth.oauth.listGrants/revokeGrant`).
 
+## La CLI di Los-editors (03/12/2026)
+
+Per chi ha Los-editors aperto (oggi solo «Wesley ME») «Collega Claude» non mostra più questo connettore ma il collegamento
+della CLI `los` (repository los-video): un'app OAuth fissa (`d6bd5455-…`, migrazioni 131–132) il cui token usa questo stesso
+server (`los workflow <strumento> --dati '<json>'`). Gli strumenti restano solo qui. Vedi docs/edge-functions.md, `los-editors`.
+
 ## Cosa può toccare un'app collegata (30/11/2026)
 
 Richiesta di Wesley: Claude deve vedere e gestire solo Workflow e storie, mai altri dati del sito o di altri clienti.

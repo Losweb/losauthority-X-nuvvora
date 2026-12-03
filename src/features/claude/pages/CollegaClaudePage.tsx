@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Check, Copy, Plug, Unplug } from "lucide-react";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
-import { ErroreCaricamento, SkeletonRighe } from "@/shared/components/layout/StatoCaricamento";
+import { ErroreCaricamento, SkeletonBlocco, SkeletonRighe } from "@/shared/components/layout/StatoCaricamento";
 import { Button } from "@/shared/components/ui/button";
 import {
   AlertDialog,
@@ -19,6 +19,7 @@ import { logDev } from "@/shared/utils/errors";
 import { useCollegamenti, useScollega } from "../hooks/useCollegamentoClaude";
 import { esTeam, useAuth } from "@/features/auth";
 import { COSA_NON_PUO_FARE, COSA_NON_PUO_FARE_TEAM, COSA_PUO_FARE, COSA_PUO_FARE_TEAM, indirizzoMcp } from "../testi";
+import { CollegamentoCli, useLosEditorsAperto } from "@/features/los-editors";
 
 const ESEMPI_TEAM = [
   "Quali video ha Mario Rossi in «Pronto per upload»?",
@@ -134,10 +135,28 @@ function Collegamenti() {
 }
 
 /**
- * /area/claude (cliente) e /claude (team) → come collegare il proprio Claude (a pagamento) al Workflow
- * tramite il server MCP. Il cliente lavora sul suo Workflow, il team su quello del cliente che indica.
+ * /area/claude (cliente) e /claude (team). Dal 03/12/2026 (Wesley: «il collegamento ora al posto di essere MCP sarà CLI
+ * con istruzioni; per ora lascialo MCP per gli utenti attuali, tutti tranne Wesley ME che testerà il CLI»): chi ha
+ * Los-editors aperto (`private.los_editors_aperto`, oggi «Wesley ME») collega Claude Code con la CLI `los`
+ * (`CollegamentoCli`); tutti gli altri, e il team, vedono il connettore MCP di sempre (`CollegaClaudeMcp`).
  */
 export default function CollegaClaudePage() {
+  const { aperto, caricamento } = useLosEditorsAperto();
+  if (caricamento) return <SkeletonBlocco altezza="h-64" />;
+  if (!aperto) return <CollegaClaudeMcp />;
+  return (
+    <div className="grid max-w-3xl gap-5">
+      <PageHeader
+        titolo="Collega Claude"
+        sottotitolo="Collega il tuo Claude Code con Los-editors: monta i video sul tuo computer con il metodo di Wesley e gestisce il tuo Workflow e le tue storie."
+      />
+      <CollegamentoCli />
+    </div>
+  );
+}
+
+/** Come collegare il proprio Claude (a pagamento) al Workflow tramite il server MCP: il cliente sul suo Workflow, il team su quello del cliente che indica. */
+function CollegaClaudeMcp() {
   const indirizzo = indirizzoMcp();
   const { utente } = useAuth();
   const team = esTeam(utente?.rol ?? null);

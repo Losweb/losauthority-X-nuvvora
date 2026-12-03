@@ -1,11 +1,12 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { CalendarDays, Compass, FlaskConical, LayoutDashboard, Flame, Newspaper, GalleryHorizontalEnd, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
+import { CalendarDays, Clapperboard, Compass, FlaskConical, LayoutDashboard, Flame, Newspaper, GalleryHorizontalEnd, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
 import { TornaAlGestionale, useAuth } from "@/features/auth";
 import { CreditiAura } from "@/features/crediti";
 import { TastoInstallaApp } from "@/shared/pwa/TastoInstallaApp";
 import { VoceIdee } from "@/features/idee";
 // Solo l'hook (non il modulo intero, che porta con sé ffmpeg): la shell resta leggera.
 import { useLaboratorioAperto } from "@/features/laboratorio/hooks/useLaboratorioAperto";
+import { useLosEditorsAperto } from "@/features/los-editors/hooks/useLosEditors";
 import { Button } from "@/shared/components/ui/button";
 import { MarmoLogo } from "@/shared/components/brand/MarmoLogo";
 import { BottoneTemaCompatto } from "@/shared/components/layout/InterruttoreTema";
@@ -45,6 +46,8 @@ const GRUPPI: Array<{ titolo: string; voci: VoceNavBase[] }> = [
       { href: "/area/stili", label: "Stili", icon: Layers },
       // I reel pubblicati con la curva di retention, analizzati da Aura (03/12/2026).
       { href: "/area/laboratorio-video", label: "Laboratorio video", icon: FlaskConical },
+      // Los-editors (beta, 03/12/2026): il proprio Claude Code collegato al metodo di Wesley.
+      { href: "/area/los-editors", label: "Los-editors", icon: Clapperboard },
       // Piano Stories sopra il Calendario (30/11/2026, richiesta di Wesley).
       { href: "/area/piano-stories", label: "Piano Stories", icon: GalleryHorizontalEnd },
       { href: "/area/workflow", label: "Calendario", icon: CalendarDays },
@@ -97,7 +100,14 @@ function TastoCoach() {
 function NavPercorso() {
   // Laboratorio video: per ora aperto solo a «Wesley ME»; agli altri la voce resta, col lucchetto (03/12/2026).
   const laboratorio = useLaboratorioAperto();
-  const chiusa = (v: VoceNavBase): VoceNavBase => (v.href === "/area/laboratorio-video" ? { ...v, chiusa: !laboratorio.aperto && !laboratorio.caricamento } : v);
+  // Los-editors: stesso schema, interruttore suo (private.los_editors_aperto).
+  const losEditors = useLosEditorsAperto();
+  const chiusa = (v: VoceNavBase): VoceNavBase =>
+    v.href === "/area/laboratorio-video"
+      ? { ...v, chiusa: !laboratorio.aperto && !laboratorio.caricamento }
+      : v.href === "/area/los-editors"
+        ? { ...v, chiusa: !losEditors.aperto && !losEditors.caricamento }
+        : v;
   return (
     <nav aria-label="Il tuo percorso" className="flex flex-1 flex-col gap-0.5 px-4 pt-2 pb-4 md:px-0 md:pt-0">
       <VoceNavSeto voce={VOCE_DASHBOARD} />
@@ -146,7 +156,8 @@ interface ClientShellProps {
 export function ClientShell({ conNav = false }: ClientShellProps) {
   const { utente, signOut } = useAuth();
   const navigate = useNavigate();
-  // «Collega Claude» è un'impostazione: sta nel menu dell'account, non tra le pagine di lavoro.
+  // «Collega Claude» è un'impostazione: sta nel menu dell'account, non tra le pagine di lavoro. Dal 03/12/2026 per chi
+  // ha Los-editors aperto (oggi «Wesley ME») la pagina collega la CLI `los`; per gli altri resta il connettore MCP.
   const cardUtente = (
     <CardUtente
       nome={utente?.nombre || "Cliente"}
