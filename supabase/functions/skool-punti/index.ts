@@ -21,6 +21,8 @@ import { logError } from "../_shared/log.ts";
 const ATTORE = Deno.env.get("APIFY_SKOOL_MEMBRI_ACTOR") || "memo23~skool-members-scraper";
 /** Tetto di spesa per run (0,02 $ di avvio + ~0,0035 $ a membro). */
 const SPESA_MAX_USD = 1;
+/** Ogni quanti giorni il cron rilegge i punti (il team può sempre farlo a mano). */
+const GIORNI_TRA_LETTURE = 3;
 /** L'attore fa ~120 pagine per 40 membri (~4 minuti). */
 const TIMEOUT_RUN_S = 900;
 
@@ -290,7 +292,9 @@ async function salva(admin: SupabaseClient, run: RunApify, chi: "cron" | "team")
  *  - run in corso → «in_corso»;
  *  - run finita bene e non ancora salvata → si salva;
  *  - run fallita e non ancora segnalata → avviso; poi si può ripartire;
- *  - altrimenti, se l'ultima run è partita più di 20 ore fa (o lo chiede il team) → si avvia una run nuova.
+ *  - altrimenti, se non è partita una run negli ultimi GIORNI_TRA_LETTURE giorni (contando dalle 05:00 UTC di oggi, così
+ *    una lettura a mano la sera non fa saltare il giro del mattino) o lo chiede il team → si avvia una run nuova.
+ *    Ogni 3 giorni dal 03/12/2026 (Wesley: «facciamo ogni 3 giorni così dividiamo i costi»): ~0,15-0,20 $ a lettura.
  * Il cron gira ogni 10 minuti dalle 06:00 alle 06:50 UTC: il primo giro avvia, uno dei successivi salva.
  */
 Deno.serve(async (req: Request) => {
@@ -325,7 +329,9 @@ Deno.serve(async (req: Request) => {
     }
 
     const partita = run ? Date.parse(run.startedAt) : 0;
-    if (chi === "team" || Date.now() - partita > 20 * 3_600_000) {
+    const oggi = new Date();
+    const inizioGiro = Date.UTC(oggi.getUTCFullYear(), oggi.getUTCMonth(), oggi.getUTCDate(), 5, 0) - (GIORNI_TRA_LETTURE - 1) * 86_400_000;
+    if (chi === "team" || partita < inizioGiro) {
       const id = await avviaRun(cookies);
       return json({ ok: true, stato: "avviata", run: id });
     }

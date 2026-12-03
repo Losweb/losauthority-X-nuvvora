@@ -10,7 +10,7 @@ import { useAggiornaPunti, usePuntiSkoolTeam, useSalvaPremio, type PremioLivello
 
 /**
  * Lezioni → «Punti e premi Skool» (02/12/2026): i premi dei livelli 5-6-7 che il cliente vede nella sua dashboard
- * con la barra di quanto gli manca, e i membri Skool letti ogni mattina con il cliente abbinato (per email o nome).
+ * con la barra di quanto gli manca, e i membri Skool letti ogni 3 giorni con il cliente abbinato (per email o nome).
  */
 export function CardPuntiSkool() {
   const dati = usePuntiSkoolTeam();
@@ -87,7 +87,7 @@ export function CardPuntiSkool() {
             {aggiorna.isPending ? "Sto leggendo Skool…" : "Aggiorna i punti"}
           </Button>
           <span className="text-xs text-muted-foreground">
-            {aggiorna.isPending ? "Ci vogliono 4-5 minuti: resta su questa pagina." :`Si aggiornano da soli ogni mattina${ultima ? ` · ultima lettura ${formatRelative(ultima)}` : ""}.`}
+            {aggiorna.isPending ? "Ci vogliono 4-5 minuti: resta su questa pagina." :`Si aggiornano da soli ogni 3 giorni${ultima ? ` · ultima lettura ${formatRelative(ultima)}` : ""}.`}
           </span>
         </div>
         {aggiorna.data?.senza_membro?.length ? (

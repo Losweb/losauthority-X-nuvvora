@@ -158,8 +158,8 @@ sulla pagina `/-/members` con gli stessi `SKOOL_COOKIES` delle novità (la commu
 membri). L'attore fa ~120 pagine per 40 membri (~4 minuti, ~0,15 $), più del limite di una funzione: si lavora in
 **due tempi** guardando l'ultima run dell'attore su Apify (`/acts/{attore}/runs/last`): run in corso → `in_corso`;
 finita bene e più nuova dell'ultima lettura (`max(skool_punti.letto_il)`) → si salva (`salvata`); fallita → Telegram
-urgente una volta (solo dal cron); altrimenti, se l'ultima run è partita più di 20 ore fa o chiama il team → nuova
-run (`avviata`). Cron `*/10 6 * * *` (il primo giro avvia, uno dei successivi salva). Il tasto «Aggiorna i punti»
+urgente una volta (solo dal cron); altrimenti, se non è partita una run negli ultimi 3 giorni (contando dalle 05:00 UTC di oggi) o
+chiama il team → nuova run (`avviata`): **ogni 3 giorni** dal 03/12/2026 per dividere il costo (~0,15-0,20 $ a lettura). Cron `*/10 6 * * *` (il primo giro avvia, uno dei successivi salva). Il tasto «Aggiorna i punti»
 (pagina Lezioni) avvia e richiama ogni 30 s finché non ha salvato. Forma di un membro (verificata il 02/12/2026):
 `id`, `name` (slug), `firstName`/`lastName`, `metadata.spData` {pts, lv, pcl, pnl} (oggetto; nella pagina di Skool è
 una stringa JSON: si leggono tutte e due), `member.metadata.mbme` (email, solo admin), `member.inviteEmail`.
