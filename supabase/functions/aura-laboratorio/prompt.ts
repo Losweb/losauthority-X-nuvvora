@@ -3,7 +3,7 @@
  * del cliente (dalle sue analisi pronte). Regola di Wesley: logica, non stampi. Aura ragiona dalle basi,
  * confronta le alternative dentro di sé e scrive solo la conclusione, in italiano semplice.
  */
-import { classifica, type Finestra, mmss, type Parola, type PuntoCurva, retentionA } from "../_shared/laboratorio/curva.ts";
+import { classifica, FIRME, type Finestra, mmss, PAUSA_S, type Parola, type PuntoCurva, retentionA } from "../_shared/laboratorio/curva.ts";
 import { METODO_RETENTION } from "./metodo.ts";
 
 export type Esito = "ha_funzionato" | "da_migliorare";
@@ -36,17 +36,24 @@ Solo un oggetto JSON, senza nulla prima o dopo:
   "momenti": [
     {"da": 5, "a": 7, "tipo": "calo netto", "cosa_succede": "cosa si vede e cosa si dice in quel punto", "causa": "causa probabile: …", "alternativa": "l'altra spiegazione considerata", "correzione": "la correzione concreta"}
   ],
+  "altri": [
+    {"da": 41, "a": 43, "cosa_succede": "cosa si vede e cosa si dice", "perche": "il meccanismo per cui qui la gente rischia di uscire", "correzione": "la correzione concreta"}
+  ],
   "da_tenere": ["cosa ha funzionato e va tenuto"],
   "da_ripetere": ["solo per i video che hanno funzionato"],
   "top3": ["le 3 correzioni che valgono di più, in ordine"]
 }`;
 
+
+const TUTTO_IL_VIDEO = `TUTTO IL VIDEO («altri»)
+La curva che il cliente ha segnato è indicativa: spesso arriva solo fino a un certo punto. Dopo i momenti della curva, guarda TUTTO il video, dal primo all'ultimo secondo (tutti i fogli e tutta la trascrizione), con il metodo, e trova gli altri punti dove secondo la logica della retention la gente rischia di uscire o il video si può rendere più forte: vuoti e pause, un'immagine o uno schema che resta uguale troppo a lungo, un confine senza ponte («poi», «inoltre», un cambio di argomento senza domanda), la risposta data troppo presto, ripetizioni, segnali di fine o riassunti, inviti o vendita a metà, troppe cose sopra la voce, pagine o schermate ferme a tutto schermo, una coda dopo l'ultima parola utile, un finale che si annuncia. In «altri» da 2 a 6 punti, dal più importante, con i secondi veri, cosa si vede e si dice, il perché (il meccanismo) e la correzione. Non sono cali misurati: niente percentuali inventate, e se il punto è dopo l'ultimo punto della curva non dire che lì la gente è uscita, di' che è un rischio. Non ripetere un momento già detto. Se un tratto è fatto bene, non inventare problemi: meglio due punti veri che sei deboli. Le «top3» possono venire dai momenti o da «altri».`;
+
 /** La consegna cambia con l'esito che il cliente ha scelto. */
 export function consegna(esito: Esito): string {
   if (esito === "da_migliorare") {
-    return `IL VIDEO È «DA MIGLIORARE». I momenti sono i punti dove la gente è uscita (gancio solo se a 3 s resta meno del 70%: altrimenti nel quadro scrivi che l'apertura è nella norma, cali netti, discese ripide, finale), dal primo all'ultimo, da 2 a 6. Per ognuno: cosa succede, causa probabile o ipotesi, l'alternativa, la correzione (togliere → riordinare → riscrivere → aggiungere). «da_tenere»: 1-3 cose che hanno funzionato (tratti piatti, risalite, un buon gancio). «da_ripetere»: lista vuota. «top3»: le tre correzioni che valgono di più per il prossimo video, in ordine.`;
+    return `IL VIDEO È «DA MIGLIORARE». I momenti sono i punti dove la gente è uscita (gancio solo se a 3 s resta meno del 70%: altrimenti nel quadro scrivi che l'apertura è nella norma, cali netti, discese ripide, finale), dal primo all'ultimo, da 2 a 6. Per ognuno: cosa succede, causa probabile o ipotesi, l'alternativa, la correzione (togliere → riordinare → riscrivere → aggiungere). «da_tenere»: 1-3 cose che hanno funzionato (tratti piatti, risalite, un buon gancio). «da_ripetere»: lista vuota. «top3»: le tre correzioni che valgono di più per il prossimo video, in ordine.\n\n${TUTTO_IL_VIDEO}`;
   }
-  return `IL VIDEO «HA FUNZIONATO». Il cliente vuole capire perché, per rifarlo. I momenti sono i punti che hanno tenuto (il gancio, i tratti piatti, le risalite) e, se ci sono, i cali: da 2 a 6. Per un punto che ha tenuto: in «cosa_succede» cosa si vede e si dice, in «causa» perché ha tenuto (meccanismo, causa probabile o ipotesi), in «alternativa» l'altra spiegazione, in «correzione» come ripeterlo nel prossimo video. Per un calo: come in un video da migliorare. «da_tenere»: cosa tenere uguale. «da_ripetere»: 2-4 regole concrete da riusare nei prossimi video. «top3»: le tre cose che valgono di più, in ordine (da ripetere o da sistemare).`;
+  return `IL VIDEO «HA FUNZIONATO». Il cliente vuole capire perché, per rifarlo. I momenti sono i punti che hanno tenuto (il gancio, i tratti piatti, le risalite) e, se ci sono, i cali: da 2 a 6. Per un punto che ha tenuto: in «cosa_succede» cosa si vede e si dice, in «causa» perché ha tenuto (meccanismo, causa probabile o ipotesi), in «alternativa» l'altra spiegazione, in «correzione» come ripeterlo nel prossimo video. Per un calo: come in un video da migliorare. «da_tenere»: cosa tenere uguale. «da_ripetere»: 2-4 regole concrete da riusare nei prossimi video. «top3»: le tre cose che valgono di più, in ordine (da ripetere o da sistemare).\n\n${TUTTO_IL_VIDEO}`;
 }
 
 export interface DatiVideo {
@@ -77,6 +84,23 @@ export function trascrizioneInRighe(parole: Parola[]): string {
   }
   if (frasi.length > 0) righe.push(`[${mmss(Math.max(0, inizio))}] ${frasi.join(" ")}`);
   return righe.join("\n");
+}
+
+/** Pause e «firme» nel parlato su tutto il video, con il secondo: indizi per «altri», non verdetti. */
+function indiziVideoIntero(parole: Parola[]): string {
+  const pause: string[] = [];
+  for (let i = 1; i < parole.length; i++) {
+    const gap = (parole[i].startMs - parole[i - 1].endMs) / 1000;
+    if (gap >= PAUSA_S) pause.push(`${mmss(parole[i - 1].endMs / 1000)} (${gap.toFixed(2)} s dopo «${parole[i - 1].text.trim()}»)`);
+  }
+  const firme: string[] = [];
+  for (let i = 0; i < parole.length; i++) {
+    const testo = ` ${parole.slice(i, i + 5).map((p) => p.text.trim().toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, "")).join(" ")} `;
+    for (const [nome, frasi] of Object.entries(FIRME)) {
+      for (const f of frasi) if (testo.startsWith(` ${f} `)) firme.push(`${mmss(parole[i].startMs / 1000)} ${nome} («${f}»)`);
+    }
+  }
+  return `Pause sopra ${PAUSA_S} s: ${pause.join(", ") || "nessuna"}\nFirme nel parlato: ${[...new Set(firme)].join("; ") || "nessuna"}`;
 }
 
 /** I dati del video in testo: curva, tratti classificati, finestre con parole, pause e firme, trascrizione. */
@@ -115,6 +139,7 @@ export function promptAnalisi(d: DatiVideo): string {
         })
         .join("\n"),
   );
+  parti.push(`=== INDIZI SU TUTTO IL VIDEO (da verificare sui fogli) ===\n${indiziVideoIntero(d.parole)}`);
   parti.push(`=== LA TRASCRIZIONE ===\n${d.parole.length > 0 ? trascrizioneInRighe(d.parole) : "(nessun parlato riconosciuto: il video è solo musica o immagini)"}`);
   parti.push(consegna(d.esito));
   return parti.join("\n\n");

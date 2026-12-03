@@ -17,9 +17,22 @@ export interface MomentoAnalisi {
   correzione: string;
 }
 
+/**
+ * Un punto da migliorare trovato guardando TUTTO il video (anche oltre l'ultimo punto della curva), con la logica della
+ * retention: non è un calo misurato, è un rischio (Wesley, 3/12: «la curva è indicativa… dovrebbe analizzare tutto il video»).
+ */
+export interface PuntoDaMigliorare {
+  da: number;
+  a: number;
+  cosa_succede: string;
+  perche: string;
+  correzione: string;
+}
+
 export interface AnalisiVideo {
   quadro: string;
   momenti: MomentoAnalisi[];
+  altri: PuntoDaMigliorare[];
   da_tenere: string[];
   da_ripetere: string[];
   top3: string[];
@@ -61,9 +74,23 @@ export function pulisciAnalisi(v: unknown): AnalisiVideo {
     .filter((x): x is MomentoAnalisi => x !== null)
     .sort((x, y) => x.da - y.da)
     .slice(0, 10);
+  const altri = (Array.isArray(o.altri) ? o.altri : [])
+    .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
+    .map((x): PuntoDaMigliorare | null => {
+      const da = numero(x.da);
+      const a = numero(x.a);
+      const cosa = testo(x.cosa_succede, 1200);
+      const correzione = testo(x.correzione, 1000);
+      if (da === null || a === null || !cosa || !correzione) return null;
+      return { da: Math.min(da, a), a: Math.max(da, a), cosa_succede: cosa, perche: testo(x.perche, 700), correzione };
+    })
+    .filter((x): x is PuntoDaMigliorare => x !== null)
+    .sort((x, y) => x.da - y.da)
+    .slice(0, 8);
   return {
     quadro: testo(o.quadro, 900),
     momenti,
+    altri,
     da_tenere: lista(o.da_tenere, 6, 600),
     da_ripetere: lista(o.da_ripetere, 6, 600),
     top3: lista(o.top3, 3, 700),

@@ -187,8 +187,8 @@ export function finestre(tratti: Tratto[], parole: Parola[], durata: number, max
 export const foglioDi = (t: number) => Math.max(0, Math.floor(t / SECONDI_FOGLIO));
 
 /**
- * I fogli da mandare ad Aura: i primi 10 secondi, poi quelli delle finestre in ordine di importanza,
- * fino a `max` (le immagini costano: ~12 bastano).
+ * I fogli da mandare ad Aura: i primi 10 secondi, poi quelli delle finestre in ordine di importanza, poi il resto
+ * del video in ordine, fino a `max` (24 fogli = 2 minuti).
  */
 export function fogliDaGuardare(f: Finestra[], nFogli: number, max = 12): number[] {
   const scelti: number[] = [];
@@ -204,6 +204,8 @@ export function fogliDaGuardare(f: Finestra[], nFogli: number, max = 12): number
     aggiungi(centro - 1);
     for (let k = foglioDi(w.da); k <= foglioDi(Math.max(w.da, w.a - 0.01)); k++) aggiungi(k);
   }
+  // poi tutto il resto del video (3/12: Aura guarda il video intero, non solo dove c'è la curva)
+  for (let k = 0; k < nFogli; k++) aggiungi(k);
   return scelti.sort((a, b) => a - b);
 }
 

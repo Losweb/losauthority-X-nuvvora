@@ -100,7 +100,7 @@ export async function analizza(admin: SupabaseClient, v: RigaVideo): Promise<boo
     const { tratti } = classifica(curva, durata);
     const f = finestre(tratti, parole, durata, 10);
     const nFogli = Math.ceil(durata / SECONDI_FOGLIO);
-    const immagini = await immaginiFogli(admin, v, fogliDaGuardare(f, nFogli, 12));
+    const immagini = await immaginiFogli(admin, v, fogliDaGuardare(f, nFogli, 24));
     const testo = promptAnalisi({
       titolo: v.titolo,
       piattaforma: NOME_PIATTAFORMA[v.piattaforma] ?? v.piattaforma,
@@ -117,7 +117,7 @@ export async function analizza(admin: SupabaseClient, v: RigaVideo): Promise<boo
       // Opus (3/12, Wesley: «i risultati sul sito sono nettamente peggiori delle tue analisi»): l'analisi è rara e va letta
       // bene sui fotogrammi; con Sonnet il gancio nella norma diventava un «crollo» e le cause restavano generiche.
       // effort alto (3/12, Wesley: «voglio che lo provi alto»): da misurare contro il limite di 150 s per passaggio.
-      maxTokens: 8000,
+      maxTokens: 10000,
       model: MODELLO_ANALISI,
       effort: "high",
       timeoutMs: 140_000,

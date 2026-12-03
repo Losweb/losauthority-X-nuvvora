@@ -177,6 +177,23 @@ function Dettaglio({ inizio, video: v, occupato, onRiprova, onElimina }: Dettagl
               ))}
             </ol>
           </Blocco>
+          {a.altri.length ? (
+            <Blocco titolo="Altri punti da migliorare">
+              <p className="-mt-1 text-[13px] text-muted-foreground">Aura ha guardato tutto il video, anche dove non c'è la curva: qui non c'è un calo misurato, è un rischio.</p>
+              <ol className="grid gap-3">
+                {a.altri.map((x, i) => (
+                  <li key={`${x.da}-${i}`} className="grid gap-2 rounded-lg border border-line bg-card p-4">
+                    <span className="text-[14px] font-semibold">
+                      {sec(x.da)}–{sec(x.a)} s
+                    </span>
+                    <p className="text-[15px] leading-relaxed">{x.cosa_succede}</p>
+                    {x.perche ? <p className="text-[13px] leading-relaxed text-muted-foreground">{frase(x.perche)}</p> : null}
+                    <p className="text-[14px] leading-relaxed font-medium text-success">→ {x.correzione}</p>
+                  </li>
+                ))}
+              </ol>
+            </Blocco>
+          ) : null}
           {a.da_tenere.length ? (
             <Blocco titolo="Da tenere">
               <Elenco voci={a.da_tenere} />
