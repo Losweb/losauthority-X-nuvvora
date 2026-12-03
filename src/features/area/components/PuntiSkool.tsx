@@ -139,7 +139,7 @@ export function PuntiSkool({ clienteId }: { clienteId: string }) {
           </>
         )}
         <span className="mt-1 block text-[12.5px] text-muted-foreground">
-          Su Skool guadagni un punto ogni volta che qualcuno mette «mi piace» a un tuo post o commento. Si aggiorna ogni 3 giorni.{" "}
+          Su Skool guadagni un punto ogni volta che qualcuno mette «mi piace» a un tuo post o commento.{" "}
           <a href={COMMUNITY_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-foreground underline-offset-2 hover:underline">
             Vai alla community <ExternalLink className="size-3" aria-hidden />
           </a>
