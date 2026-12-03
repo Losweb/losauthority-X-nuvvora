@@ -2801,6 +2801,114 @@ export type Database = {
         }
         Relationships: []
       }
+      laboratorio_logica: {
+        Row: {
+          basata_su: number
+          cliente_id: string
+          created_at: string
+          testo: string
+          updated_at: string
+        }
+        Insert: {
+          basata_su: number
+          cliente_id: string
+          created_at?: string
+          testo: string
+          updated_at?: string
+        }
+        Update: {
+          basata_su?: number
+          cliente_id?: string
+          created_at?: string
+          testo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "laboratorio_logica_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: true
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "laboratorio_logica_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: true
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      laboratorio_video: {
+        Row: {
+          analisi: Json | null
+          cliente_id: string
+          created_at: string
+          curva: Json
+          durata_s: number
+          errore: string | null
+          esito: string
+          fogli: string[]
+          id: string
+          piattaforma: string
+          stato: string
+          titolo: string
+          trascrizione: Json | null
+          updated_at: string
+          visualizzazioni: number | null
+        }
+        Insert: {
+          analisi?: Json | null
+          cliente_id: string
+          created_at?: string
+          curva: Json
+          durata_s: number
+          errore?: string | null
+          esito: string
+          fogli?: string[]
+          id?: string
+          piattaforma?: string
+          stato?: string
+          titolo: string
+          trascrizione?: Json | null
+          updated_at?: string
+          visualizzazioni?: number | null
+        }
+        Update: {
+          analisi?: Json | null
+          cliente_id?: string
+          created_at?: string
+          curva?: Json
+          durata_s?: number
+          errore?: string | null
+          esito?: string
+          fogli?: string[]
+          id?: string
+          piattaforma?: string
+          stato?: string
+          titolo?: string
+          trascrizione?: Json | null
+          updated_at?: string
+          visualizzazioni?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "laboratorio_video_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "laboratorio_video_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead: {
         Row: {
           cliente_id: string | null
@@ -4969,6 +5077,10 @@ export type Database = {
           versione_accettata: number
           versione_corrente: number
         }[]
+      }
+      laboratorio_aperto: {
+        Args: { p_cliente?: string }
+        Returns: boolean
       }
       registra_sito: { Args: { p_url: string }; Returns: undefined }
       scadenze_programmi_da_avvisare: {
