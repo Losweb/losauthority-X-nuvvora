@@ -6,7 +6,9 @@
  * In errore la riga va a `errore` con un messaggio per il cliente (e il dettaglio in error_log).
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { ANTHROPIC_MODEL, type Blocco, bloccoTesto, streamAnthropicText } from "../_shared/anthropic.ts";
+import { type Blocco, bloccoTesto, streamAnthropicText } from "../_shared/anthropic.ts";
+
+const MODELLO_ANALISI = "claude-opus-5-5";
 import { leggiJsonModello } from "../_shared/json.ts";
 import { logError } from "../_shared/log.ts";
 import { analisiValida, pulisciAnalisi } from "../_shared/laboratorio/analisi.ts";
@@ -112,10 +114,12 @@ export async function analizza(admin: SupabaseClient, v: RigaVideo): Promise<boo
     const risposta = await streamAnthropicText({
       system: SYSTEM_ANALISI,
       user: [...immagini, bloccoTesto(immagini.length ? testo : `${testo}\n\n(I fogli dei fotogrammi non sono arrivati: giudica da curva e parole e dillo.)`)],
-      maxTokens: 4000,
-      model: ANTHROPIC_MODEL,
+      // Opus (3/12, Wesley: «i risultati sul sito sono nettamente peggiori delle tue analisi»): l'analisi è rara e va letta
+      // bene sui fotogrammi; con Sonnet il gancio nella norma diventava un «crollo» e le cause restavano generiche.
+      maxTokens: 6000,
+      model: MODELLO_ANALISI,
       effort: "medium",
-      timeoutMs: 135_000,
+      timeoutMs: 140_000,
       tag: "aura-laboratorio",
       utente: v.cliente_id,
     });

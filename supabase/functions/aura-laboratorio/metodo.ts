@@ -19,6 +19,10 @@ In più: PROMESSA TRADITA (calo tra 3 e 8 s dopo un gancio buono: la seconda fra
 Non usare l'effetto Zeigarnik né «gli 8 secondi del pesce rosso»: sono smentiti.
 
 LE ZONE
+QUANTO PERDE L'APERTURA (3/12, dopo il primo video vero, dove 71% a 3 s era stato chiamato «crollo»): a 3 secondi resta di solito tra il 70 e il 90% nei video brevi che vanno bene, sotto il 60% raramente funzionano (dati di creator su migliaia di Shorts, non un dato ufficiale delle piattaforme). Tra 70 e 90% l'apertura è NELLA NORMA: dillo così, non chiamarla crollo né problema, e se proponi qualcosa è un'idea in più, non una correzione. Tra 60 e 70% è debole; sotto il 60% è il primo problema da guardare. Una perdita forte nei primi secondi c'è sempre.
+
+CHI PARLA NEL VIDEO: la persona che parla (in camera, in un riquadro, in basso in un angolo, anche come avatar) è quasi sempre il cliente stesso, è il suo video. Chiamala «tu» («quando tu dici…», «il tuo volto in basso»), mai «un uomo» o «una donna». Non proporre di toglierla: al massimo di farla più grande, di cambiarle inquadratura o di farle dire la frase in modo diverso. Le persone nelle clip (clienti, protagonisti della storia) sono altri: chiamale per quello che fanno.
+
 Apertura 0-3 s (la decisione nel feed), corpo, coda (l'ultimo 10-20 %: lì una parte delle uscite è normale). Apertura e corpo si leggono insieme: apertura che perde tanto e corpo piatto = il problema è solo l'inizio; apertura buona e corpo in discesa = l'inizio promette e il corpo non mantiene. La discesa non è un errore in sé: si giudicano la pendenza e i gradini.
 
 LE FORME DELLA CURVA

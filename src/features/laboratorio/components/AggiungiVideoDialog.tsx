@@ -10,7 +10,7 @@ import { Progress } from "@/shared/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { useAnalizzaVideo, messaggioAnalisi, type FaseAnalisi } from "../hooks/useAnalizzaVideo";
 import { estraiFogli, leggiDurata } from "../lib/fotogrammi";
-import { CAMPI_PASSO, NUOVO_VIDEO_INIZIALE, nuovoVideoSchema, visualizzazioniInNumero, type NuovoVideoFormValues } from "../schema";
+import { CAMPI_PASSO, CURVA_INIZIALE, ID_FINE, NUOVO_VIDEO_INIZIALE, curvaDaInviare, nuovoVideoSchema, visualizzazioniInNumero, type NuovoVideoFormValues } from "../schema";
 import { MAX_DURATA_LABORATORIO, type EsitoVideo } from "../types";
 import { EditorCurva } from "./EditorCurva";
 import { PassoEsito, PassoVideo } from "./PassiVideo";
@@ -80,6 +80,8 @@ function Contenuto({ passoIniziale, simulazione, analizza, faseSim, setFaseSim, 
     if (!f) return setDurata(null);
     const d = await leggiDurata(f);
     setDurata(d);
+    // la fine della curva è la fine del video: il suo secondo è la durata del file
+    form.setValue("curva", form.getValues("curva").map((q) => (q.id === ID_FINE ? { ...q, t: d === null ? null : Math.round(d * 10) / 10 } : q)));
     if (d !== null && d > MAX_DURATA_LABORATORIO) setErroreFile(`Il Laboratorio è per i video brevi: massimo ${MAX_DURATA_LABORATORIO / 60} minuti.`);
     if (!form.getValues("titolo")) form.setValue("titolo", f.name.replace(/\.[^.]+$/, "").slice(0, 120));
   }
@@ -87,7 +89,11 @@ function Contenuto({ passoIniziale, simulazione, analizza, faseSim, setFaseSim, 
   async function prosegui() {
     if (passo === 0 && !file && !simulazione) return setErroreFile("Scegli il file del video.");
     if (passo === 0 && erroreFile) return;
-    if (await form.trigger([...CAMPI_PASSO[passo]])) setPasso(passo + 1);
+    if (await form.trigger([...CAMPI_PASSO[passo]])) {
+      // l'avviso sulla curva compare solo dopo «Analizza», non appena si arriva al passo
+      if (passo + 1 === 2) form.clearErrors("curva");
+      setPasso(passo + 1);
+    }
   }
 
   async function invia(v: NuovoVideoFormValues) {
@@ -101,7 +107,7 @@ function Contenuto({ passoIniziale, simulazione, analizza, faseSim, setFaseSim, 
         piattaforma: v.piattaforma,
         esito: v.esito as EsitoVideo,
         visualizzazioni: visualizzazioniInNumero(v.visualizzazioni),
-        curva: v.curva.map((q) => ({ t: q.t, p: q.p })),
+        curva: curvaDaInviare(v.curva),
         durata,
       },
       {
@@ -208,8 +214,9 @@ function valoriSimulazione(passo: number): NuovoVideoFormValues {
             { id: 2, t: 5, p: 59 },
             { id: 3, t: 7, p: 29 },
             { id: 4, t: 20, p: 15 },
+            { id: ID_FINE, t: 106, p: 9 },
           ]
-        : NUOVO_VIDEO_INIZIALE.curva,
+        : CURVA_INIZIALE.map((q) => (q.id === ID_FINE ? { ...q, t: 106 } : q)),
   };
 }
 

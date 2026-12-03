@@ -1,22 +1,45 @@
 import { z } from "zod";
-import { ESITI, PIATTAFORME } from "./types";
+import { DURATA_PREDEFINITA, ESITI, PIATTAFORME } from "./types";
 
-/** Un punto della curva nell'editor (id per React e per il trascinamento; 0 = l'inizio fisso). */
+/** L'id dei due punti fissi: l'inizio (0 s → 100 %) e la fine del video (secondo = durata, percentuale da scrivere). */
+export const ID_INIZIO = 0;
+export const ID_FINE = -1;
+
+/**
+ * Un punto della curva nell'editor (id per React e per il trascinamento). Solo la fine può avere `t` e `p` vuoti:
+ * `t` vuoto finché il file non dice la durata (sul grafico vale 60 s), `p` vuoto finché il cliente non la scrive.
+ */
 export interface PuntoEditor {
   id: number;
-  t: number;
-  p: number;
+  t: number | null;
+  p: number | null;
 }
 
-/** La curva: almeno un punto oltre l'inizio, mai due punti sullo stesso secondo. */
+/** Il secondo di un punto sul grafico: la fine senza durata vale 60 s. */
+export const secondoDi = (q: PuntoEditor) => q.t ?? DURATA_PREDEFINITA;
+
+/** La curva: inizio e fine fissi, la fine compilata, mai due punti sullo stesso secondo né dopo la fine. */
 export const curvaSchema = z
-  .array(z.object({ id: z.number(), t: z.number().min(0).max(900), p: z.number().min(0).max(100) }))
+  .array(z.object({ id: z.number(), t: z.number().min(0).max(900).nullable(), p: z.number().min(0).max(100).nullable() }))
   .superRefine((punti, ctx) => {
-    if (punti.filter((q) => q.id !== 0).length === 0) {
-      ctx.addIssue({ code: "custom", message: "Aggiungi almeno un punto oltre all'inizio." });
+    const fine = punti.find((q) => q.id === ID_FINE);
+    if (!fine || fine.t === null) {
+      ctx.addIssue({ code: "custom", message: "Scrivi quanti secondi dura il video." });
       return;
     }
-    const secondi = punti.map((q) => Math.round(q.t * 10) / 10);
+    if (fine.p === null) {
+      ctx.addIssue({ code: "custom", message: "Scrivi la percentuale alla fine del video." });
+      return;
+    }
+    if (punti.some((q) => q.id !== ID_FINE && q.id !== ID_INIZIO && (q.t === null || q.p === null))) {
+      ctx.addIssue({ code: "custom", message: "Completa secondo e percentuale di ogni punto." });
+      return;
+    }
+    if (punti.some((q) => q.id !== ID_FINE && q.t !== null && q.t >= fine.t!)) {
+      ctx.addIssue({ code: "custom", message: "Un punto è oltre la fine del video. Spostalo prima." });
+      return;
+    }
+    const secondi = punti.map((q) => Math.round(secondoDi(q) * 10) / 10);
     if (new Set(secondi).size !== secondi.length) ctx.addIssue({ code: "custom", message: "Due punti sono sullo stesso secondo. Spostane uno." });
   });
 
@@ -33,15 +56,25 @@ export const nuovoVideoSchema = z.object({
 
 export type NuovoVideoFormValues = z.input<typeof nuovoVideoSchema>;
 
+/** Inizio a 100 % e fine del video ancora da compilare (Wesley, 3 dicembre: «un tempo fisso di 0:00 a 100% e uno che indichi la fine»). */
+export const CURVA_INIZIALE: PuntoEditor[] = [
+  { id: ID_INIZIO, t: 0, p: 100 },
+  { id: ID_FINE, t: null, p: null },
+];
+
 export const NUOVO_VIDEO_INIZIALE: NuovoVideoFormValues = {
   titolo: "",
   piattaforma: "instagram",
   esito: undefined,
   visualizzazioni: "",
-  curva: [{ id: 0, t: 0, p: 100 }],
+  curva: CURVA_INIZIALE,
 };
 
 /** I campi di ogni passo: «Prosegui» valida solo quelli. */
 export const CAMPI_PASSO = [["titolo", "piattaforma"], ["esito", "visualizzazioni"], ["curva"]] as const;
 
 export const visualizzazioniInNumero = (v: string) => (v.trim() === "" ? null : Number(v.replace(/[.\s]/g, "")));
+
+/** La curva da mandare: punti in ordine, la fine al secondo della durata. */
+export const curvaDaInviare = (punti: PuntoEditor[]) =>
+  [...punti].sort((a, b) => secondoDi(a) - secondoDi(b)).map((q) => ({ t: secondoDi(q), p: q.p ?? 0 }));

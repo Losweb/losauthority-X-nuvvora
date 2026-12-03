@@ -1,13 +1,13 @@
 /**
  * Fotogrammi del reel, NEL BROWSER: il video non lascia il computer del cliente. Un fotogramma ogni
- * 0,5 s a ~180×320, dieci per foglio (un foglio = 5 secondi), ognuno col suo tempo scritto sopra
+ * 0,5 s a 270×480 (3/12: a 180×320 Aura non leggeva le scritte sullo schermo), dieci per foglio (un foglio = 5 secondi), ognuno col suo tempo scritto sopra
  * («0:07.5»), JPEG ~0,75. Aura riceve solo i fogli che le servono (primi 10 s e finestre dei cali).
  */
 import { FOTOGRAMMI_FOGLIO, PASSO_FOTOGRAMMI, SECONDI_FOGLIO, mmss } from "@laboratorio-forma/curva";
 
-const LARGO = 180;
-const ALTO = 320;
-const ETICHETTA = 26;
+const LARGO = 270;
+const ALTO = 480;
+const ETICHETTA = 34;
 const COLONNE = 5;
 const RIGHE = FOTOGRAMMI_FOGLIO / COLONNE;
 const QUALITA = 0.75;
@@ -103,7 +103,7 @@ export async function estraiFogli(file: File, durata: number, onAvanzamento: (fa
         await cerca(video, Math.min(t, Math.max(0, fine - 0.05)));
         disegna(ctx, video, x, y + ETICHETTA);
         ctx.fillStyle = "#fff";
-        ctx.font = "600 17px Inter, system-ui, sans-serif";
+        ctx.font = "600 22px Inter, system-ui, sans-serif";
         ctx.textBaseline = "middle";
         ctx.fillText(mmss(t), x + 8, y + ETICHETTA / 2);
       }
