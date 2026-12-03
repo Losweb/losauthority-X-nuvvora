@@ -7,7 +7,7 @@ import { ErroreCaricamento, SkeletonBlocco } from "@/shared/components/layout/St
 import { Button } from "@/shared/components/ui/button";
 import { useDecisioneAccesso, useRichiestaAccesso } from "../hooks/useCollegamentoClaude";
 import { COSA_NON_PUO_FARE, COSA_NON_PUO_FARE_TEAM, COSA_PUO_FARE, COSA_PUO_FARE_TEAM } from "../testi";
-import { COSA_NON_PUO_FARE_LOS, COSA_PUO_FARE_LOS, LOS_EDITORS_CLIENT_ID } from "@/features/los-editors";
+import { COSA_PUO_FARE_LOS, LOS_EDITORS_CLIENT_ID } from "@/features/los-editors";
 
 /** Cornice a tutta pagina con solo il marchio, come le pagine pubbliche del contratto. */
 function Cornice({ children }: { children: ReactNode }) {
@@ -96,7 +96,8 @@ export default function ConsensoPage() {
   // L'app fissa della CLI `los` (riconosciuta dall'id, non dal nome: chiunque può registrare un'app «Los-editors»).
   const losEditors = dettagli.client.id === LOS_EDITORS_CLIENT_ID;
   const puo = losEditors ? COSA_PUO_FARE_LOS : team ? COSA_PUO_FARE_TEAM : COSA_PUO_FARE;
-  const nonPuo = losEditors ? COSA_NON_PUO_FARE_LOS : team ? COSA_NON_PUO_FARE_TEAM : COSA_NON_PUO_FARE;
+  // Per Los-editors solo cosa potrà fare (04/12/2026, Wesley: «togli le cose che non può fare anche da quella schermata»).
+  const nonPuo: readonly string[] = losEditors ? [] : team ? COSA_NON_PUO_FARE_TEAM : COSA_NON_PUO_FARE;
   const occupato = decisione.isPending || decisione.isSuccess;
 
   return (
@@ -132,15 +133,19 @@ export default function ConsensoPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-sm font-medium">Non potrà:</p>
-          <ul className="grid gap-2">
-            {nonPuo.map((voce) => (
-              <li key={voce} className="flex gap-2 text-[14px] leading-snug text-muted-foreground">
-                <X className="mt-0.5 size-4 shrink-0" aria-hidden />
-                {voce}
-              </li>
-            ))}
-          </ul>
+          {nonPuo.length > 0 ? (
+            <>
+              <p className="mt-1 text-sm font-medium">Non potrà:</p>
+              <ul className="grid gap-2">
+                {nonPuo.map((voce) => (
+                  <li key={voce} className="flex gap-2 text-[14px] leading-snug text-muted-foreground">
+                    <X className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    {voce}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
         </div>
         <p className="flex gap-2 rounded-md bg-muted px-3 py-2.5 text-[13px] leading-snug text-muted-foreground">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />

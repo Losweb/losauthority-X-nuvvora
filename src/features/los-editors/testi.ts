@@ -16,12 +16,6 @@ export const COSA_PUO_FARE_LOS = [
   "leggere il tuo Piano Stories, completarlo con i tuoi fatti veri e aggiornare il calendario delle stories",
 ] as const;
 
-export const COSA_NON_PUO_FARE_LOS = [
-  "leggere il metodo: resta sul sito",
-  "eliminare schede, piani o giorni del calendario",
-  "vedere o toccare le altre sezioni della tua area",
-] as const;
-
 /** Il messaggio da incollare in Claude Code la prima volta (e su ogni computer nuovo). */
 export const ISTRUZIONI_CLAUDE = `Collegati a Los-editors, l'editor video di Wesley Caicedo: lo usi per i miei caroselli e video e per il mio Workflow (schede dei video, Piano Stories, calendario delle stories).
 
