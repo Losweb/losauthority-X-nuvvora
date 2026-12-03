@@ -116,9 +116,10 @@ export async function analizza(admin: SupabaseClient, v: RigaVideo): Promise<boo
       user: [...immagini, bloccoTesto(immagini.length ? testo : `${testo}\n\n(I fogli dei fotogrammi non sono arrivati: giudica da curva e parole e dillo.)`)],
       // Opus (3/12, Wesley: «i risultati sul sito sono nettamente peggiori delle tue analisi»): l'analisi è rara e va letta
       // bene sui fotogrammi; con Sonnet il gancio nella norma diventava un «crollo» e le cause restavano generiche.
-      maxTokens: 6000,
+      // effort alto (3/12, Wesley: «voglio che lo provi alto»): da misurare contro il limite di 150 s per passaggio.
+      maxTokens: 8000,
       model: MODELLO_ANALISI,
-      effort: "medium",
+      effort: "high",
       timeoutMs: 140_000,
       tag: "aura-laboratorio",
       utente: v.cliente_id,

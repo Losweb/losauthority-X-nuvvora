@@ -9,7 +9,7 @@
  *   una chiamata nuova della funzione con i suoi ~150 s (la funzione richiama sé stessa col CRON_SECRET, come aura-serie):
  *     1. trascrizione (whisper-1, parole con i tempi) → `trascrizione`; l'audio si cancella;
  *     2. { azione: "analizza", video_id } → curva classificata (port di retention.py), finestre dei cali, fogli dei
- *        fotogrammi (primi 10 s + finestre, max 12) → Claude Opus 5.5 (effort medium, dal 3/12) → `analisi`, `pronta`;
+ *        fotogrammi (primi 10 s + finestre, max 12) → Claude Opus 5.5 (effort high, dal 3/12) → `analisi`, `pronta`;
  *     3. { azione: "logica", cliente_id } → con 2+ video pronti riscrive `laboratorio_logica`.
  *   In errore: stato `errore` + messaggio in italiano (la pagina mostra «Riprova»).
  * Per ora aperto solo all'account personale «Wesley ME» (`laboratorio_aperto`, migrazione 20261203000127): gli altri 403.
