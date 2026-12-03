@@ -65,11 +65,21 @@ function estensione(nome: string): string {
 
 export class ErroreAudio extends Error {}
 
+/** Per chi la riusa con file corti (Laboratorio video, 03/12/2026): bitrate e durata massima diversi. */
+export interface OpzioniAudio {
+  /** Bitrate dell'mp3 in kbps (default 32). */
+  kbps?: number;
+  /** Durata massima del file in secondi (default MAX_DURATA_SEC) e messaggio se la supera. */
+  maxDurataSec?: number;
+  messaggioTroppoLungo?: string;
+}
+
 /**
  * Video (o audio) → blocchi mp3. Lancia `ErroreAudio` con un messaggio per
  * l'utente se il file non si legge o dura più del massimo.
  */
-export async function estraiAudio(file: File, onAvanzamento: (a: AvanzamentoAudio) => void): Promise<AudioEstratto> {
+export async function estraiAudio(file: File, onAvanzamento: (a: AvanzamentoAudio) => void, opzioni: OpzioniAudio = {}): Promise<AudioEstratto> {
+  const maxDurata = opzioni.maxDurataSec ?? MAX_DURATA_SEC;
   onAvanzamento({ fase: "motore" });
   const ff = await motore();
   // Nome sicuro per il file system virtuale (il nome vero può avere spazi e accenti).
@@ -93,10 +103,10 @@ export async function estraiAudio(file: File, onAvanzamento: (a: AvanzamentoAudi
     // Prima una sonda veloce: solo per leggere la durata (ffmpeg senza output esce con errore, è normale).
     await ff.exec(["-i", percorso, "-f", "null", "-t", "0.1", "-"]);
     if (durata === null) throw new ErroreAudio("Non riesco a leggere questo file: è un video (o un audio) valido?");
-    if (durata > MAX_DURATA_SEC) throw new ErroreAudio(`Il video dura più di ${MAX_DURATA_SEC / 3600} ore: taglialo prima di caricarlo.`);
+    if (durata > maxDurata) throw new ErroreAudio(opzioni.messaggioTroppoLungo ?? `Il video dura più di ${MAX_DURATA_SEC / 3600} ore: taglialo prima di caricarlo.`);
     const codice = await ff.exec([
       "-i", percorso,
-      "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k",
+      "-vn", "-ac", "1", "-ar", "16000", "-b:a", `${opzioni.kbps ?? 32}k`,
       "-f", "segment", "-segment_time", String(BLOCCO_SEC), "-reset_timestamps", "1",
       "/blocco_%03d.mp3",
     ]);

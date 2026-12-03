@@ -1,9 +1,11 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { CalendarDays, Compass, LayoutDashboard, Flame, Newspaper, GalleryHorizontalEnd, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
+import { CalendarDays, Compass, FlaskConical, LayoutDashboard, Flame, Newspaper, GalleryHorizontalEnd, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
 import { TornaAlGestionale, useAuth } from "@/features/auth";
 import { CreditiAura } from "@/features/crediti";
 import { TastoInstallaApp } from "@/shared/pwa/TastoInstallaApp";
 import { VoceIdee } from "@/features/idee";
+// Solo l'hook (non il modulo intero, che porta con sé ffmpeg): la shell resta leggera.
+import { useLaboratorioAperto } from "@/features/laboratorio/hooks/useLaboratorioAperto";
 import { Button } from "@/shared/components/ui/button";
 import { MarmoLogo } from "@/shared/components/brand/MarmoLogo";
 import { BottoneTemaCompatto } from "@/shared/components/layout/InterruttoreTema";
@@ -41,6 +43,8 @@ const GRUPPI: Array<{ titolo: string; voci: VoceNavBase[] }> = [
       // «Idee» apre la finestra con i tre livelli (30/11/2026): vedi `VoceIdee`.
       { href: "/area/crea-idee", label: "Idee", icon: WandSparkles },
       { href: "/area/stili", label: "Stili", icon: Layers },
+      // I reel pubblicati con la curva di retention, analizzati da Aura (03/12/2026).
+      { href: "/area/laboratorio-video", label: "Laboratorio video", icon: FlaskConical },
       // Piano Stories sopra il Calendario (30/11/2026, richiesta di Wesley).
       { href: "/area/piano-stories", label: "Piano Stories", icon: GalleryHorizontalEnd },
       { href: "/area/workflow", label: "Calendario", icon: CalendarDays },
@@ -91,6 +95,9 @@ function TastoCoach() {
 }
 
 function NavPercorso() {
+  // Laboratorio video: per ora aperto solo a «Wesley ME»; agli altri la voce resta, col lucchetto (03/12/2026).
+  const laboratorio = useLaboratorioAperto();
+  const chiusa = (v: VoceNavBase): VoceNavBase => (v.href === "/area/laboratorio-video" ? { ...v, chiusa: !laboratorio.aperto && !laboratorio.caricamento } : v);
   return (
     <nav aria-label="Il tuo percorso" className="flex flex-1 flex-col gap-0.5 px-4 pt-2 pb-4 md:px-0 md:pt-0">
       <VoceNavSeto voce={VOCE_DASHBOARD} />
@@ -100,7 +107,7 @@ function NavPercorso() {
       {GRUPPI.map((g) => (
         <div key={g.titolo} className="mt-3 flex flex-col gap-0.5">
           <TitoloSezioneNav className="text-[12px] font-semibold text-muted-foreground">{g.titolo}</TitoloSezioneNav>
-          {g.voci.map((v) => (v.href === "/area/crea-idee" ? <VoceIdee key={v.href} /> : <VoceNavSeto key={v.href} voce={v} />))}
+          {g.voci.map((v) => (v.href === "/area/crea-idee" ? <VoceIdee key={v.href} /> : <VoceNavSeto key={v.href} voce={chiusa(v)} />))}
         </div>
       ))}
       <div className="mt-6 flex flex-1 flex-col">

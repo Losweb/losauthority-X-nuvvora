@@ -79,6 +79,8 @@ export default defineConfig(({ command, mode }) => {
         // Forma della Mappa di idee e delle Content Series (30/11/2026): le usano anche aura-mappa e aura-serie.
         "@mappa-forma": path.resolve(__dirname, "./supabase/functions/_shared/mappa"),
         "@serie-forma": path.resolve(__dirname, "./supabase/functions/_shared/serie"),
+        // Curva di retention e forma dell'analisi del Laboratorio video (03/12/2026): le usa anche aura-laboratorio.
+        "@laboratorio-forma": path.resolve(__dirname, "./supabase/functions/_shared/laboratorio"),
       },
     },
     // ffmpeg.wasm (pagina Skool Video): il pre-bundle di Vite romperebbe il worker del pacchetto.

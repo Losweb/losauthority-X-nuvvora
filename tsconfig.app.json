@@ -35,7 +35,8 @@
       "@posizionamento-forma/*": ["./supabase/functions/_shared/posizionamento/*"],
       "@stories-forma/*": ["./supabase/functions/_shared/stories/*"],
       "@mappa-forma/*": ["./supabase/functions/_shared/mappa/*"],
-      "@serie-forma/*": ["./supabase/functions/_shared/serie/*"]
+      "@serie-forma/*": ["./supabase/functions/_shared/serie/*"],
+      "@laboratorio-forma/*": ["./supabase/functions/_shared/laboratorio/*"]
     }
   },
   "include": ["src"]

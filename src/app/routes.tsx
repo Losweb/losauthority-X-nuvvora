@@ -30,6 +30,7 @@ const TendenzeClientePage = lazy(() => import("@/features/tendenze/pages/Tendenz
 const LeveClientePage = lazy(() => import("@/features/tendenze/pages/LeveClientePage"));
 const WorkflowPage = lazy(() => import("@/features/area/pages/WorkflowPage"));
 const StiliPage = lazy(() => import("@/features/area/pages/StiliPage"));
+const LaboratorioVideoPage = lazy(() => import("@/features/area/pages/LaboratorioVideoPage"));
 const CreaIdeePage = lazy(() => import("@/features/area/pages/CreaIdeePage"));
 const WesleyCoachPage = lazy(() => import("@/features/area/pages/WesleyCoachPage"));
 const CervelloPage = lazy(() => import("@/features/area/pages/CervelloPage"));
@@ -215,6 +216,7 @@ export function AppRoutes() {
           <Route path="/area/pubblicazioni" element={<Navigate to="/area/dashboard" replace />} />
           <Route path="/area/clienti" element={<ClientiAreaPage />} />
           <Route path="/area/stili" element={<StiliPage />} />
+          <Route path="/area/laboratorio-video" element={<LaboratorioVideoPage />} />
           <Route path="/area/crea-idee" element={<CreaIdeePage />} />
           {/* I tre livelli della sezione Idee (30/11/2026): Idea Script (qui sopra), Content Series, Mappa di idee. */}
           <Route path="/area/content-series" element={<ContentSeriesPage />} />
@@ -248,6 +250,13 @@ export function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
+        {/* Solo in sviluppo: il Laboratorio video con i dati finti di src/dev (?simulazione=1), senza login. */}
+        {import.meta.env.DEV ? (
+          <Route element={<ClientShell conNav />}>
+            <Route path="/dev/laboratorio-video" element={<LaboratorioVideoPage />} />
+          </Route>
+        ) : null}
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-import { ChevronsUpDown, LogOut, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
+import { ChevronsUpDown, Lock, LogOut, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 import { Monogramma } from "@/shared/components/brand/Monogramma";
 import { Button } from "@/shared/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
@@ -26,6 +26,8 @@ export interface VoceNavBase {
   icon: LucideIcon;
   /** Numero nel badge a destra (es. notifiche). */
   badge?: number;
+  /** Sezione non ancora aperta: lucchetto accanto al nome (la pagina dice «arriva presto»). */
+  chiusa?: boolean;
 }
 
 /**
@@ -52,6 +54,7 @@ export function VoceNavSeto({ voce, className }: { voce: VoceNavBase; className?
     >
       <Icon className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={2} aria-hidden />
       {compatta ? null : <span className="min-w-0 flex-1 truncate">{voce.label}</span>}
+      {voce.chiusa && !compatta ? <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="arriva presto" /> : null}
       {badge !== null ? (
         <span
           className={cn(
