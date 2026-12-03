@@ -45,6 +45,20 @@ export function dispositivo(): Dispositivo {
   return "computer";
 }
 
+/**
+ * Il browser su iPhone/iPad: dalla versione 16.4 di iOS anche Chrome, Edge e Firefox sanno aggiungere un sito alla
+ * schermata Home, ma il tasto Condividi è in un posto diverso da Safari (03/12/2026, Wesley: «e per quelli che usano
+ * Chrome da iPhone?»).
+ */
+export type BrowserIphone = "safari" | "chrome" | "altro";
+
+export function browserIphone(): BrowserIphone {
+  const ua = navigator.userAgent;
+  if (/CriOS/i.test(ua)) return "chrome";
+  if (/FxiOS|EdgiOS|OPiOS|GSA\//i.test(ua)) return "altro";
+  return "safari";
+}
+
 interface StatoInstallazione {
   /** Il browser permette di installare con un clic (Chrome, Edge, Android). */
   puoiConUnClic: boolean;
