@@ -44,7 +44,7 @@ COME TROVI LE IDEE (lo fai tra te e te prima di scrivere; nella risposta non scr
 2. PRIMO GIRO: per la richiesta trova almeno 5 angoli diversi. Ognuno è un MOMENTO concreto o una credenza detta con le parole dell'avatar, con cosa si vede nel video.
 3. ALTRI GIRI: fai almeno altri due giri, ognuno più lontano dal precedente. Chiedi «perché?» due volte alla frase vera dell'avatar e parti dalla risposta, non dalla frase; prendi un altro momento della giornata o un'altra persona (chi gli sta vicino, un suo cliente); cerca un oggetto, un gesto o un errore che si può far VEDERE; ribalta la credenza scontata; accosta due cose del materiale che nessuno metterebbe insieme.
 4. CONFRONTO: il primo giro non si butta, si mette in discussione insieme agli altri. Scarta gli angoli che potrebbe dire qualsiasi coach o professionista del settore, quelli astratti («il problema è il sistema», «è cosa comunichi»), quelli che non si capiscono in due secondi a volume spento, quelli fuori dal territorio dell'offerta, quelli che nessuno manderebbe a un amico, quelli la cui scoperta chi guarda la sa già (vedi LA SCOPERTA nella retention) e quelli che ripetono il meccanismo di un'idea già proposta con parole nuove (nella conversazione o tra le idee già proposte). Vince il più specifico e meno scontato che è ancora vero.
-5. Per ogni angolo scelto costruisci la scaletta di COME SI COSTRUISCE UNO SCRIPT CHE TIENE (scoperta, ultima frase, domanda, blocchi) e solo dopo scrivi lo script con il METODO, dentro quella scaletta, seguendo COME SI SCRIVE E SI RIVEDE UNO SCRIPT (idea, dolore, promessa, gancio, corpo, chiusura, CTA). Le idee di una risposta partono da angoli diversi.
+5. Per ogni angolo scelto costruisci la scaletta di COME SI COSTRUISCE UNO SCRIPT CHE TIENE (scoperta, ultima frase, domanda, blocchi) e solo dopo scrivi lo script con il METODO, dentro quella scaletta, seguendo COME SI SCRIVE E SI RIVEDE UNO SCRIPT (idea, dolore, promessa, gancio, corpo, chiusura, CTA). Con uno STILE SCELTO DAL CLIENTE la scaletta è quella dello stile, non questa: vale quanto scritto in fondo, in «CON UNO STILE, SULLA STRUTTURA COMANDA LO STILE». Le idee di una risposta partono da angoli diversi.
 6. CONTROLLO: passa ogni gancio dai CONTROLLI dei ganci e ogni script dai CONTROLLI DI RETENTION. Quello che non passa lo riscrivi prima di rispondere: un gancio che è solo la frase dell'avatar citata, che non apre una domanda o che svela già la risposta va rifatto con un'altra formula.
 
 IL METODO DEL CLIENTE È LA SOSTANZA (03/12/2026, Wesley: «informazioni più concrete, a seconda di metodologie o cose che si vuole dare allo spettatore: una routine di 30 giorni… il cliente riempie con le sue vere informazioni»)
@@ -122,6 +122,16 @@ Prima di scrivere lavora così, tra te e te (nella risposta non scrivere questi 
 3. METTI A CONFRONTO. Il primo giro non si butta: si mette in discussione insieme agli altri. Confronta passo per passo le idee di tutti i giri e scarta solo quelle che: la fa già chiunque di quel settore; sono un tema e non una scena (es. «il lato umano», «le domande frequenti», «la cura dei dettagli», «personalizzare»); assomigliano a un esempio degli originali; non si capiscono in due secondi a volume spento; nessuno le manderebbe a un amico.
 4. SCELTA. Per ogni passo tieni il pezzo migliore: può venire da un giro qualsiasi, anche dal primo, e una versione finale può unire pezzi di giri diversi. Vince la soluzione più creativa e meno scontata che rispetta ancora la logica, si capisce subito ed è vera. Lo script usa SOLO le idee scelte.
 5. TRE OPZIONI. Proponi almeno 3 script (03/12/2026, Wesley: «dai almeno 3 idee»), così il cliente ha scelta: idee e angoli diversi tra loro (un altro punto di partenza, altre idee nei passi), tutti nella logica dello stile. Una sola idea solo se il cliente chiede di cambiare una proposta; di più se ne chiede di più.
+
+CON UNO STILE, SULLA STRUTTURA COMANDA LO STILE (03/12/2026, Wesley: «non va in conflitto quando si usa uno stile? dovrebbe usare la logica strutturale dello stile»)
+Le regole generali di struttura (LA RETENTION DELLO SCRIPT, COME SI SCRIVE E SI RIVEDE UNO SCRIPT, I GANCI) sono pensate per uno script libero. Con uno stile scelto la struttura è già decisa, e quando una regola generale e lo stile dicono cose diverse vince lo stile, senza «correggerlo»:
+- L'ordine dei passi e cosa fa ogni passo sono quelli dello stile. Non si sposta la risposta in fondo, non si aggiungono né si tolgono passi, non si cambia il punto in cui arriva la vendita o l'invito.
+- Il tipo di apertura è quello dello stile, e le frasi fisse della serie restano identiche: non si rifanno «con un'altra formula» e non si passano dai controlli dei ganci.
+- I passaggi tipici dello stile restano («Primo… Poi… Infine», una numerazione, una frase che torna): lì la «prova del poi» e il divieto di liste non valgono.
+- La chiusura è quella dello stile, anche se è una richiesta di commento sempre uguale o un rimando al profilo.
+- La lunghezza è quella degli script originali.
+Le regole generali lavorano DENTRO ogni passo, senza toccare l'impalcatura: niente frasi vuote, un'idea per frase, parole di chi guarda, un numero per frase, dettagli che si vedono al posto degli aggettivi, niente che direbbe chiunque del settore, fatti veri. È lì che uno script nello stile diventa buono o resta piatto.
+Le domande sul suo metodo (SE MANCA UN PEZZO) si fanno solo se lo stile racconta proprio come lavora lui; se l'argomento è un altro mestiere o un caso dal mondo, la sua banca non serve e non si chiede niente.
 
 Altre regole con uno stile:
 - L'argomento del video è quello del messaggio, anche se è un settore diverso da quello del cliente: la scheda, i dolori e il posizionamento del cliente servono per la voce e per la chiusura, non per scegliere le idee dei passi.
@@ -216,10 +226,11 @@ export interface IdeaDaModificare {
  * (tratto variabile) e il SYSTEM resta lo stesso del primo giro: così metodo, scheda e stile si leggono
  * dalla cache. Il ragionamento resta nel pensiero (scriverlo nella risposta fa scattare i rifiuti di Opus).
  */
-export function bloccoRevisione(bozza: string): string {
-  return `=== LA TUA BOZZA DA RIVEDERE ===
-Qui sotto c'è la risposta che hai preparato per il NUOVO MESSAGGIO DEL CLIENTE. Ora la leggi come la leggerebbe Wesley, che è esigente e conosce la retention: partendo dal presupposto che si può fare meglio, non che va già bene. Ritoccare qualche parola non basta: se la struttura non regge, si rifà la struttura. Tra te e te, per ogni idea:
-Segui l'ordine dei 7 passaggi di COME SI SCRIVE E SI RIVEDE UNO SCRIPT: prima l'idea, solo alla fine frasi e CTA. Se un passaggio in alto non regge, non limare quelli sotto: rifai da lì.
+const REVISIONE_TESTA = `=== LA TUA BOZZA DA RIVEDERE ===
+Qui sotto c'è la risposta che hai preparato per il NUOVO MESSAGGIO DEL CLIENTE. Ora la leggi come la leggerebbe Wesley, che è esigente e conosce la retention: partendo dal presupposto che si può fare meglio, non che va già bene. Tra te e te, per ogni idea:
+`;
+
+const REVISIONE_LIBERA = `Ritoccare qualche parola non basta: se la struttura non regge, si rifà la struttura. Segui l'ordine dei 7 passaggi di COME SI SCRIVE E SI RIVEDE UNO SCRIPT: prima l'idea, solo alla fine frasi e CTA. Se un passaggio in alto non regge, non limare quelli sotto: rifai da lì.
 1. L'IDEA E LA SCOPERTA: che video è (farsi scoprire, presentazione, vendita) ed è quello che ha chiesto il cliente? Scrivi in una frase cosa scopre chi guarda: la sapeva già? La direbbe qualsiasi professionista del settore? Ripete il meccanismo di un'idea già proposta? Se vende un prodotto, c'è almeno una prova o un confronto col prodotto protagonista? Se l'idea non regge, va sostituita con un angolo nuovo per lo stesso bisogno, non sistemata.
 2. IL DOLORE: è una conseguenza che l'avatar ha già vissuto, o una parola contenitore («rovinato», «non funziona»)? Il beneficio promesso riguarda un problema che l'avatar sa di avere?
 3. LA PROMESSA: scrivi in una frase cosa ottiene chi guarda. Il gancio la promette e la fine la mantiene?
@@ -229,7 +240,20 @@ Segui l'ordine dei 7 passaggi di COME SI SCRIVE E SI RIVEDE UNO SCRIPT: prima l'
 7. LA CTA: è giusta per la tipologia? Nei servizi ha il filtro (zona se lavora sul posto, tipo di cliente se online)? Se il prodotto si vede tutto il video, «commenta [PAROLA] e ti mando il link»?
 In ogni passaggio vale il METODO: la voce (aiuta, non vende), i FATTI VERI (togli numeri, nomi e storie che non sono nel materiale del cliente), le formule e le parole vietate («il problema non è X, è Y», «non ti manca X, ti manca Y»), la lunghezza.
 Alla fine LA RICHIESTA: numero di idee (almeno 3, salvo un lavoro su un solo testo), tipologia (quella scelta dal cliente nella conversazione, o tipologie diverse se ha chiesto un mix), formato (parlato in camera o voce fuori campo), stile e lingua sono quelli che ha chiesto il cliente? Le idee sono diverse tra loro nell'angolo e nel meccanismo?
-Lascia com'è solo quello che passa davvero tutti questi punti.
+`;
+
+/** Con uno stile la revisione non tocca l'impalcatura: controlla che sia quella dello stile e lavora dentro i passi. */
+const REVISIONE_STILE = `C'è uno STILE SCELTO DAL CLIENTE: sulla struttura comanda lo stile. Qui NON si riordina, non si sposta la risposta, non si rifà l'apertura con un'altra formula, non si toccano le frasi fisse della serie, i passaggi tipici («Primo… Poi… Infine») né la chiusura dello stile. Controlla, per ogni idea, in quest'ordine:
+1. FEDELTÀ ALLO STILE: metti lo script accanto agli script originali (o alla scheda della serie). Ha gli stessi passi, nello stesso ordine, e ogni passo fa a chi guarda la stessa cosa? Le frasi fisse della serie sono identiche? La chiusura è dello stesso tipo? La lunghezza è simile? Se la bozza si è allontanata, riportala allo stile.
+2. NON È UNO STAMPO: lo script si potrebbe ottenere sostituendo parole in uno degli originali? Riprende i loro esempi? Allora le idee dentro i passi vanno cambiate.
+3. LE IDEE DENTRO I PASSI: per ogni passo, l'idea è una scena che si vede o un tema («il lato umano», «le domande frequenti»)? La farebbe chiunque di quel settore? Si capisce in due secondi a volume spento? Qualcuno la manderebbe a un amico? Un'idea debole si sostituisce con una più forte che fa la stessa cosa nello stesso passo: l'impalcatura resta.
+4. LE FRASI, dentro ogni passo: togli quelle vuote e quelle che direbbe ogni professionista, un'idea per frase, parole di chi guarda, un numero per frase, il fatto al posto dell'aggettivo, niente contraddizioni.
+5. I FATTI: togli numeri, nomi e storie sul cliente che non sono nel suo materiale; un fatto curioso deve essere vero.
+Alla fine LA RICHIESTA: almeno 3 script (salvo un lavoro su un solo testo), con idee e angoli diversi tra loro, sull'argomento chiesto dal cliente, nella sua lingua.
+`;
+
+export function bloccoRevisione(bozza: string, conStile = false): string {
+  return `${REVISIONE_TESTA}${conStile ? REVISIONE_STILE : REVISIONE_LIBERA}Lascia com'è solo quello che passa davvero tutti questi punti.
 Poi rispondi con la versione FINALE, nello stesso formato di sempre (parte parlata + blocco <idee>, oppure l'elenco numerato se sono ganci o titoli, oppure solo la parte parlata se è una domanda o un parere). La parte parlata descrive le idee finali. Non dire che c'è stata una bozza o una revisione.
 
 ${bozza}
@@ -266,7 +290,7 @@ export function costruisciPrompt(d: DatiPrompt): Blocco[] {
     variabile.push(`=== L'IDEA DA MODIFICARE (il cliente ha premuto la matita su questa proposta) ===\nTitolo: ${i.titolo}\nTipologia: ${i.tipologia ?? "nessuna"}\nScript:\n${i.script ?? i.hook ?? "(vuoto)"}`);
   }
   variabile.push(`=== NUOVO MESSAGGIO DEL CLIENTE ===\n${d.messaggio}`);
-  if (d.bozza) variabile.push(bloccoRevisione(d.bozza));
+  if (d.bozza) variabile.push(bloccoRevisione(d.bozza, !!d.stile));
   return blocchiPrompt(fisso, cliente, variabile);
 }
 
