@@ -2,6 +2,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { CalendarDays, Compass, LayoutDashboard, Flame, Newspaper, GalleryHorizontalEnd, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
 import { TornaAlGestionale, useAuth } from "@/features/auth";
 import { CreditiAura } from "@/features/crediti";
+import { TastoInstallaApp } from "@/shared/pwa/TastoInstallaApp";
 import { VoceIdee } from "@/features/idee";
 import { Button } from "@/shared/components/ui/button";
 import { MarmoLogo } from "@/shared/components/brand/MarmoLogo";
@@ -105,6 +106,7 @@ function NavPercorso() {
       <div className="mt-6 flex flex-1 flex-col">
         {/* Crediti e coach insieme in fondo: il blocco ha mt-auto, dentro il coach resta attaccato ai crediti. */}
         <div className="mt-auto grid">
+          <TastoInstallaApp />
           <CreditiAura />
           <TastoCoach />
         </div>

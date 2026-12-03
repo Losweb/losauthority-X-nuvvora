@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import { dopoAggiornamento, segnalaNuovaVersione } from "@/shared/utils/versione";
+// App installabile: ascolta «beforeinstallprompt» dal primo istante (il tasto «Installa l'app» arriva dopo).
+import "@/shared/pwa/installazione";
 
 // Si arriva da «Aggiorna ora»: via ?_v= dall'indirizzo prima che lo legga il router.
 dopoAggiornamento();
