@@ -15,12 +15,14 @@ import {
 } from "@/shared/components/ui/alert-dialog";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/components/ui/sheet";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { formatDateShort } from "@/shared/utils/formatDate";
 import { durataBreve, eFermo, ETICHETTA_ESITO, ETICHETTA_PIATTAFORMA, type VideoLaboratorio } from "../types";
+import { CopertinaVideo } from "./CopertinaVideo";
 import { GraficoCurva, type ZonaGrafico } from "./GraficoCurva";
 
-interface DettaglioVideoSheetProps {
+interface DettaglioVideoDialogProps {
   video: VideoLaboratorio | null;
   occupato: boolean;
   onChiudi: () => void;
@@ -73,16 +75,21 @@ function Elenco({ voci, numerato = false }: { voci: string[]; numerato?: boolean
   );
 }
 
-/** Il dettaglio di un video: la curva con i momenti, le carte dei momenti, cosa tenere e le 3 correzioni. */
-export function DettaglioVideoSheet({ video, occupato, onChiudi, onRiprova, onElimina }: DettaglioVideoSheetProps) {
+/**
+ * La scheda di un video, al centro come le altre sezioni (Wesley, 3/12): in alto copertina e numeri come negli
+ * insights di Instagram, poi la curva con i momenti, le carte dei momenti, cosa tenere e le 3 correzioni.
+ */
+export function DettaglioVideoDialog({ video, occupato, onChiudi, onRiprova, onElimina }: DettaglioVideoDialogProps) {
   const [conferma, setConferma] = useState(false);
-  // All'apertura il fuoco va in cima al pannello, non sul primo bottone (che è «Elimina video»).
+  // All'apertura il fuoco va in cima alla scheda, non sul primo bottone (che è «Elimina video»).
   const inizio = useRef<HTMLDivElement>(null);
   return (
-    <Sheet open={video !== null} onOpenChange={(v) => (v ? null : onChiudi())}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[640px]" initialFocus={inizio}>
-        {video ? <Dettaglio inizio={inizio} video={video} occupato={occupato} onRiprova={onRiprova} onElimina={() => setConferma(true)} /> : null}
-      </SheetContent>
+    <>
+      <Dialog open={video !== null} onOpenChange={(v) => (v ? null : onChiudi())}>
+        <DialogContent className="max-h-[92dvh] gap-0 p-0 pb-0 sm:max-h-[90dvh] sm:max-w-[760px] sm:pb-0" initialFocus={inizio}>
+          {video ? <Dettaglio inizio={inizio} video={video} occupato={occupato} onRiprova={onRiprova} onElimina={() => setConferma(true)} /> : null}
+        </DialogContent>
+      </Dialog>
       <AlertDialog open={conferma} onOpenChange={setConferma}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -103,7 +110,17 @@ export function DettaglioVideoSheet({ video, occupato, onChiudi, onRiprova, onEl
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Sheet>
+    </>
+  );
+}
+
+/** Un numero degli insights: etichetta piccola sopra, valore grande sotto. */
+function Numero({ etichetta, valore }: { etichetta: string; valore: string }) {
+  return (
+    <div className="grid gap-0.5 rounded-lg bg-muted/60 px-3 py-2.5">
+      <span className="text-[12px] text-muted-foreground">{etichetta}</span>
+      <span className="text-[20px] leading-tight font-semibold tabular-nums">{valore}</span>
+    </div>
   );
 }
 
@@ -120,8 +137,17 @@ function Dettaglio({ inizio, video: v, occupato, onRiprova, onElimina }: Dettagl
   const funzionato = v.esito === "ha_funzionato";
   const inCorso = v.stato === "in_corso" && !eFermo(v);
   const daRifare = v.stato === "errore" || v.stato === "bozza" || eFermo(v);
-  const punti = v.curva.filter((q) => q.t > 0).slice(0, 6);
   const fineCurva = v.curva[v.curva.length - 1]?.t ?? v.durata;
+  const ultimo = v.curva[v.curva.length - 1];
+  // I numeri degli insights: visualizzazioni, durata, quanti restano a 3 s e all'ultimo punto della curva.
+  const numeri = [
+    ...(v.visualizzazioni !== null ? [{ etichetta: "Visualizzazioni", valore: v.visualizzazioni.toLocaleString("it-IT") }] : []),
+    { etichetta: "Durata", valore: durataBreve(v.durata) },
+    { etichetta: "Restano a 3 s", valore: `${Math.round(retentionA(v.curva, 3))}%` },
+    ...(ultimo && ultimo.t > 3
+      ? [{ etichetta: ultimo.t >= v.durata * 0.95 ? "Restano alla fine" : `Restano a ${sec(ultimo.t)} s`, valore: `${Math.round(ultimo.p)}%` }]
+      : []),
+  ];
   // Le zone del grafico: i momenti di Aura; prima dell'analisi, i cali trovati dalla curva.
   const zone: ZonaGrafico[] = a
     ? a.momenti.map((m, i) => ({ da: m.da, a: m.a, numero: i + 1, tenuto: eTenuto(m, persiIn(v, m), funzionato) }))
@@ -131,17 +157,30 @@ function Dettaglio({ inizio, video: v, occupato, onRiprova, onElimina }: Dettagl
 
   return (
     <div ref={inizio} tabIndex={-1} className="grid gap-6 p-5 outline-none md:p-7">
-      <SheetHeader className="gap-2 p-0 pr-8">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={funzionato ? "active" : "churn"}>{ETICHETTA_ESITO[v.esito]}</Badge>
-          <span className="text-[13px] text-muted-foreground">
-            {ETICHETTA_PIATTAFORMA[v.piattaforma]} · {durataBreve(v.durata)}
-            {v.visualizzazioni !== null ? ` · ${v.visualizzazioni.toLocaleString("it-IT")} visualizzazioni` : ""}
-          </span>
+      <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] items-start gap-4 pr-8 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-6">
+        <CopertinaVideo percorso={v.copertina} titolo={v.titolo} />
+        <div className="grid min-w-0 gap-3">
+          <div className="grid gap-1.5">
+            <Badge variant={funzionato ? "active" : "churn"} className="w-fit">
+              {ETICHETTA_ESITO[v.esito]}
+            </Badge>
+            <DialogTitle className="text-[22px] leading-tight font-bold sm:text-[26px]">{v.titolo}</DialogTitle>
+            <DialogDescription className="text-[13px] text-muted-foreground">
+              {ETICHETTA_PIATTAFORMA[v.piattaforma]} · {formatDateShort(v.creato)}
+            </DialogDescription>
+          </div>
+          <div className="grid grid-cols-2 gap-2 max-sm:hidden">
+            {numeri.map((n) => (
+              <Numero key={n.etichetta} {...n} />
+            ))}
+          </div>
         </div>
-        <SheetTitle className="text-[26px] leading-tight font-bold">{v.titolo}</SheetTitle>
-        <SheetDescription className="text-[14px] text-foreground">{punti.map((q) => `${Math.round(q.p)}% a ${sec(q.t)} s`).join(" · ")}</SheetDescription>
-      </SheetHeader>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:hidden">
+        {numeri.map((n) => (
+          <Numero key={n.etichetta} {...n} />
+        ))}
+      </div>
 
       <div className="rounded-lg border border-line bg-card p-3">
         <GraficoCurva curva={v.curva} durata={v.durata} zone={zone} />

@@ -35,6 +35,8 @@ export interface VideoLaboratorio {
   stato: StatoVideo;
   analisi: AnalisiVideo | null;
   errore: string | null;
+  /** Il primo foglio dei fotogrammi nel bucket: la copertina si ritaglia da lì (null se non ci sono fogli). */
+  copertina: string | null;
   creato: string;
   aggiornato: string;
 }
@@ -55,6 +57,7 @@ export function daRiga(r: RigaLaboratorio): VideoLaboratorio {
     stato: eStato(r.stato) ? r.stato : "bozza",
     analisi: r.analisi ? pulisciAnalisi(r.analisi) : null,
     errore: r.errore,
+    copertina: r.fogli.find((f) => /foglio-000\.jpg$/.test(f)) ?? r.fogli[0] ?? null,
     creato: r.created_at,
     aggiornato: r.updated_at,
   };

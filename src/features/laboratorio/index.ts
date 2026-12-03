@@ -1,6 +1,6 @@
 export { AggiungiVideoDialog } from "./components/AggiungiVideoDialog";
 export { BoxLogica } from "./components/BoxLogica";
-export { DettaglioVideoSheet } from "./components/DettaglioVideoSheet";
+export { DettaglioVideoDialog } from "./components/DettaglioVideoDialog";
 export { RigaVideo } from "./components/RigaVideo";
 export { useEliminaVideo, useLogicaLaboratorio, useRiprovaVideo, useVideoLaboratorio } from "./hooks/useLaboratorio";
 export { useLaboratorioAperto } from "./hooks/useLaboratorioAperto";

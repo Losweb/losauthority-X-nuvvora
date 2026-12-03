@@ -28,6 +28,25 @@ export function useVideoLaboratorio(clienteId: string | undefined) {
   });
 }
 
+/**
+ * L'indirizzo (firmato, un'ora) del foglio da cui si ritaglia la copertina. Un percorso che inizia con «/»
+ * è già un indirizzo (la simulazione locale).
+ */
+export function useCopertina(percorso: string | null) {
+  const locale = percorso?.startsWith("/") ?? false;
+  return useQuery({
+    queryKey: ["laboratorio", "copertina", percorso],
+    enabled: !!percorso && !locale,
+    staleTime: 50 * 60_000,
+    queryFn: async (): Promise<string> => {
+      const { data, error } = await supabase.storage.from(BUCKET_LABORATORIO).createSignedUrl(percorso ?? "", 3600);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+    ...(locale ? { initialData: percorso ?? undefined } : {}),
+  });
+}
+
 /** La logica personale scritta da Aura (null finché non ci sono due video analizzati). */
 export function useLogicaLaboratorio(clienteId: string | undefined, versione: number) {
   return useQuery({

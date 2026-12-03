@@ -5,10 +5,14 @@
  */
 import { FOTOGRAMMI_FOGLIO, PASSO_FOTOGRAMMI, SECONDI_FOGLIO, mmss } from "@laboratorio-forma/curva";
 
-const LARGO = 270;
-const ALTO = 480;
-const ETICHETTA = 34;
-const COLONNE = 5;
+export const LARGO_FOTOGRAMMA = 270;
+export const ALTO_FOTOGRAMMA = 480;
+export const ETICHETTA_FOTOGRAMMA = 34;
+export const COLONNE_FOGLIO = 5;
+const LARGO = LARGO_FOTOGRAMMA;
+const ALTO = ALTO_FOTOGRAMMA;
+const ETICHETTA = ETICHETTA_FOTOGRAMMA;
+const COLONNE = COLONNE_FOGLIO;
 const RIGHE = FOTOGRAMMI_FOGLIO / COLONNE;
 const QUALITA = 0.75;
 

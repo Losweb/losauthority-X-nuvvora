@@ -6,7 +6,7 @@ import {
   AggiungiVideoDialog,
   BoxLogica,
   daRiga,
-  DettaglioVideoSheet,
+  DettaglioVideoDialog,
   RigaVideo,
   useEliminaVideo,
   useLaboratorioAperto,
@@ -150,7 +150,7 @@ function LaboratorioAperto() {
       ) : null}
 
       <AggiungiVideoDialog open={aggiungi} onOpenChange={setAggiungi} clienteId={clienteId} simulazione={!!sim} passoIniziale={passo ?? 0} />
-      <DettaglioVideoSheet video={aperto} occupato={riprova.isPending} onChiudi={() => setApertoId(null)} onRiprova={rifai} onElimina={togli} />
+      <DettaglioVideoDialog video={aperto} occupato={riprova.isPending} onChiudi={() => setApertoId(null)} onRiprova={rifai} onElimina={togli} />
     </div>
   );
 }
