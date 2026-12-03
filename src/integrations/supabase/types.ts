@@ -3214,6 +3214,144 @@ export type Database = {
           },
         ]
       }
+      los_documenti: {
+        Row: {
+          created_at: string
+          creato_da: string | null
+          id: string
+          slug: string
+          testo: string
+          tipo: string
+          titolo: string
+          updated_at: string
+          versione: number
+        }
+        Insert: {
+          created_at?: string
+          creato_da?: string | null
+          id?: string
+          slug: string
+          testo: string
+          tipo: string
+          titolo: string
+          updated_at?: string
+          versione: number
+        }
+        Update: {
+          created_at?: string
+          creato_da?: string | null
+          id?: string
+          slug?: string
+          testo?: string
+          tipo?: string
+          titolo?: string
+          updated_at?: string
+          versione?: number
+        }
+        Relationships: []
+      }
+      los_piani: {
+        Row: {
+          cliente_id: string
+          created_at: string
+          documenti: Json
+          errore: string | null
+          id: string
+          ingresso: Json
+          modello: string | null
+          piano: Json | null
+          progetto: string
+          stato: string
+          stile: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          created_at?: string
+          documenti?: Json
+          errore?: string | null
+          id?: string
+          ingresso: Json
+          modello?: string | null
+          piano?: Json | null
+          progetto: string
+          stato?: string
+          stile: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          created_at?: string
+          documenti?: Json
+          errore?: string | null
+          id?: string
+          ingresso?: Json
+          modello?: string | null
+          piano?: Json | null
+          progetto?: string
+          stato?: string
+          stile?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "los_piani_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "los_piani_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      los_uso: {
+        Row: {
+          azione: string
+          cliente_id: string
+          created_at: string
+          dettaglio: string | null
+          id: string
+          ok: boolean
+        }
+        Insert: {
+          azione: string
+          cliente_id: string
+          created_at?: string
+          dettaglio?: string | null
+          id?: string
+          ok: boolean
+        }
+        Update: {
+          azione?: string
+          cliente_id?: string
+          created_at?: string
+          dettaglio?: string | null
+          id?: string
+          ok?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "los_uso_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "los_uso_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mappa_idee: {
         Row: {
           cliente_id: string
@@ -5193,6 +5331,11 @@ export type Database = {
         Args: { p_cliente?: string }
         Returns: boolean
       }
+      los_editors_accesso: {
+        Args: { p_client_id: string; p_cliente: string }
+        Returns: boolean
+      }
+      los_editors_aperto: { Args: Record<PropertyKey, never>; Returns: boolean }
       registra_sito: { Args: { p_url: string }; Returns: undefined }
       scadenze_programmi_da_avvisare: {
         Args: { p_giorni?: number }
