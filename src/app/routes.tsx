@@ -42,6 +42,7 @@ const OffertePage = lazy(() => import("@/features/contratti/pages/OffertePage"))
 const ContrattoPubblicoPage = lazy(() => import("@/features/contratti/pages/ContrattoPubblicoPage"));
 const InformativaPrivacyPage = lazy(() => import("@/features/contratti/pages/InformativaPrivacyPage"));
 const OffertaPage = lazy(() => import("@/features/area/pages/OffertaPage"));
+const ComeLavoriPage = lazy(() => import("@/features/area/pages/ComeLavoriPage"));
 const OffertaStampaPage = lazy(() => import("@/features/area/pages/OffertaStampaPage"));
 const PosizionamentoPage = lazy(() => import("@/features/area/pages/PosizionamentoPage"));
 const PianoStoriesPage = lazy(() => import("@/features/area/pages/PianoStoriesPage"));
@@ -230,6 +231,8 @@ export function AppRoutes() {
           {/* Dal 25/11/2026 la fase Avatar è una pagina sola (mappa + schede): i link ai singoli avatar di prima tornano lì. */}
           <Route path="/area/cervello/avatar/:id" element={<Navigate to="/area/cervello/avatar" replace />} />
           <Route path="/area/cervello/offerta" element={<OffertaPage />} />
+          {/* «Spiegami come lavori» (03/12/2026): l'intervista sul metodo e la banca, dentro la fase Offerta. */}
+          <Route path="/area/cervello/offerta/come-lavori" element={<ComeLavoriPage />} />
           {/* Dal 26/11/2026 la fase Offerta è una pagina sola: i link alle singole offerte di prima tornano lì. */}
           <Route path="/area/cervello/offerta/:id" element={<Navigate to="/area/cervello/offerta" replace />} />
           <Route path="/area/cervello/posizionamento" element={<PosizionamentoPage />} />

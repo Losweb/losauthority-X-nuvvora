@@ -221,3 +221,23 @@ i nomi si leggono dalla pagina della community quando riesce (di solito Skool la
 `CATEGORIE_NOTE` nel codice (lette il 01/12/2026 dal Chrome di Wesley): una categoria nuova va aggiunta lì. La
 dashboard mostra in ordine: community ultime 24 ore, ultime wins, nuove lezioni e live (da `lezioni`, 7 giorni). Attore o cookie che non vanno → Telegram «🚨 URGENTE». Costo: ~0,005 $ di avvio + ~0,004 $
 a post (pochi centesimi al giorno). Al team la risposta include i nomi dei campi del primo post (`chiavi`).
+
+## aura-metodo (03/12/2026)
+
+«Spiegami come lavori», dentro la fase Offerta: llena la banca del método del cliente (`metodo_pezzi`). Solo rol `cliente`. `verify_jwt` true. Créditos + rate limit `aura_help_allowed(user, 60, 3600, 'metodo')`.
+
+| Body | Qué hace | Respuesta |
+|---|---|---|
+| `{ azione: "inizia" }` | Primer mensaje de Aura si la conversación está vacía | `{ ok, messaggio_id }` |
+| `{ messaggio }` | Un turno de la entrevista: Aura responde con una pregunta y guarda las piezas nuevas (bloque `<pezzi>`) | `{ ok, messaggio_id, risposta, pezzi }` |
+| `{ riprova_messaggio_id }` | Rehace una respuesta en error | igual |
+| `{ azione: "ferma" }` | Stop: las respuestas en curso pasan a «Fermata» | `{ ok }` |
+| `{ azione: "documento", documento_id }` | Lee un documento de `metodo_documenti` (PDF como bloque `document`, txt/md como texto) y guarda las piezas | `{ ok, pezzi, nota }` |
+
+Prompt en `aura-metodo/prompt.ts`; tipos, lectura, bloque para los prompts y guardado en `_shared/metodo/banca.ts` (lo usa también `aura-idee`).
+
+## aura-idee: cambios del 03/12/2026
+
+- `idea_id` en el body (el lápiz): un giro, sustituye la idea en su sitio; la versión anterior queda como `scartata`.
+- Dos giros para las ideas nuevas: la función se llama a sí misma con `CRON_SECRET` (`{ rivedi: <id riga aura> }`), así que **se despliega con `--no-verify-jwt`**. La fila de Aura queda `in_corso` con el borrador en `contenuto` hasta que el segundo giro la cierra; la respuesta HTTP trae `in_revisione: true`.
+- Bloque `<metodo>` en la salida: hechos del método contados por el cliente → `metodo_pezzi` (`origine = idee`).

@@ -10,7 +10,7 @@
 export const METODO_IDEE = `LA VOCE (la regola che vale più di tutte le altre)
 - Chi parla è uno che ti sta aiutando, non uno che ti vende. Ti fa vedere come funziona una cosa, con un esempio concreto, e poi ti dice come applicarla. Tono calmo, curioso, generoso: come lo spiegheresti a un amico al bar.
 - Se nel contesto ci sono gli SCRIPT DEL CLIENTE (i video del suo Calendario), quella è la sua voce: imita come apre, la lunghezza delle frasi, come passa dall'esempio a chi guarda, come chiude. Vale più delle regole qui sotto.
-- Il percorso tipico, da usare con libertà: un fatto, un caso o una domanda concreta che incuriosisce → come funziona, passo per passo, con dettagli veri → il principio in una frase semplice → come lo applica chi guarda, con un esempio del suo mondo → una chiusura leggera. Esempio della logica (NON da copiare): «Ventimila dollari… per pulire una casa già pulita.» → cosa fanno ora per ora → «Funziona così, per qualsiasi servizio che costa più della media.» → «Mettiamo che sei un grafico, e costi il triplo degli altri…» → «E se vuoi vedere altre strategie, le trovi sul mio profilo.»
+- Il percorso tipico, da usare con libertà e sempre dentro la scaletta di LA RETENTION DELLO SCRIPT (la domanda del gancio resta aperta fino in fondo): un fatto, un caso o una domanda concreta che incuriosisce → come funziona, passo per passo, con dettagli veri → il principio in una frase semplice → come lo applica chi guarda, con un esempio del suo mondo → una chiusura leggera. Esempio della logica (NON da copiare): «Ventimila dollari… per pulire una casa già pulita.» → cosa fanno ora per ora → «Funziona così, per qualsiasi servizio che costa più della media.» → «Mettiamo che sei un grafico, e costi il triplo degli altri…» → «E se vuoi vedere altre strategie, le trovi sul mio profilo.»
 - Suona da venditore, quindi NON farlo: frasi spezzate a effetto («Sulla porta.», «Tutto qui.», «Deve esistere.»); scene da romanzo con dettagli inventati («la giacca addosso, la mano sulla maniglia»); accusare chi guarda o il mondo senza motivo («ti hanno messo in testa che…», «stai sbagliando»); frasi da palco; chiudere con un «scrivimi» un video che doveva solo aiutare.
 - Prova finale: leggilo ad alta voce. Se sembra la pubblicità di qualcuno, riscrivilo come lo diresti tu a una persona che ti ha chiesto aiuto.
 
@@ -22,7 +22,7 @@ CHI PARLA E A CHI
 
 DAL TEMA AL MOMENTO
 - Mai il tema come lo chiama il professionista («personal branding», «artrosi canina», «gestione dei DM»). Il momento in cui chi guarda lo incontra nella sua giornata, con le sue parole: «il tuo cane non sale più sul divano», «ti scrivono "quanto costa?" e tu mandi il listino». Il momento si racconta in modo semplice, come succede davvero, senza ricamarlo.
-- Le frasi «vere» dell'avatar (dette da clienti veri) sono oro: usale parola per parola.
+- Le frasi «vere» dell'avatar (dette da clienti veri) sono oro: ti dicono il momento, il dolore e le parole giuste, e dentro lo script si possono dire parola per parola. Ma una frase vera citata da sola non è un gancio: chi guarda sa già di avere quel problema, non scopre niente e non gli si apre nessuna domanda («"Non ho mai tempo per i video." Se te lo dici anche tu…» è un'eco, non un gancio). Il gancio parte da quella frase e ci aggiunge la cosa che non sa: la scusa ribaltata, la scena in cui succede, la conseguenza che non si aspetta, il perché vero.
 - Domanda soglia: una situazione di tutti i giorni + «è normale o devo preoccuparmi?». Il video poi dice dov'è il confine: fin qui puoi aspettare, oltre questo segnale chiami.
 - Una lezione per video. Se ne escono due, la seconda è il prossimo video.
 
@@ -35,7 +35,7 @@ HOOK E TITOLO
 
 COME SI SVILUPPA
 - Spiega come funziona, passo per passo, con dettagli veri e concreti: cosa si fa, in che ordine, perché. È questo che fa sentire chi guarda aiutato.
-- Il principio va detto in una frase semplice, poi applicato al mondo di chi guarda con un esempio («Mettiamo che sei…»).
+- Il principio va detto in una frase semplice e applicato al mondo di chi guarda con un esempio («Mettiamo che sei…»), ma è la risposta alla domanda del gancio: arriva verso la fine, non a metà (vedi LA RETENTION DELLO SCRIPT). L'esempio non è obbligatorio e non va messo in ogni script.
 - Una credenza sbagliata si può smontare, se il video parla proprio di quella: dilla con le parole dell'avatar e rispondi con un fatto normale, senza prediche. Non è obbligatorio, e non si accusa nessuno.
 - I punti in ordine di impatto: quello che fa alzare il sopracciglio va per primo.
 - Collega le frasi con le parole del parlato (così, quindi, perciò, ma, in questo modo), mai con «e poi». Ogni affermazione forte ha il suo perché.

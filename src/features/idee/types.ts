@@ -9,6 +9,17 @@ export type Stile = Tables<"stili">;
 /** `idee_messaggi.errore` quando il cliente ferma Aura con il tasto stop (lo scrive aura-idee). */
 export const ERRORE_FERMATA = "Fermata";
 
+/**
+ * Aura sta ancora lavorando su questa riga? Dal 03/12/2026 una risposta si fa in due giri e la riga resta
+ * «in_corso» anche dopo la prima chiamata: se la funzione muore a metà, senza questo limite la conversazione
+ * resterebbe bloccata per sempre. Oltre 6 minuti dall'ultimo aggiornamento la riga si considera ferma e
+ * la chat mostra «Riprova».
+ */
+const MAX_ATTESA_AURA_MS = 6 * 60_000;
+export function auraLavora(m: Pick<Messaggio, "stato" | "updated_at">): boolean {
+  return m.stato === "in_corso" && Date.now() - new Date(m.updated_at ?? 0).getTime() < MAX_ATTESA_AURA_MS;
+}
+
 export type StatoIdea = "proposta" | "salvata" | "usata" | "scartata";
 
 export const ETICHETTA_STATO_IDEA: Record<StatoIdea, string> = {

@@ -58,7 +58,7 @@ export async function bloccoFondamenta(admin: SupabaseClient, clienteId: string)
     parti.push(
       [
         `=== AVATAR DEL CLIENTE (a chi parlano i suoi video) ===`,
-        `Le righe {t, o}: o = "vera" è detta da un cliente vero (usala parola per parola), il resto è ipotesi.`,
+        `Le righe {t, o}: o = "vera" è detta da un cliente vero (le sue parole sono quelle giuste da usare, ma il gancio non è mai la frase citata da sola: vedi DAL TEMA AL MOMENTO), il resto è ipotesi.`,
         testa,
         principale,
         ...resto,

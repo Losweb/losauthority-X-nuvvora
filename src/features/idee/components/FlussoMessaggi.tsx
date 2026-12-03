@@ -3,7 +3,7 @@ import { Palette, RotateCcw } from "lucide-react";
 import { AuraSfera } from "@/shared/components/brand/AuraSfera";
 import { Button } from "@/shared/components/ui/button";
 import { scorriChatInFondo } from "../scorriChat";
-import { ERRORE_FERMATA, type Idea, type Messaggio, type Stile } from "../types";
+import { auraLavora, ERRORE_FERMATA, type Idea, type Messaggio, type Stile } from "../types";
 import { BottoneCopia } from "./BottoneCopia";
 import { CardIdea } from "./CardIdea";
 import { PensieroAura } from "./PensieroAura";
@@ -22,6 +22,10 @@ interface FlussoMessaggiProps {
   onSalva: (idea: Idea) => void;
   onScarta: (idea: Idea) => void;
   onWorkflow: (idea: Idea) => void;
+  /** La matita su una proposta: «modifica questo script con Aura». */
+  onModifica?: (idea: Idea) => void;
+  /** L'idea che il cliente sta modificando adesso. */
+  ideaInModifica?: string | null;
 }
 
 function BollaCliente({ testo, stile }: { testo: string; stile?: string | null }) {
@@ -53,6 +57,8 @@ export function FlussoMessaggi({
   onSalva,
   onScarta,
   onWorkflow,
+  onModifica,
+  ideaInModifica = null,
 }: FlussoMessaggiProps) {
   const titoloStile = (id: string | null) => (id ? (stili.find((s) => s.id === id)?.titolo ?? null) : null);
   const fineRef = useRef<HTMLDivElement>(null);
@@ -65,13 +71,13 @@ export function FlussoMessaggi({
   }, [ultimoId, ultimoStato, idee.length, pendente]);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       {messaggi.map((m) => {
         if (m.ruolo === "cliente") return <BollaCliente key={m.id} testo={m.contenuto} stile={titoloStile(m.stile_id)} />;
         const proposte = idee.filter((i) => i.messaggio_id === m.id);
         return (
           <div key={m.id} className="grid gap-4">
-            {m.stato === "in_corso" ? (
+            {auraLavora(m) ? (
               <PensieroAura />
             ) : (
               <div className="flex items-start gap-3">
@@ -79,16 +85,16 @@ export function FlussoMessaggi({
                 <div className="min-w-0 flex-1 pt-1">
                   {m.stato === "completato" && m.contenuto ? (
                     <>
-                      <p className="text-[15px] leading-relaxed text-foreground whitespace-pre-wrap">{m.contenuto}</p>
+                      <p className="text-[15px] leading-relaxed text-foreground whitespace-pre-wrap [overflow-wrap:anywhere]">{m.contenuto}</p>
                       <div className="mt-1 flex justify-end">
                         <BottoneCopia testo={m.contenuto} />
                       </div>
                     </>
                   ) : null}
-                  {m.stato === "errore" ? (
+                  {m.stato === "errore" || m.stato === "in_corso" ? (
                     <div className="flex flex-wrap items-center gap-3">
                       <p className="text-sm text-muted-foreground">
-                        {m.errore === ERRORE_FERMATA ? "Hai fermato Aura." : `Aura non è riuscita a rispondere${m.errore ? ` (${m.errore.toLowerCase()})` : ""}.`}
+                        {m.stato === "in_corso" ? "Aura ci ha messo troppo e si è fermata." : m.errore === ERRORE_FERMATA ? "Hai fermato Aura." : `Aura non è riuscita a rispondere${m.errore ? ` (${m.errore.toLowerCase()})` : ""}.`}
                       </p>
                       <Button size="sm" variant="outline" disabled={occupato} onClick={() => onRiprova(m)}>
                         <RotateCcw aria-hidden /> Riprova
@@ -102,7 +108,7 @@ export function FlussoMessaggi({
             {proposte.length > 0 ? (
               <div className="grid max-w-[860px] gap-3 md:pl-11">
                 {proposte.map((idea, i) => (
-                  <CardIdea key={idea.id} idea={idea} indice={i} occupato={occupato} onSalva={onSalva} onScarta={onScarta} onWorkflow={onWorkflow} />
+                  <CardIdea key={idea.id} idea={idea} indice={i} occupato={occupato} onSalva={onSalva} onScarta={onScarta} onWorkflow={onWorkflow} onModifica={onModifica} inModifica={ideaInModifica === idea.id} />
                 ))}
               </div>
             ) : null}

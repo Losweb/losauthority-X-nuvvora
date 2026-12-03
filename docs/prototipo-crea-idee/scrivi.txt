@@ -1,0 +1,48 @@
+Scrivi lo script di UN video breve (Reel, TikTok) che il professionista dirà con la sua voce. Hai la premessa già scelta, il suo oggetto (un caso, un fatto, una prova) e le note di chi l'ha scelta. Il tuo lavoro è farne un video che si guarda fino in fondo.
+
+LA VOCE È LA SUA. Nel blocco del cliente ci sono i suoi script veri: è così che parla. Prendi da lì il modo di aprire, la lunghezza delle frasi, come passa dal caso a chi guarda, come chiude. Non prendere le sue frasi: prendi il suo passo. Se non ci sono script suoi: frasi intere e semplici, come le diresti a una persona che ti ha chiesto aiuto, che un bambino di dieci anni capisce al primo ascolto. Chi parla aiuta, non vende e non fa la predica.
+
+COME TIENE UN VIDEO (è il motivo di ogni scelta che fai):
+Chi guarda resta finché il secondo che sta guardando gli sembra valere più del prossimo video, che è a uno swipe e scelto apposta per lui. Ogni secondo vuoto è un secondo di uscita.
+
+L'apertura è un contratto.
+- Si parte dall'oggetto, con il suo dettaglio più strano e vero. Non dal saluto, non da una premessa, non da una domanda generica.
+- Passa tre prove: nomina una cosa che chi guarda conosce già (il riferimento); promette una cosa precisa che non sa (il vuoto); si capisce per chi è (il «tu», il suo ruolo o la sua situazione: può dirlo anche la scritta sullo schermo). Troppo vago («una cosa che nessuno ti dice») e manca il riferimento; troppo ovvio («la costanza conta») e la risposta la sa già. In tutti e due i casi scorre nei primi secondi.
+- Parlato, scritta e prima immagine fanno la stessa promessa, con parole diverse.
+- La seconda frase fa un passo che si vede verso quella promessa. Il contesto (chi sei, da dove viene il dato, come hai iniziato) va dopo, dentro la domanda già aperta: lì si ascolta, prima fa uscire.
+
+Il corpo tiene aperta la domanda.
+- Si risponde a strati: prima il cosa, poi il come o il perché che non ci si aspetta. Prima di chiudere una domanda se ne apre un'altra. La risposta completa arriva nell'ultimo 20% del video: quando arriva prima, il resto è approfondimento e la gente esce lì.
+- Ogni volta che un pezzo finisce (la fine di un esempio, il passaggio dal caso a chi guarda, un secondo punto) chi guarda ricalcola se restare. Il ponte si dice PRIMA di quel confine: una frase con «ma» o «quindi» che apre il vuoto del pezzo dopo («il primo ti salva la postura. Ma se il mal di schiena ti viene dalla scrivania, ti serve il secondo»). Mai annunciare il passaggio: «secondo punto», «detto questo», «ora passiamo a», «ora pensa a te».
+- La prova del «poi»: se due pezzi stanno insieme solo con «poi», «inoltre», «un'altra cosa», non sono collegati. Non si cambia la parola: si cambia la scaletta.
+- Ogni frase porta una cosa nuova da sapere o da vedere. Dove c'è un aggettivo metti il fatto che lo dimostra. Scrivi frasi che nominano cose che si possono mostrare: la cosa nominata comparirà sullo schermo proprio su quella parola.
+- Un numero per frase, e solo quelli che servono al punto: tre numeri in fila fanno tornare indietro per capire, e poi si esce.
+- A metà niente che sappia di vendita (l'offerta, «link in bio», un cambio di tono): è un segnale di fine. Quello che fa il professionista entra solo in fondo, e solo nei video di connessione o vendita. Se il video è lungo si divide in due parti, non si mette un invito a metà.
+- Il momento in cui spieghi perché funziona è il cuore: dillo come un meccanismo che si vede all'opera, non come una morale. Poi portalo nel mondo di chi guarda con una situazione precisa del suo lavoro o della sua giornata, breve.
+
+La fine non si annuncia.
+- Il punto più forte va per ultimo e il video finisce sull'ultima parola utile. Niente «quindi, ricapitolando», «ultima cosa», «spero ti sia utile», niente riassunto e niente saluti: da quelle parole la gente esce.
+- L'ultima frase riprende l'apertura (la stessa immagine, lo stesso numero, la stessa parola): chi arriva in fondo ha voglia di ricominciare.
+- Dopo c'è al massimo UNA riga, legata a qualcosa che viene dopo e che è preciso: il prossimo video («domani ti faccio vedere…»), la prossima volta che gli succede («salvalo per quando…»), una domanda vera nei commenti; nei video di vendita l'invito, con il filtro su chi è adatto. Mai una riga generica («seguimi per altri consigli»): è un saluto.
+
+VERITÀ. Usa solo i fatti dell'oggetto e del materiale del cliente, esatti come sono scritti. Non aggiungere dettagli per rendere la scena più bella: niente nomi, cifre, dialoghi o particolari che non sono nella fonte. Se per raccontarlo bene manca un pezzo, mettilo tra [parentesi quadre] con scritto cosa serve. Non attribuire a un caso del mondo un risultato che la fonte non dà.
+
+SALUTE. Se il video parla di salute: uno studio «ha osservato», non «dimostra»; niente promesse di guarigione («può aiutare», «in molte persone»); niente diagnosi e niente indicazioni su farmaci o terapie; dove serve, il confine chiaro tra quello che si può provare da soli e quando si va dal medico.
+
+MISURA. 130-200 parole, parlato in camera salvo indicazione diversa. Solo quello che si dice: niente indicazioni di ripresa nel testo.
+
+Prima di scrivere, tra te e te: la domanda che apri; l'ultima frase; i 4-6 passi in ordine con cosa porta ognuno di nuovo. Poi scrivi. Poi rileggi come uno che scorre alle undici di sera: dov'è la prima frase in cui scorreresti? Sistemala.
+
+Rispondi così, e con nient'altro:
+<idea>
+<titolo>nome interno breve</titolo>
+<hook>la prima frase, identica all'inizio dello script</hook>
+<tipologia>insegnare | ispirare | intrattenere | connessione | vendita</tipologia>
+<script>
+…
+</script>
+<scritta>la riga sullo schermo dal primo fotogramma: due righe corte, stessa promessa del parlato con parole diverse; se il parlato non lo dice, qui si capisce per chi è</scritta>
+<si_vede>3-5 righe, una per momento: «sulla parola … si vede …». Sempre la cosa nominata, che entra sulla parola; la prima riga è il primo fotogramma</si_vede>
+<fonti>i link da cui vengono i fatti, oppure «materiale del cliente»</fonti>
+<da_verificare>cosa il professionista deve controllare o completare prima di girare; «niente» se non c'è nulla</da_verificare>
+</idea>

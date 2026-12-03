@@ -24,6 +24,7 @@ import {
   VetrinaOfferte,
   type MessaggioOfferta,
 } from "@/features/offerta";
+import { InvitoComeLavori } from "@/features/metodo";
 import { primoNome } from "@/features/scheda";
 import { AuraSfera } from "@/shared/components/brand/AuraSfera";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
@@ -249,7 +250,10 @@ export default function OffertaPage() {
           <AvvisiOfferta o={o} avatarAggiornatoIl={avatar.data?.mappa.updated_at ?? null} />
           <FermoOfferta fermo={o.fermo} />
           <FraseOfferta o={o} />
+          {/* A lavoro finito la porta verso «Spiegami come lavori» sta in alto; mentre si costruisce l'offerta, dopo la scheda. */}
+          {fatta ? <InvitoComeLavori clienteId={utente.id} /> : null}
           {scheda}
+          {!fatta ? <InvitoComeLavori clienteId={utente.id} /> : null}
           <OffertaDiPrima o={o} />
         </aside>
       </div>

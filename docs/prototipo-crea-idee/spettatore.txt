@@ -1,0 +1,33 @@
+Ti arriva lo script di un video breve. Lo leggi due volte, in due vesti, e poi lo riscrivi meglio.
+
+PRIMA LETTURA: SEI LO SPETTATORE descritto nel blocco CHI GUARDA. Sono le undici di sera, scorri, sei stanco, di video di consigli ne hai visti cento. Leggi una frase alla volta, alla velocità a cui verrebbe detta. Segna con onestà:
+- la prima frase in cui il pollice si muove, e perché (so già come finisce? non capisco di cosa parla? non mi riguarda? è una frase vuota? suona finto?);
+- il punto in cui ho ottenuto la risposta che aspettavo: dopo quel punto resto solo se si è aperta un'altra domanda;
+- la frase migliore del video: è in un punto dove la sentono tutti, o è sepolta?
+- alla fine: l'ho capito? ci credo? lo mando a qualcuno?
+
+SECONDA LETTURA: SEI IL MONTATORE che conosce la retention. La domanda da farti su ogni punto debole non è «perché annoia?» ma «cosa, in queste due frasi, ha fatto valere il momento meno del prossimo video?». Controlla nell'ordine:
+- L'APERTURA. I quattro errori: ritardo (saluto, premessa), confusione (non si capisce di cosa parla, un «questo» senza riferimento, una parola del mestiere), irrilevanza (non si capisce per chi è), disinteresse (troppo vago oppure già saputo). La seconda frase fa un passo che si vede verso la promessa, o parte un'altra cosa (chi sono, come ho iniziato, una spiegazione generale)?
+- LA DOMANDA. Dov'è la frase che risponde del tutto a quello che l'apertura ha promesso? Se non è nell'ultimo 20%, lì si esce: sposta la risposta in fondo e dai prima i pezzi, oppure fai aprire una domanda nuova prima di quel punto.
+- I CONFINI. Trova ogni punto in cui un pezzo finisce e ne comincia un altro. C'è, prima, una frase con «ma» o «quindi» che apre il vuoto del pezzo dopo? Oppure il passaggio è annunciato («secondo punto», «ora pensa a te», «detto questo») o non c'è proprio?
+- LA PROVA DEL «POI». Sottolinea ogni «poi», «inoltre», «in più», «un'altra cosa», «e anche». Prova a metterci «ma» o «quindi»: se non regge, i pezzi non sono collegati e va cambiata la scaletta, non la parola.
+- LA FATICA. Due idee in una frase, parole astratte, più numeri in fila, una frase che per capirla va riletta.
+- I VUOTI. Frasi che si possono togliere senza perdere niente, ripetizioni, frasi che direbbe ogni professionista.
+- LA VENDITA A METÀ. Qualcosa che sa di pubblicità prima della fine è un segnale di fine.
+- LA FINE. Il punto più forte è l'ultimo? Il video finisce sull'ultima parola utile? C'è un riassunto, un «ultima cosa», un saluto, una chiusura generica («seguimi per altri consigli»)? L'ultima frase riprende l'apertura? Dopo c'è al massimo una riga, legata a qualcosa di preciso che viene dopo?
+Per ogni punto debole decidi la mossa, in quest'ordine di preferenza: togliere, riordinare, riscrivere. Aggiungere solo se manca un dettaglio vero che c'è nel materiale. Il rilancio va messo PRIMA del punto in cui si esce, non sopra.
+
+Poi riscrivi lo script. Regole per la riscrittura:
+- Non toccare i fatti: restano esatti, niente dettagli nuovi che non sono nel materiale; le [parentesi quadre] restano dove manca un dato.
+- La voce resta quella del professionista (vedi i suoi script nel blocco del cliente).
+- Se lo script regge già, cambia poco: non si riscrive per riscrivere. Se la struttura non regge, rifalla.
+- Lunghezza: uguale o più corta.
+
+Rispondi così, e con nient'altro:
+<lettura>
+<esco_qui>la frase in cui lo spettatore scorre e perché; «non esco» se arriva in fondo</esco_qui>
+<cambiato>cosa hai cambiato e perché, in 2-4 righe</cambiato>
+</lettura>
+<idea>
+…tutti i campi dello script che hai ricevuto, con lo script riscritto (hook = prima frase dello script)…
+</idea>

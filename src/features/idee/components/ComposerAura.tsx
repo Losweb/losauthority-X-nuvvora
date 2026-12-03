@@ -1,5 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
-import { ArrowUp, Mic, Palette, Square, X } from "lucide-react";
+import { ArrowUp, Mic, Palette, Pencil, Square, X } from "lucide-react";
 import { useDettatura } from "@/shared/hooks/useDettatura";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,9 @@ interface ComposerAuraProps {
   stili?: Stile[];
   stileScelto?: Stile | null;
   onStileChange?: (stile: Stile | null) => void;
+  /** La matita di Crea idee: il titolo dell'idea che si sta modificando (compare come etichetta sopra la barra). */
+  inModifica?: string | null;
+  onAnnullaModifica?: () => void;
   /** Testo guida del campo quando è vuoto (default: quello di Crea idee). */
   placeholder?: string;
   /** Non più usato (29/11/2026): la barra non ha più la sfera di Aura. Resta per non toccare le pagine. */
@@ -66,6 +69,8 @@ export function ComposerAura({
   stili = [],
   stileScelto = null,
   onStileChange,
+  inModifica = null,
+  onAnnullaModifica,
   placeholder = PLACEHOLDER_IDEE,
   focusAllApertura = false,
   className,
@@ -103,9 +108,11 @@ export function ComposerAura({
   const indiceAttivo = Math.min(attiva, Math.max(voci.length - 1, 0));
   const testoGuida = inAttesa
     ? "Aura sta pensando…"
-    : stileScelto
-      ? "Di cosa parla il video?"
-      : placeholder;
+    : inModifica
+      ? "Cosa vuoi cambiare in questo script?"
+      : stileScelto
+        ? "Di cosa parla il video?"
+        : placeholder;
 
   function scegli(s: Stile) {
     onStileChange?.(s);
@@ -158,7 +165,20 @@ export function ComposerAura({
         <MenuStili voci={voci} query={query ?? ""} attiva={indiceAttivo} onScegli={scegli} onPassaSopra={setAttiva} nessunoStile={pronti.length === 0} />
       ) : null}
 
-      {stileScelto ? (
+      {inModifica ? (
+        <span className="inline-flex h-8 max-w-full items-center gap-2 justify-self-start rounded-full border border-line bg-card py-0 pr-1 pl-3 text-[13px] font-medium text-foreground">
+          <Pencil className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="truncate">
+            <span className="text-muted-foreground">Modifico · </span>
+            {inModifica}
+          </span>
+          <button type="button" aria-label="Smetti di modificare questa idea" disabled={inAttesa} onClick={() => onAnnullaModifica?.()} className={X_CHIP}>
+            <X className="size-3.5" aria-hidden />
+          </button>
+        </span>
+      ) : null}
+
+      {stileScelto && !inModifica ? (
         <span className="inline-flex h-8 max-w-full items-center gap-2 justify-self-start rounded-full border border-line bg-card py-0 pr-1 pl-3 text-[13px] font-medium text-foreground">
           <Palette className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
           <span className="truncate">

@@ -21,5 +21,5 @@ export {
 export { chiaviStili, useAggiornaStile, useCreaStile, useEliminaStile, useRiscriviStile, useStili } from "./hooks/useStili";
 export { scorriChatInFondo } from "./scorriChat";
 export { LIVELLI_IDEE, ePaginaIdee } from "./livelli";
-export { linkCreaIdee } from "./types";
+export { auraLavora, linkCreaIdee } from "./types";
 export type { Idea, Messaggio, Sessione, Stile } from "./types";

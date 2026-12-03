@@ -2675,12 +2675,121 @@ export type Database = {
           },
         ]
       }
+      metodo_documenti: {
+        Row: {
+          cliente_id: string
+          created_at: string
+          dimensione: number
+          errore: string | null
+          id: string
+          nome: string
+          pezzi_trovati: number
+          stato: string
+          storage_path: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          created_at?: string
+          dimensione: number
+          errore?: string | null
+          id?: string
+          nome: string
+          pezzi_trovati?: number
+          stato?: string
+          storage_path: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          created_at?: string
+          dimensione?: number
+          errore?: string | null
+          id?: string
+          nome?: string
+          pezzi_trovati?: number
+          stato?: string
+          storage_path?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      metodo_messaggi: {
+        Row: {
+          cliente_id: string
+          contenuto: string
+          created_at: string
+          errore: string | null
+          id: string
+          modello: string | null
+          ruolo: string
+          stato: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          contenuto?: string
+          created_at?: string
+          errore?: string | null
+          id?: string
+          modello?: string | null
+          ruolo: string
+          stato?: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          contenuto?: string
+          created_at?: string
+          errore?: string | null
+          id?: string
+          modello?: string | null
+          ruolo?: string
+          stato?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      metodo_pezzi: {
+        Row: {
+          cliente_id: string
+          created_at: string
+          documento_id: string | null
+          id: string
+          origine: string
+          testo: string
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          created_at?: string
+          documento_id?: string | null
+          id?: string
+          origine?: string
+          testo: string
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          created_at?: string
+          documento_id?: string | null
+          id?: string
+          origine?: string
+          testo?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       idee_messaggi: {
         Row: {
           contenuto: string
           created_at: string
           errore: string | null
           id: string
+          idea_id: string | null
           modello: string | null
           ruolo: string
           sessione_id: string
@@ -2693,6 +2802,7 @@ export type Database = {
           created_at?: string
           errore?: string | null
           id?: string
+          idea_id?: string | null
           modello?: string | null
           ruolo: string
           sessione_id: string
@@ -2705,6 +2815,7 @@ export type Database = {
           created_at?: string
           errore?: string | null
           id?: string
+          idea_id?: string | null
           modello?: string | null
           ruolo?: string
           sessione_id?: string

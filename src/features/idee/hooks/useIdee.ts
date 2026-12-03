@@ -5,7 +5,7 @@ import { useAuth } from "@/features/auth";
 import { CHIAVE_PER_TIPOLOGIA_IDEA, chiaviContenuti, eTipologiaContenuto, tipologiaIdPerChiave } from "@/features/contenuti";
 import { erroreMutation, invocaEdge } from "@/shared/utils/invocaEdge";
 import { logDev, MESSAGGIO_ERRORE_GENERICO } from "@/shared/utils/errors";
-import type { Idea, Messaggio, Sessione } from "../types";
+import { auraLavora, type Idea, type Messaggio, type Sessione } from "../types";
 
 export const chiaviIdee = {
   sessioni: (clienteId: string) => ["idee", clienteId, "sessioni"] as const,
@@ -40,7 +40,7 @@ export function useSessione(sessioneId: string | null) {
   return useQuery({
     queryKey: chiaviIdee.sessione(sessioneId ?? ""),
     enabled: !!sessioneId,
-    refetchInterval: (query) => (query.state.data?.messaggi.some((m) => m.stato === "in_corso") ? 2500 : false),
+    refetchInterval: (query) => (query.state.data?.messaggi.some(auraLavora) ? 2500 : false),
     queryFn: async (): Promise<SessioneAperta> => {
       const [m, i] = await Promise.all([
         supabase.from("idee_messaggi").select("*").eq("sessione_id", sessioneId ?? "").order("created_at"),
@@ -71,6 +71,12 @@ export function useIdeeSalvate(clienteId: string | undefined) {
   });
 }
 
+/**
+ * Solo in sviluppo: con VITE_AURA_IDEE nel file .env locale Crea idee chiama una copia di prova della funzione
+ * (es. «aura-idee-prova»), così una versione nuova di Aura si prova senza toccare i clienti. In produzione è sempre «aura-idee».
+ */
+const FUNZIONE_IDEE = (import.meta.env.DEV && typeof import.meta.env.VITE_AURA_IDEE === "string" && import.meta.env.VITE_AURA_IDEE) || "aura-idee";
+
 interface RispostaAura {
   sessione_id: string;
   messaggio_id: string;
@@ -79,8 +85,8 @@ interface RispostaAura {
 }
 
 type InvioInput = (
-  /** stileId = stile della pagina "Stili" richiamato con "/". */
-  | { sessioneId: string | null; messaggio: string; stileId?: string | null }
+  /** stileId = stile della pagina "Stili" richiamato con "/". ideaId = la matita: l'idea da modificare con questo messaggio. */
+  | { sessioneId: string | null; messaggio: string; stileId?: string | null; ideaId?: string | null }
   | { riprovaId: string; sessioneId: string }
 ) & {
   /** Tasto stop: interrompe la richiesta e aura-idee smette di scrivere. */
@@ -95,8 +101,8 @@ export function useInviaAdAura(clienteId: string) {
       const body =
         "riprovaId" in input
           ? { riprova_messaggio_id: input.riprovaId }
-          : { sessione_id: input.sessioneId, messaggio: input.messaggio, stile_id: input.stileId ?? null };
-      return invocaEdge<RispostaAura>("aura-idee", body, { signal: input.signal });
+          : { sessione_id: input.sessioneId, messaggio: input.messaggio, stile_id: input.stileId ?? null, idea_id: input.ideaId ?? null };
+      return invocaEdge<RispostaAura>(FUNZIONE_IDEE, body, { signal: input.signal });
     },
     onSettled: (data, _err, input) => {
       const sid = data?.sessione_id ?? input.sessioneId;

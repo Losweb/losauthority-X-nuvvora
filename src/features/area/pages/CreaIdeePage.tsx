@@ -5,6 +5,7 @@ import { PanelLeftOpen, Plus } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { primoNome } from "@/features/scheda";
 import {
+  auraLavora,
   BARRA_COMPOSER,
   ComposerAura,
   FlussoMessaggi,
@@ -80,6 +81,8 @@ export default function CreaIdeePage() {
    * stile agganciato e id della risposta Aura attesa. Si vede SOLO in quella sessione.
    */
   const [pendente, setPendente] = useState<{ sessioneId: string | null; testo: string; stileId: string | null; auraId: string | null } | null>(null);
+  /** La matita: l'idea che il cliente sta modificando con Aura (il prossimo messaggio vale per quella). */
+  const [ideaInModifica, setIdeaInModifica] = useState<Idea | null>(null);
   /** Per il tasto stop: interrompe la richiesta in corso. */
   const fermaRef = useRef<AbortController | null>(null);
   /** Sessione a schermo, letta dalle callback dell'invio (che arrivano dopo, quando magari il cliente è altrove). */
@@ -122,7 +125,7 @@ export default function CreaIdeePage() {
   const nome = primoNome(utente.nombre);
   const occupato = cambia.isPending || porta.isPending;
   // Solo quello che succede nella sessione a schermo: un invio partito da un'altra non blocca questa.
-  const auraScrive = pendenteVisibile !== null || (sessione.data?.messaggi.some((m) => m.stato === "in_corso") ?? false);
+  const auraScrive = pendenteVisibile !== null || (sessione.data?.messaggi.some(auraLavora) ?? false);
   const listaStili = stili.data ?? [];
   const stileDellaSessione = (sessione.data?.messaggi.filter((m) => m.ruolo === "cliente").at(-1)?.stile_id ?? null);
   const stileId = stileManuale !== undefined ? stileManuale : stileDellaSessione;
@@ -132,6 +135,7 @@ export default function CreaIdeePage() {
   function apriSessione(id: string | null) {
     setSessioneId(id);
     setStileManuale(undefined);
+    setIdeaInModifica(null);
   }
 
   function nuovoFerma() {
@@ -143,11 +147,14 @@ export default function CreaIdeePage() {
   function manda(testo: string) {
     const conStile = stileScelto?.id ?? null;
     const da = sessioneId;
+    // La matita vale per un messaggio: l'idea modificata torna con la risposta e si può ritoccare ancora.
+    const daModificare = ideaInModifica && ideaInModifica.sessione_id === da ? ideaInModifica.id : null;
+    setIdeaInModifica(null);
     setPendente({ sessioneId: da, testo, stileId: conStile, auraId: null });
     // Lo stile resta agganciato: i messaggi dopo il primo continuano nello stesso format.
     setStileManuale(conStile);
     invia.mutate(
-      { sessioneId: da, messaggio: testo, stileId: conStile, signal: nuovoFerma() },
+      { sessioneId: da, messaggio: testo, stileId: conStile, ideaId: daModificare, signal: nuovoFerma() },
       {
         onSuccess: (r) => {
           // Se il cliente nel frattempo ha aperto un'altra conversazione non lo riportiamo indietro.
@@ -177,6 +184,11 @@ export default function CreaIdeePage() {
   function ferma() {
     fermaRef.current?.abort();
     fermaRef.current = null;
+  }
+  /** La matita su una scheda: il composer si prepara a modificare quell'idea (un secondo clic la lascia). */
+  function modifica(idea: Idea) {
+    setIdeaInModifica((attuale) => (attuale?.id === idea.id ? null : idea));
+    if (window.matchMedia("(pointer: fine)").matches) document.getElementById("composer-aura")?.focus({ preventScroll: true });
   }
   const salva = (idea: Idea) => cambia.mutate({ idea, stato: "salvata" });
   const scarta = (idea: Idea) => cambia.mutate({ idea, stato: "scartata" });
@@ -278,6 +290,8 @@ export default function CreaIdeePage() {
               onSalva={salva}
               onScarta={scarta}
               onWorkflow={workflow}
+              onModifica={auraScrive ? undefined : modifica}
+              ideaInModifica={ideaInModifica?.id ?? null}
             />
           ) : null}
         </div>
@@ -293,6 +307,8 @@ export default function CreaIdeePage() {
             stili={listaStili}
             stileScelto={stileScelto}
             onStileChange={(s) => setStileManuale(s?.id ?? null)}
+            inModifica={ideaInModifica && ideaInModifica.sessione_id === sessioneId ? ideaInModifica.titolo : null}
+            onAnnullaModifica={() => setIdeaInModifica(null)}
           />
         </div>
       </section>
