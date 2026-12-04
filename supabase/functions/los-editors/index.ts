@@ -20,6 +20,7 @@
  *   { azione: "analisi_parti", analisi_id }              → { ok, stato: "guarda" }   Gemini in sottofondo, poi l'analista
  *   { azione: "analisi_stato", analisi_id } | { azione: "analisi_elenco" }
  *   interna: { azione: "analisi_continua", analisi_id } con Authorization: Bearer CRON_SECRET (la fase dopo)
+ * Immagini generate a crediti (04/12/2026, `genera.ts`), dalla CLI: genera | genera_stato | crediti
  * Limite: 60 chiamate al giorno tra piano e controlla (`los_uso`).
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
@@ -32,10 +33,11 @@ import { autorizzatoCron } from "../_shared/supabase.ts";
 import { elenco, pubblica, ultimo } from "./documenti.ts";
 import { controlla, faiPiano, listaStili, statoPiano } from "./regista.ts";
 import { avvia, continua, elencoAnalisi, parti, statoAnalisi } from "./analisi.ts";
+import { genera, saldo, statoGenera } from "./genera.ts";
 
 const LIMITE_GIORNO = 60;
-type Azione = "inizia" | "mestiere" | "documenti" | "pubblica" | "piano" | "stato" | "controlla" | "stili" | "analisi_avvia" | "analisi_parti" | "analisi_stato" | "analisi_elenco" | "analisi_continua";
-const AZIONI: Azione[] = ["inizia", "mestiere", "documenti", "pubblica", "piano", "stato", "controlla", "stili", "analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco", "analisi_continua"];
+type Azione = "inizia" | "mestiere" | "documenti" | "pubblica" | "piano" | "stato" | "controlla" | "stili" | "analisi_avvia" | "analisi_parti" | "analisi_stato" | "analisi_elenco" | "analisi_continua" | "genera" | "genera_stato" | "crediti";
+const AZIONI: Azione[] = ["inizia", "mestiere", "documenti", "pubblica", "piano", "stato", "controlla", "stili", "analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco", "analisi_continua", "genera", "genera_stato", "crediti"];
 // Le azioni della PAGINA del sito (sessione normale); tutte le altre solo dalla CLI `los`.
 const DAL_SITO: Azione[] = ["analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco"];
 // Si registrano in `los_uso` solo le chiamate che costano o cambiano qualcosa; le domande di stato no.
@@ -90,6 +92,12 @@ Deno.serve(async (req) => {
       out = await statoAnalisi(admin, cliente, b);
     } else if (azione === "analisi_elenco") {
       out = await elencoAnalisi(admin, cliente);
+    } else if (azione === "genera") {
+      out = await genera(admin, cliente, b);
+    } else if (azione === "genera_stato") {
+      out = await statoGenera(admin, cliente, b);
+    } else if (azione === "crediti") {
+      out = { saldo: await saldo(admin, cliente) };
     } else if (azione === "mestiere") {
       const d = typeof b.slug === "string" ? await ultimo(admin, b.slug) : null;
       if (!d || d.tipo !== "mestiere") throw new HttpError(404, "Documento non trovato o non consultabile.");

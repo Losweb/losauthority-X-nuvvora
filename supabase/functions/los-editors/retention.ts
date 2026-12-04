@@ -12,7 +12,7 @@ export type Parola = { t: string; s: number; e: number };
 
 const ELEMENTI = [
   "contatore", "carte", "freccia", "views", "profilo", "sagome", "icone", "scheda", "segui", "notifiche", "episodi",
-  "variabili", "campioni", "scontrino", "risposta", "celebrita", "prima_dopo", "direct", "mazzo", "pillola",
+  "variabili", "campioni", "scontrino", "risposta", "celebrita", "prima_dopo", "direct", "mazzo", "pillola", "oggetto",
 ] as const;
 const FONDI = ["clip", "sfondo", "girato", "girato_con_video", "diviso", "pieno"] as const;
 const FORME = ["clessidra", "pera", "mela", "rettangolo", "triangolo"];
@@ -93,10 +93,11 @@ ELEMENTO (tutti accettano "da" e "a": secondi dall'inizio della battuta in cui e
 - {"tipo":"direct","messaggi":[["<utente>","<messaggio max 36>"],…]}
 - {"tipo":"mazzo","carte":["<mestiere>",…,"<il mestiere del video, ultimo>"]}
 - {"tipo":"pillola","handle":"@<handle>","avatar":""}
+- {"tipo":"oggetto","genera":"<l'oggetto o la scena da generare, preciso, con il materiale e la luce dello stile>","dimensione":<0.35–0.9 della larghezza>,"posizione":"centro"|"alto"}  (immagine generata e ritagliata con ombra morbida: oggetti isolati, simboli concreti, illustrazioni; costa 1 credito, usala solo se lo stile la prevede)
 - {"tipo":"sagome","forme":[${FORME.map((f) => `"${f}"`).join(",")}]}
 - {"tipo":"icone","icone":[${ICONE.map((f) => `"${f}"`).join(",")}],"dal":[<s>,<s>,<s>]}
 
-Regole di forma: le battute coprono tutto il video senza buchi né sovrapposizioni (la prima da 0, l'ultima fino a ${durata.toFixed(2)}), in ordine; i tempi a 0,01 s presi dalle parole; "foto", "copertine" e "avatar" restano stringhe vuote (le mette dopo chi monta); "cerca" in italiano, concreto, come per cercarlo su TikTok. Se non conosci un numero vero (follower, visualizzazioni), non usare l'elemento che lo richiede o metti un numero plausibile solo se la frase lo dice.`;
+Regole di forma: le battute coprono tutto il video senza buchi né sovrapposizioni (la prima da 0, l'ultima fino a ${durata.toFixed(2)}), in ordine; i tempi a 0,01 s presi dalle parole; "foto", "copertine", "avatar" e "src" degli oggetti restano stringhe vuote (le mette dopo chi monta); "cerca" in italiano, concreto, come per cercarlo su TikTok. Se non conosci un numero vero (follower, visualizzazioni), non usare l'elemento che lo richiede o metti un numero plausibile solo se la frase lo dice.`;
 }
 
 // ---------------------------------------------------------------------------- validazione
@@ -178,6 +179,10 @@ function elemento(v: unknown, d: number): Record<string, unknown> | null {
     case "prima_dopo": return { ...base, foto: "" };
     case "direct": { const m = coppie(o.messaggi, 4, 18, 40); return m.length ? { ...base, messaggi: m } : null; }
     case "mazzo": { const c = (Array.isArray(o.carte) ? o.carte : []).map((x) => str(x, 20)).filter(Boolean).slice(0, 4); return c.length >= 2 ? { ...base, carte: c } : null; }
+    case "oggetto": {
+      const g = str(o.genera, 300);
+      return g ? togliVuoti({ ...base, src: "", genera: g, dimensione: num(o.dimensione, 0.3, 0.95), posizione: o.posizione === "alto" ? "alto" : undefined }) : null;
+    }
     case "pillola": { const h = str(o.handle, 30); return h ? { ...base, handle: h, avatar: "" } : null; }
     case "sagome": { const f = (Array.isArray(o.forme) ? o.forme : []).filter((x) => FORME.includes(x as string)).slice(0, 5); return f.length ? { ...base, forme: f } : null; }
     case "icone": { const ic = (Array.isArray(o.icone) ? o.icone : []).filter((x) => ICONE.includes(x as string)).slice(0, 3); return ic.length ? { ...base, icone: ic, dal: dals(o.dal, ic.length) } : null; }
