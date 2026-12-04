@@ -8,10 +8,17 @@ import { HttpError } from "../_shared/http.ts";
 import { ANTHROPIC_MODEL, type Blocco, bloccoTesto, estraiJson, streamAnthropicText } from "../_shared/anthropic.ts";
 import { ultimo, type Documento } from "./documenti.ts";
 import { FORMA, leggiMateriali, testiDi, validaCarosello } from "./carosello.ts";
+import { formaRetention, leggiParole, paroleInTesto, testiRetention, validaRetention } from "./retention.ts";
 import { fughe, impronta } from "./fuga.ts";
+import { estraiOggetto } from "../_shared/json.ts";
+import { inSottofondo } from "../_shared/fondamenta-cliente.ts";
 
 const MODELLO = Deno.env.get("LOS_EDITORS_MODEL") || "claude-opus-5-5";
-const STILI: Record<string, { segreti: string[] }> = { carosello: { segreti: ["stile/carosello"] } };
+// La logica generale (frase → immagine) vale per ogni stile video; il carosello ha la sua.
+export const STILI: Record<string, { segreti: string[] }> = {
+  carosello: { segreti: ["stile/carosello"] },
+  retention: { segreti: ["logica", "stile/retention"] },
+};
 const PROGETTO = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 async function metodo(admin: SupabaseClient, stile: string): Promise<Documento[]> {
@@ -38,6 +45,7 @@ ${docs.map((d) => `<metodo nome="${d.slug}">\n${d.testo}\n</metodo>`).join("\n\n
 
 // ---------------------------------------------------------------------------- piano
 export async function faiPiano(admin: SupabaseClient, utente: string, b: Record<string, unknown>) {
+  if (b.stile === "retention") return await faiPianoRetention(admin, utente, b);
   const stile = typeof b.stile === "string" ? b.stile : "";
   const progetto = typeof b.progetto === "string" ? b.progetto.trim() : "";
   const testo = typeof b.testo === "string" ? b.testo.trim() : "";
@@ -96,6 +104,81 @@ ${FORMA}`;
   throw new HttpError(502, `Non riuscito: ${motivo}. Riprova.`);
 }
 
+// ---------------------------------------------------------------------------- piano retention (in sottofondo)
+/**
+ * Un video di un minuto vuole un piano lungo (30–40 battute): il modello ci mette più del tempo di una risposta,
+ * quindi la riga parte «in_corso», il lavoro continua in sottofondo e la CLI chiede lo stato (`azione: "stato"`).
+ */
+async function faiPianoRetention(admin: SupabaseClient, utente: string, b: Record<string, unknown>) {
+  const progetto = typeof b.progetto === "string" ? b.progetto.trim() : "";
+  if (!PROGETTO.test(progetto) || progetto.length > 120) throw new HttpError(400, "progetto: solo minuscole, numeri e trattini");
+  const parole = leggiParole(b.parole);
+  const durata = Number(b.durata);
+  if (!Number.isFinite(durata) || durata < 10 || durata > 300) throw new HttpError(400, "durata: da 10 a 300 secondi");
+  const avatar = b.avatar === true;
+  const nota = typeof b.nota === "string" ? b.nota.trim().slice(0, 1000) : "";
+  const docs = await metodo(admin, "retention");
+
+  const { data: riga, error } = await admin
+    .from("los_piani")
+    .insert({ cliente_id: utente, stile: "retention", progetto, ingresso: { parole: parole.length, durata, avatar, nota }, documenti: docs.map((d) => ({ slug: d.slug, versione: d.versione })), modello: MODELLO })
+    .select("id")
+    .single();
+  if (error || !riga) throw new Error(`los_piani insert: ${error?.message}`);
+  const pianoId = (riga as { id: string }).id;
+  inSottofondo(lavoroRetention(admin, utente, pianoId, progetto, parole, durata, avatar, nota, docs));
+  return { piano_id: pianoId, stato: "in_corso", documenti: docs.map((d) => `${d.slug} v${d.versione}`) };
+}
+
+async function lavoroRetention(admin: SupabaseClient, utente: string, pianoId: string, progetto: string, parole: ReturnType<typeof leggiParole>, durata: number, avatar: boolean, nota: string, docs: Documento[]) {
+  try {
+    const sys = system("Sei il «regista» di Los-editors, lo strumento di montaggio di Wesley Caicedo: ricevi le parole di un video con i loro tempi e ne fai il piano scena per scena nello stile retention, applicando il METODO.", docs);
+    const set = impronta(docs.map((d) => d.testo));
+    const base = `PROGETTO: ${progetto}
+${nota ? `NOTA DI CHI MONTA: ${nota}
+` : ""}
+<parole>
+${paroleInTesto(parole)}
+</parole>
+
+${formaRetention(durata, avatar)}`;
+    let correzione = "";
+    for (let tentativo = 1; tentativo <= 2; tentativo++) {
+      const risposta = await streamAnthropicText({
+        system: sys,
+        user: correzione ? `${base}\n\nLa versione precedente non andava: ${correzione}\nRifalla tutta.` : base,
+        maxTokens: 16000,
+        tag: "los-editors:piano-retention",
+        utente,
+        model: MODELLO,
+        effort: "medium",
+        timeoutMs: 330_000,
+        riserva: { model: ANTHROPIC_MODEL },
+      });
+      const { piano, errori } = validaRetention(risposta ? estraiOggetto(risposta) : null, durata, avatar);
+      const trovate = piano ? fughe(testiRetention(piano), set) : [];
+      if (piano && trovate.length === 0) {
+        await admin.from("los_piani").update({ piano, stato: "pronto" }).eq("id", pianoId);
+        return;
+      }
+      correzione = risposta === null ? "nessuna risposta." : trovate.length ? "contiene frasi copiate dal metodo: scrivi tutto con parole tue." : errori.join("; ");
+    }
+    await admin.from("los_piani").update({ stato: "errore", errore: `piano non valido: ${correzione}`.slice(0, 480) }).eq("id", pianoId);
+  } catch (e) {
+    await admin.from("los_piani").update({ stato: "errore", errore: (e instanceof Error ? e.message : "errore").slice(0, 480) }).eq("id", pianoId);
+  }
+}
+
+/** Lo stato di un piano del cliente (per i piani in sottofondo). */
+export async function statoPiano(admin: SupabaseClient, utente: string, b: Record<string, unknown>) {
+  const id = typeof b.piano_id === "string" ? b.piano_id : "";
+  if (!/^[0-9a-f-]{36}$/.test(id)) throw new HttpError(400, "piano_id mancante");
+  const { data, error } = await admin.from("los_piani").select("stato, piano, errore, stile").eq("id", id).eq("cliente_id", utente).maybeSingle();
+  if (error) throw new Error(`los_piani: ${error.message}`);
+  if (!data) throw new HttpError(404, "Piano non trovato.");
+  return { stato: data.stato, piano: data.stato === "pronto" ? data.piano : null, errore: data.errore };
+}
+
 // ---------------------------------------------------------------------------- controllo
 const MAX_IMMAGINI = 10;
 const MAX_BASE64 = 900_000; // ~650 KB per immagine: bastano JPEG a 540 px di larghezza
@@ -104,7 +187,7 @@ export async function controlla(admin: SupabaseClient, utente: string, b: Record
   const stile = typeof b.stile === "string" ? b.stile : "";
   const docs = await metodo(admin, stile);
   const pianoTesto = JSON.stringify(b.piano ?? null);
-  if (!b.piano || typeof b.piano !== "object" || pianoTesto.length > 60_000) throw new HttpError(400, "piano mancante o troppo grande");
+  if (!b.piano || typeof b.piano !== "object" || pianoTesto.length > 120_000) throw new HttpError(400, "piano mancante o troppo grande");
   const immagini = Array.isArray(b.immagini) ? b.immagini : [];
   if (immagini.length < 1 || immagini.length > MAX_IMMAGINI) throw new HttpError(400, `immagini: da 1 a ${MAX_IMMAGINI}`);
 
@@ -114,7 +197,7 @@ export async function controlla(admin: SupabaseClient, utente: string, b: Record
     const o = (im && typeof im === "object" ? im : {}) as { nome?: unknown; base64?: unknown };
     const data = typeof o.base64 === "string" ? o.base64 : "";
     if (!data || data.length > MAX_BASE64 || !/^[A-Za-z0-9+/=]+$/.test(data)) throw new HttpError(400, `immagine ${i + 1}: JPEG base64 mancante o oltre 650 KB`);
-    const nome = typeof o.nome === "string" ? o.nome.slice(0, 60) : `slide ${i + 1}`;
+    const nome = typeof o.nome === "string" ? o.nome.slice(0, 120) : `immagine ${i + 1}`;
     blocchi.push(bloccoTesto(`Immagine ${i + 1} (${nome}):`));
     blocchi.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } });
   });
@@ -122,7 +205,7 @@ export async function controlla(admin: SupabaseClient, utente: string, b: Record
 ${pianoTesto}
 
 Controlla le immagini con le regole e i controlli del METODO e con quello che vedi (testi tagliati o coperti, leggibilità, coerenza).
-Rispondi SOLO con JSON: {"problemi":[{"slide":<numero>,"problema":"<cosa non va, con parole tue>","correzione":"<cosa cambiare nel piano>"}]}
+Rispondi SOLO con JSON: {"problemi":[{"slide":<numero dell'immagine>,"problema":"<cosa non va, con parole tue>","correzione":"<cosa cambiare nel piano>"}]}
 Massimo 12 problemi, i più importanti prima. Se va tutto bene: {"problemi":[]}`));
 
   const risposta = await streamAnthropicText({
