@@ -3310,6 +3310,54 @@ export type Database = {
           },
         ]
       }
+      los_stili: {
+        Row: {
+          copertina: string | null
+          created_at: string
+          descrizione: string
+          durata: string | null
+          formato: string
+          nome: string
+          ordine: number
+          richiesta: string
+          serve: string[]
+          slug: string
+          stato: string
+          updated_at: string
+          video: string | null
+        }
+        Insert: {
+          copertina?: string | null
+          created_at?: string
+          descrizione: string
+          durata?: string | null
+          formato?: string
+          nome: string
+          ordine?: number
+          richiesta: string
+          serve?: string[]
+          slug: string
+          stato?: string
+          updated_at?: string
+          video?: string | null
+        }
+        Update: {
+          copertina?: string | null
+          created_at?: string
+          descrizione?: string
+          durata?: string | null
+          formato?: string
+          nome?: string
+          ordine?: number
+          richiesta?: string
+          serve?: string[]
+          slug?: string
+          stato?: string
+          updated_at?: string
+          video?: string | null
+        }
+        Relationships: []
+      }
       los_uso: {
         Row: {
           azione: string

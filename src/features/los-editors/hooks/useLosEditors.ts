@@ -94,3 +94,57 @@ export function usePianiLosEditors(clienteId: string | undefined) {
     },
   });
 }
+
+export interface StileLos {
+  slug: string;
+  nome: string;
+  descrizione: string;
+  formato: string;
+  durata: string | null;
+  serve: string[];
+  richiesta: string;
+  stato: "attivo" | "in_prova";
+  /** link firmati (1 ora) al video e alla copertina d'esempio nel bucket privato `los-editors` */
+  videoUrl: string | null;
+  copertinaUrl: string | null;
+}
+
+const STILI_FINTI: StileLos[] = [
+  {
+    slug: "retention", nome: "Retention", formato: "9:16", durata: "55–65 secondi", stato: "in_prova", videoUrl: null, copertinaUrl: null,
+    descrizione: "Ogni 2–3 secondi succede qualcosa di nuovo, e ogni cosa nuova fa vedere la parola che si sente: clip vere a tutto schermo, prove social, schede che entrano a rimbalzo. Chi parla torna sulle frasi di passaggio e sparisce sugli esempi. Un filo a carte coperte («il piano in 3 mosse») tiene fino alla fine, con barra di avanzamento e titolo d'apertura.",
+    serve: ["la voce montata (girato o voce)", "avatar o girato di chi parla (facoltativo)", "clip vere sul tema"],
+    richiesta: "Fammi questo video nello stile Retention di Los-editors: ",
+  },
+];
+
+/** Gli stili di Los-editors (tabella `los_stili`, migrazione 20261204000133), con i link firmati agli esempi. */
+export function useStiliLos(attivo: boolean) {
+  const sim = useSimulazioneLos();
+  return useQuery({
+    queryKey: ["los-editors", "stili", sim ? "simulazione" : ""],
+    enabled: attivo,
+    staleTime: 30 * 60_000,
+    queryFn: async (): Promise<StileLos[]> => {
+      if (sim) return STILI_FINTI;
+      const { data, error } = await supabase
+        .from("los_stili")
+        .select("slug, nome, descrizione, formato, durata, serve, video, copertina, richiesta, stato")
+        .order("ordine");
+      if (error) throw error;
+      const percorsi = (data ?? []).flatMap((s) => [s.video, s.copertina]).filter((p): p is string => Boolean(p));
+      const link = new Map<string, string>();
+      if (percorsi.length) {
+        const { data: firmati, error: e2 } = await supabase.storage.from("los-editors").createSignedUrls(percorsi, 3600);
+        if (e2) logDev(e2);
+        for (const f of firmati ?? []) if (f.path && f.signedUrl) link.set(f.path, f.signedUrl);
+      }
+      return (data ?? []).map((s) => ({
+        slug: s.slug, nome: s.nome, descrizione: s.descrizione, formato: s.formato, durata: s.durata, serve: s.serve,
+        richiesta: s.richiesta, stato: s.stato === "attivo" ? "attivo" : "in_prova",
+        videoUrl: s.video ? (link.get(s.video) ?? null) : null,
+        copertinaUrl: s.copertina ? (link.get(s.copertina) ?? null) : null,
+      }));
+    },
+  });
+}
