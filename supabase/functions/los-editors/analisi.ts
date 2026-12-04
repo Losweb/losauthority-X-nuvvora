@@ -51,6 +51,14 @@ const numero = (v: unknown, min: number, max: number) => {
 const bool = (v: unknown) => (typeof v === "boolean" ? v : undefined);
 const pulito = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
+/** Luminanza 0–1 di un #RRGGBB e contrasto WCAG (stesse formule del motore, src/retention/aspetto.tsx). */
+function luce(h: string): number {
+  const n = parseInt(h.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+const contrasto = (a: string, b: string) => { const x = luce(a), y = luce(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+
 /** L'aspetto di uno stile, solo campi noti e valori nei limiti. Vuoto = i valori del motore. */
 export function validaAspetto(v: unknown): Record<string, unknown> {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
@@ -58,9 +66,15 @@ export function validaAspetto(v: unknown): Record<string, unknown> {
   const t = (o.titolo && typeof o.titolo === "object" ? o.titolo : {}) as Record<string, unknown>;
   const b = (o.barra && typeof o.barra === "object" ? o.barra : {}) as Record<string, unknown>;
   const stile = ["ombra", "contorno", "riquadro"].includes(s.stile as string) ? (s.stile as string) : undefined;
+  let evidenzaStile = ["colore", "riquadro"].includes(s.evidenza_stile as string) ? (s.evidenza_stile as string) : undefined;
+  // parole chiave quasi dello stesso colore del testo (successo in due prove del 04/12/2026): non si distinguono, quindi a riquadro
+  const ev = hex(s.evidenza), col = hex(s.colore);
+  if (evidenzaStile !== "riquadro" && ev && col && contrasto(ev, col) < 1.8) evidenzaStile = "riquadro";
   const sott = pulito({
     font: font(s.font), dimensione: numero(s.dimensione, 34, 90), y: numero(s.y, 860, 1400), colore: hex(s.colore),
-    evidenza: hex(s.evidenza), maiuscolo: bool(s.maiuscolo), parole: numero(s.parole, 1, 4), stile, riquadro: hex(s.riquadro),
+    evidenza: evidenzaStile === "riquadro" && ev && col && contrasto(ev, col) < 1.8 ? (luce(col) < 0.4 ? "#FFFFFF" : "#111111") : ev,
+    evidenza_stile: evidenzaStile, evidenza_fondo: hex(s.evidenza_fondo) ?? (evidenzaStile === "riquadro" && col ? (luce(col) < 0.4 ? col : "#111111") : undefined),
+    maiuscolo: bool(s.maiuscolo), parole: numero(s.parole, 1, 4), stile, riquadro: hex(s.riquadro),
   });
   const tit = pulito({
     mostra: bool(t.mostra), font: font(t.font), fondo1: hex(t.fondo1), colore1: hex(t.colore1), fondo2: hex(t.fondo2),
@@ -69,6 +83,8 @@ export function validaAspetto(v: unknown): Record<string, unknown> {
   const bar = pulito({ mostra: bool(b.mostra), colore: hex(b.colore) });
   return pulito({
     accento: hex(o.accento), inchiostro: hex(o.inchiostro), fondo: hex(o.fondo), font_titoli: font(o.font_titoli),
+    // niente bianco e nero (Wesley, 04/12/2026: «se uno stile mi piace per i colori perché me lo devi fare in bianco e nero»)
+    clip: ["desaturato", "caldo", "freddo"].includes(o.clip as string) ? (o.clip as string) : undefined,
     sottotitoli: Object.keys(sott).length ? sott : undefined,
     titolo: Object.keys(tit).length ? tit : undefined,
     barra: Object.keys(bar).length ? bar : undefined,
@@ -79,13 +95,15 @@ const FORMA_ASPETTO = `{
   "accento": "#rrggbb  (parole evidenziate, barra, contatore, etichette)",
   "inchiostro": "#rrggbb  (il testo sopra l'accento)",
   "fondo": "#rrggbb  (solo se il video ha un fondo pieno di colore dietro testi e schede: prende il posto del clip sfocato dietro gli elementi)",
+  "clip": "normale"|"desaturato"|"caldo"|"freddo"  (solo se nel video i clip sono chiaramente trattati così; di base "normale": i clip restano con i loro colori. Mai bianco e nero),
   "font_titoli": "<font delle scritte grafiche>",
-  "sottotitoli": { "font": "<font>", "dimensione": <altezza in px su 1920, 34–90>, "y": <centro verticale, 860–1400: sopra ci sono titolo e schede del motore>, "colore": "#rrggbb", "evidenza": "#rrggbb", "maiuscolo": <true|false>, "parole": <1–4 parole alla volta>, "stile": "ombra"|"contorno"|"riquadro", "riquadro": "#rrggbb se stile riquadro" },
+  "sottotitoli": { "font": "<font>", "dimensione": <altezza in px su 1920, 34–90>, "y": <centro verticale, 860–1400: sopra ci sono titolo e schede del motore>, "colore": "#rrggbb", "evidenza": "#rrggbb", "maiuscolo": <true|false>, "parole": <1–4 parole alla volta>, "stile": "ombra"|"contorno"|"riquadro", "riquadro": "#rrggbb se stile riquadro", "evidenza_stile": "colore"|"riquadro" (le parole chiave solo colorate, o dentro un riquadro pieno), "evidenza_fondo": "#rrggbb del riquadro delle parole chiave" },
   "titolo": { "mostra": <true|false>, "font": "<font>", "fondo1": "#…", "colore1": "#…", "fondo2": "#…", "colore2": "#…", "ruotato": <true|false>, "maiuscolo": <true|false> },
   "barra": { "mostra": <true|false>, "colore": "#…" }
 }
 Font possibili (scegli il più simile per forma e peso): ${FONT.join(", ")}. Ogni campo è facoltativo: metti solo quello che hai visto.
-I sottotitoli passano anche sopra clip e girato: il motore mette da solo un riquadro dietro le parole quando il loro colore non si legge sul fondo di quel momento.`;
+I sottotitoli passano anche sopra clip e girato: il motore mette da solo un riquadro dietro le parole quando il loro colore non si legge sul fondo di quel momento, e sul fondo «pieno» di una battuta inverte le lettere se serve.
+Una battuta con fondo «pieno» (un solo colore, es. nero) è nel catalogo: se il riferimento ha frasi a fondo pieno (rottura, svolta), scrivi nel documento quando usarla e con quale colore.`;
 
 // ---------------------------------------------------------------------------- utilità
 function testo(v: unknown, max: number): string {

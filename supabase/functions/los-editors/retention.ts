@@ -14,7 +14,7 @@ const ELEMENTI = [
   "contatore", "carte", "freccia", "views", "profilo", "sagome", "icone", "scheda", "segui", "notifiche", "episodi",
   "variabili", "campioni", "scontrino", "risposta", "celebrita", "prima_dopo", "direct", "mazzo", "pillola",
 ] as const;
-const FONDI = ["clip", "sfondo", "girato", "girato_con_video", "diviso"] as const;
+const FONDI = ["clip", "sfondo", "girato", "girato_con_video", "diviso", "pieno"] as const;
 const FORME = ["clessidra", "pera", "mela", "rettangolo", "triangolo"];
 const ICONE = ["palette", "giacca", "vestito"];
 const SEGNI = ["commento", "stella", "persona"];
@@ -72,6 +72,7 @@ FONDO (uno):
 - {"tipo":"girato","zoom":<facoltativo, 1.18 sul colpo>,"dal_basso":<facoltativo true>}
 - {"tipo":"girato_con_video","video":[{"cerca":"…"},{"cerca":"…"},{"cerca":"…"}]}
 - {"tipo":"diviso","sopra":{"cerca":"…PRIMA"},"sotto":{"cerca":"…DOPO"},"etichette":["PRIMA","DOPO"]}
+- {"tipo":"pieno","colore":"#rrggbb"}  (fondo di un solo colore, solo i sottotitoli e gli elementi: per una rottura o una frase da far pesare, se lo stile lo prevede)
 
 ELEMENTO (tutti accettano "da" e "a": secondi dall'inizio della battuta in cui entra ed esce; senza, per tutta la battuta):
 - {"tipo":"contatore","n":1,"di":3,"entra":<true solo la prima volta>}
@@ -131,6 +132,10 @@ function fondo(v: unknown, avatar: boolean): Record<string, unknown> {
     if (!sopra || !sotto) return { tipo: "sfondo" };
     const et = Array.isArray(o.etichette) ? o.etichette.map((x) => str(x, 14)) : [];
     return togliVuoti({ tipo, sopra, sotto, etichette: et.length === 2 && et[0] && et[1] ? et : undefined });
+  }
+  if (tipo === "pieno") {
+    const colore = typeof o.colore === "string" && /^#[0-9a-fA-F]{6}$/.test(o.colore) ? o.colore : "#000000";
+    return { tipo, colore };
   }
   return { tipo: "sfondo" };
 }
