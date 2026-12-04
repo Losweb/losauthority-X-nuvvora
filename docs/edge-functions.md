@@ -267,4 +267,5 @@ Code e la CLI `los` (render, trascrizioni, file), il sito tiene il **metodo** e 
   tutti gli altri e per il team resta il connettore MCP. La sezione `/area/los-editors` (gruppo Contenuti, lucchetto se chiusa)
   ha esempi e ultimi lavori, e rimanda a «Collega Claude» se manca il collegamento. Il consenso riconosce l'app dall'id.
   Su un altro computer basta `los login`: il consenso c'è già, il sito rimanda subito al terminale.
+- **Retention** (04/12/2026): `{ azione: "piano", stile: "retention", progetto, parole: [{t,s,e}], durata, avatar?, nota? }` → `{ piano_id, stato: "in_corso" }`; el plan (30–40 battute, Opus, hasta 16k tokens) se escribe en segundo plano y se lee con `{ azione: "stato", piano_id }`. Validación y forma en `retention.ts`; documentos secretos `logica` + `stile/retention`. Los clips salen como `cerca` (qué debe verse): los busca el Claude del cliente.
 - **Deploy**: `supabase functions deploy los-editors --project-ref tcvftvvbheacsjbadtfg --no-verify-jwt --use-api`.

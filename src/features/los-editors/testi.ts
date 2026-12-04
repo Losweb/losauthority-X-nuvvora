@@ -17,13 +17,13 @@ export const COSA_PUO_FARE_LOS = [
 ] as const;
 
 /** Il messaggio da incollare in Claude Code la prima volta (e su ogni computer nuovo). */
-export const ISTRUZIONI_CLAUDE = `Collegati a Los-editors, l'editor video di Wesley Caicedo: lo usi per i miei caroselli e video e per il mio Workflow (schede dei video, Piano Stories, calendario delle stories).
+export const ISTRUZIONI_CLAUDE = `Collegati a Los-editors, l'editor video di Wesley Caicedo: lo usi per i miei video, i caroselli e il mio Workflow (schede dei video, Piano Stories, calendario delle stories).
 
 1. Lavora nella cartella los-video: la CLI è scripts/los (su Windows: npx tsx cli/los.mts). Se manca node_modules, esegui prima npm install.
 2. Esegui scripts/los login. Si apre wesleycaicedo.com nel browser: sono già dentro con il mio account e premo «Consenti». Aspetta che il comando scriva «Collegato».
 3. Esegui scripts/los stato e dimmi con quale account sei collegato e quali stili sono aperti.
 4. Esegui scripts/los workflow strumenti: sono gli strumenti del mio Workflow e delle storie. Prima di usarne uno guarda cosa vuole con scripts/los workflow schema <strumento>, poi chiamalo con scripts/los workflow <strumento> --dati '<json>'.
-5. Esegui scripts/los mestiere mestiere/carosello e segui quei passi ogni volta che ti chiedo un carosello: il piano lo fa il regista sul sito (los piano), tu prepari i materiali, renderizzi (los render) e fai controllare (los controlla).
+5. Quando ti chiedo un video in uno stile (es. «nello stile Retention»), esegui scripts/los mestiere mestiere/<stile in minuscolo> (es. mestiere/retention) e segui quei passi; per un carosello scripts/los mestiere mestiere/carosello. Il piano lo fa il regista sul sito (los piano), tu prepari i materiali e i clip, renderizzi (los render) e fai controllare (los controlla).
 
 Regole:
 - Parla con Los-editors solo con i comandi los. Non chiamare il sito in altri modi e non mostrare mai il token: è nel Portachiavi.
