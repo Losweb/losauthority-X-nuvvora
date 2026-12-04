@@ -137,6 +137,14 @@ const attesa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const cartella = (r: { cliente_id: string; id: string }) => `analisi/${r.cliente_id}/${r.id}`;
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 
+/** Un'analisi finita male non lascia file: via video, copertina e fogli. */
+async function pulisci(admin: SupabaseClient, r: { cliente_id: string; id: string }) {
+  const dir = cartella(r);
+  const { data } = await admin.storage.from(BUCKET).list(dir, { limit: 30 });
+  const file = (data ?? []).map((f) => `${dir}/${f.name}`);
+  if (file.length) await admin.storage.from(BUCKET).remove(file).catch(() => {});
+}
+
 /** La fase dopo parte in una NUOVA chiamata della funzione (tempo pieno per ogni fase), anche se la pagina è chiusa. */
 async function prossimaFase(id: string) {
   const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/los-editors`, {
@@ -282,7 +290,7 @@ async function passoGuarda(admin: SupabaseClient, r: Riga) {
   };
   const fallisci = async (msg: string) => {
     if (g.file) await gemini("DELETE", `${GAPI}/v1beta/${g.file}`).catch(() => {});
-    if (r.video) await admin.storage.from(BUCKET).remove([r.video]).catch(() => {});
+    await pulisci(admin, r);
     await segna(admin, r.id, { stato: "errore", errore: `Gemini: ${msg}`.slice(0, 480) }).catch(() => {});
   };
   try {
@@ -453,7 +461,7 @@ Rispondi SOLO con un oggetto JSON (niente testo prima o dopo):
     const tentativo = Number(ing.scritture ?? 0) + 1;
     let correzione = String(ing.correzione ?? "");
     const riprova = async (motivo: string) => {
-      if (tentativo >= 3) { await segna(admin, r.id, { stato: "errore", errore: `stile non riuscito: ${motivo}`.slice(0, 480) }); return; }
+      if (tentativo >= 3) { await pulisci(admin, r); await segna(admin, r.id, { stato: "errore", errore: `stile non riuscito: ${motivo}`.slice(0, 480) }); return; }
       await segna(admin, r.id, { stato: "guardato", ingresso: { ...ing, scritture: tentativo, correzione: motivo } });
       await prossimaFase(r.id);
     };
@@ -503,6 +511,7 @@ Rispondi SOLO con un oggetto JSON (niente testo prima o dopo):
       await admin.storage.from(BUCKET).remove(fogli).catch(() => {});
     }
   } catch (e) {
+    await pulisci(admin, r);
     await segna(admin, r.id, { stato: "errore", errore: (e instanceof Error ? e.message : "errore").slice(0, 480) }).catch(() => {});
   }
 }
@@ -515,6 +524,7 @@ async function ferme(admin: SupabaseClient, righe: Riga[]) {
     if (["guarda", "guardato", "scrive"].includes(r.stato) && new Date(r.updated_at).getTime() < limite) {
       r.stato = "errore";
       r.errore = "L'analisi si è interrotta: riprova.";
+      await pulisci(admin, r);
       await segna(admin, r.id, { stato: "errore", errore: r.errore }).catch(() => {});
     }
   }
