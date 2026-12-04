@@ -18,7 +18,7 @@
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { HttpError } from "../_shared/http.ts";
-import { ANTHROPIC_MODEL, type Blocco, bloccoTesto, streamAnthropicText } from "../_shared/anthropic.ts";
+import { type Blocco, bloccoTesto, streamAnthropicText } from "../_shared/anthropic.ts";
 import { estraiOggetto } from "../_shared/json.ts";
 import { inSottofondo } from "../_shared/fondamenta-cliente.ts";
 import { ultimo, type Documento } from "./documenti.ts";
@@ -92,7 +92,7 @@ function testo(v: unknown, max: number): string {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
 
-type Riga = { id: string; cliente_id: string; nome: string; stato: string; ingresso: Record<string, unknown>; video: string | null; gemini: string | null; risultato: Record<string, unknown> | null; errore: string | null; created_at: string };
+type Riga = { id: string; cliente_id: string; nome: string; stato: string; ingresso: Record<string, unknown>; video: string | null; gemini: string | null; risultato: Record<string, unknown> | null; errore: string | null; created_at: string; updated_at: string };
 
 async function leggi(admin: SupabaseClient, id: string, utente?: string): Promise<Riga> {
   if (!ID.test(id)) throw new HttpError(400, "analisi_id mancante");
@@ -181,9 +181,9 @@ export async function parti(admin: SupabaseClient, utente: string, b: Record<str
   const { data: files } = await admin.storage.from(BUCKET).list(cartella(r), { limit: 20 });
   const nomi = new Set((files ?? []).map((f) => f.name));
   if (!r.video || !nomi.has(r.video.split("/").pop()!)) throw new HttpError(409, "Il video non è arrivato: ricaricalo.");
-  const domanda = await segreto(admin, "analista/gemini");
+  await segreto(admin, "analista/gemini");
   await segna(admin, r.id, { stato: "guarda" });
-  inSottofondo(faseGuarda(admin, r, domanda));
+  inSottofondo(passoGuarda(admin, { ...r, stato: "guarda" }));
   return { stato: "guarda" };
 }
 
@@ -225,84 +225,143 @@ async function caricaSuGemini(bytes: ArrayBuffer, nome: string, tipo: string): P
   return { name: j.file.name, uri: j.file.uri, mime: j.file.mimeType ?? tipo };
 }
 
-/** Una domanda a Gemini sul video (in background da Google, con ripiego sui modelli). */
-async function chiediGemini(video: Record<string, unknown>, domanda: string, json: boolean, scadenza: number) {
-  const corpo: Record<string, unknown> = { input: [video, { type: "text", text: domanda }], background: true };
+/*
+ * Il lavoro in sottofondo di una funzione viene chiuso dopo ~2,5 minuti (visto il 04/12/2026: «shutdown» a metà della
+ * fase), mentre Gemini su un video ci mette anche di più. Quindi niente attese lunghe: Google elabora per conto suo
+ * (interazioni «background»), e la funzione fa PASSI BREVI (avvia / controlla), salvando dove è arrivata in
+ * `ingresso.g`, poi si richiama da sola (`analisi_continua`) finché la fase è finita. Ogni passo sta sotto i 100 s.
+ */
+type StatoG = { file?: string; uri?: string; mime?: string; fase?: "trascrizione" | "descrizione"; id?: string; dal?: number; modello?: number; giri?: number; token_in?: number; token_out?: number; motivi?: string[] };
+const PASSO_MS = 95_000;
+const MAX_GIRI = 30;
+
+async function avviaInterazione(video: Record<string, unknown>, domanda: string, json: boolean, modello: number): Promise<string> {
+  const corpo: Record<string, unknown> = { input: [video, { type: "text", text: domanda }], background: true, model: MODELLI_GEMINI[modello % MODELLI_GEMINI.length] };
   if (json) corpo.response_format = { type: "text", mime_type: "application/json" };
-  let out: RispostaG | null = null;
-  for (const m of MODELLI_GEMINI) {
-    for (let t = 0; t < 2 && !out; t++) {
-      const g = await gemini("POST", `${GAPI}/v1beta/interactions`, { ...corpo, model: m });
-      if (g.ok) out = g.j;
-      else if ([429, 500, 503, 504].includes(g.status)) await attesa(4000 * (t + 1));
-      else throw new Error(`Gemini ${g.status}: ${g.j.error?.message ?? "errore"}`);
-    }
-    if (out) break;
-  }
-  if (!out) throw new Error("Gemini è sovraccarico: riprova tra qualche minuto");
-  while (["in_progress", "queued"].includes(String(out.status)) && Date.now() < scadenza) {
-    await attesa(4000);
-    const g = await gemini("GET", `${GAPI}/v1beta/interactions/${out.id}`);
-    if (!g.ok) throw new Error(`Gemini ${g.status}: ${g.j.error?.message ?? "errore"}`);
-    out = g.j;
-  }
-  if (out.status !== "completed") throw new Error(out.status === "in_progress" ? "Gemini ci mette troppo: riprova con un video più corto" : `Gemini ha chiuso con stato ${out.status}`);
-  const steps = (out.steps ?? []) as { type?: string; content?: { text?: string }[] }[];
-  const testoOut = steps.filter((s) => s.type === "model_output").flatMap((s) => s.content ?? []).map((c) => c.text ?? "").join("");
-  const uso = (out.usage ?? {}) as Record<string, number>;
-  return { testo: testoOut, tokenIn: uso.total_input_tokens ?? 0, tokenOut: (uso.total_output_tokens ?? 0) + (uso.total_thought_tokens ?? 0), modello: String(out.model ?? "") };
+  const g = await gemini("POST", `${GAPI}/v1beta/interactions`, corpo);
+  if (!g.ok) throw Object.assign(new Error(`Gemini ${g.status}: ${g.j.error?.message ?? "errore"}`), { riprova: [429, 500, 503, 504].includes(g.status) });
+  return String(g.j.id);
 }
 
 const DOMANDA_TRASCRIZIONE = `Trascrivi parola per parola tutto il parlato di questo video, nella lingua in cui è detto (non tradurre).
 Rispondi SOLO con JSON: {"lingua":"<codice ISO, es. it>","righe":[{"s":<secondo d'inizio, al decimo>,"testo":"<frase breve, max 14 parole>"}]}
 Una riga per frase o pezzo di frase, nell'ordine, con il secondo in cui comincia. Se nel video non si parla: {"lingua":"","righe":[]}.`;
 
-async function faseGuarda(admin: SupabaseClient, r: Riga, domanda: Documento) {
+function videoDi(r: Riga, g: StatoG): Record<string, unknown> {
+  const v: Record<string, unknown> = { type: "video", uri: g.uri, mime_type: g.mime };
+  const fino = Number(r.ingresso.durata);
+  if (Number(r.ingresso.durata_file) > fino + 1) v.processing = { type: "static", end_offset: `${Math.floor(fino)}s` };
+  return v;
+}
+
+/** Un passo della fase «Gemini guarda»: carica, avvia o controlla; se non ha finito, si richiama. */
+async function passoGuarda(admin: SupabaseClient, r: Riga) {
   const inizio = Date.now();
-  const scadenza = inizio + 330_000;
-  let file: { name: string; uri: string; mime: string } | null = null;
-  try {
-    const { data: blob, error } = await admin.storage.from(BUCKET).download(r.video!);
-    if (error || !blob) throw new Error("il video non è arrivato sul sito: ricaricalo");
-    file = await caricaSuGemini(await blob.arrayBuffer(), r.id, String(r.ingresso.tipo ?? "video/mp4"));
-    const fino = Number(r.ingresso.durata);
-    const video: Record<string, unknown> = { type: "video", uri: file.uri, mime_type: file.mime };
-    if (Number(r.ingresso.durata_file) > fino + 1) video.processing = { type: "static", end_offset: `${Math.floor(fino)}s` };
-
-    // a) la trascrizione con i tempi (prima, perché guida la descrizione)
-    const tr = await chiediGemini(video, DOMANDA_TRASCRIZIONE, true, scadenza);
-    let lingua = "", righe: { s: number; testo: string }[] = [];
-    try {
-      const j = JSON.parse(tr.testo.replace(/^```(json)?|```$/g, "")) as { lingua?: string; righe?: { s?: number; testo?: string }[] };
-      lingua = testo(j.lingua, 8);
-      righe = (j.righe ?? []).map((x) => ({ s: Number(x.s), testo: testo(x.testo, 200) })).filter((x) => Number.isFinite(x.s) && x.testo).slice(0, 600);
-    } catch { /* senza trascrizione si va avanti: lo stile si fa lo stesso dalle immagini */ }
-    const trascrizione = righe.map((x) => `[${mmss(x.s)}] ${x.testo}`).join("\n");
-
-    // b) cosa si vede e si sente, con la trascrizione come guida
-    const desc = await chiediGemini(video, `${trascrizione ? `Trascrizione del video con i tempi, come guida per capire il senso di ogni immagine:\n${trascrizione}\n\n` : ""}${domanda.testo}`, false, scadenza);
-    if (desc.testo.length < 300) throw new Error("Gemini ha risposto troppo poco");
-    await segna(admin, r.id, {
-      stato: "guardato", gemini: desc.testo.slice(0, 120_000),
-      ingresso: { ...r.ingresso, trascrizione, lingua, gemini_token: { in: tr.tokenIn + desc.tokenIn, out: tr.tokenOut + desc.tokenOut, modello: desc.modello, secondi: Math.round((Date.now() - inizio) / 1000) } },
-    });
-  } catch (e) {
-    await segna(admin, r.id, { stato: "errore", errore: `Gemini: ${e instanceof Error ? e.message : "errore"}`.slice(0, 480) }).catch(() => {});
-    return;
-  } finally {
-    if (file) await gemini("DELETE", `${GAPI}/v1beta/${file.name}`).catch(() => {});
+  let g: StatoG = { ...((r.ingresso.g as StatoG) ?? {}) };
+  const salva = async (campi: Record<string, unknown> = {}) => {
+    r.ingresso = { ...r.ingresso, g };
+    await segna(admin, r.id, { ingresso: r.ingresso, ...campi });
+  };
+  const fallisci = async (msg: string) => {
+    if (g.file) await gemini("DELETE", `${GAPI}/v1beta/${g.file}`).catch(() => {});
     if (r.video) await admin.storage.from(BUCKET).remove([r.video]).catch(() => {});
+    await segna(admin, r.id, { stato: "errore", errore: `Gemini: ${msg}`.slice(0, 480) }).catch(() => {});
+  };
+  try {
+    g.giri = (g.giri ?? 0) + 1;
+    if (g.giri > MAX_GIRI) return await fallisci("ci sta mettendo troppo, riprova più tardi");
+    await salva(); // segno di vita: un'analisi lenta non va scambiata per ferma
+    const domanda = await segreto(admin, "analista/gemini");
+
+    // 1. il video va su Gemini (una volta sola)
+    if (!g.file) {
+      const { data: blob, error } = await admin.storage.from(BUCKET).download(r.video!);
+      if (error || !blob) return await fallisci("il video non è arrivato sul sito, ricaricalo");
+      const f = await caricaSuGemini(await blob.arrayBuffer(), r.id, String(r.ingresso.tipo ?? "video/mp4"));
+      g = { ...g, file: f.name, uri: f.uri, mime: f.mime, fase: "trascrizione", modello: 0, motivi: [] };
+      await salva();
+      await admin.storage.from(BUCKET).remove([r.video!]).catch(() => {});
+    }
+
+    while (Date.now() - inizio < PASSO_MS) {
+      const trascrizione = String(r.ingresso.trascrizione ?? "");
+      const testoDomanda = g.fase === "trascrizione"
+        ? DOMANDA_TRASCRIZIONE
+        : `${trascrizione ? `Trascrizione del video con i tempi, come guida per capire il senso di ogni immagine:\n${trascrizione}\n\n` : ""}${domanda.testo}`;
+      // 2. avvia la domanda della fase (se non è già partita)
+      if (!g.id) {
+        if ((g.modello ?? 0) >= MODELLI_GEMINI.length * 2) return await fallisci(`non disponibile ora (${(g.motivi ?? []).join("; ")}), riprova tra qualche minuto`);
+        try {
+          g.id = await avviaInterazione(videoDi(r, g), testoDomanda, g.fase === "trascrizione", g.modello ?? 0);
+          g.dal = Date.now();
+        } catch (e) {
+          if (!(e as { riprova?: boolean }).riprova) throw e;
+          g.motivi = [...(g.motivi ?? []), (e as Error).message].slice(-6);
+          g.modello = (g.modello ?? 0) + 1;
+        }
+        await salva();
+        continue;
+      }
+      // 3. controlla
+      const q = await gemini("GET", `${GAPI}/v1beta/interactions/${g.id}`);
+      const out = q.j;
+      if (q.ok && ["in_progress", "queued"].includes(String(out.status))) {
+        // oltre 4 minuti sulla stessa domanda: quel modello è bloccato, si passa al successivo
+        if (!g.dal) { g.dal = Date.now(); await salva(); }
+        if (Date.now() - g.dal < 240_000) { await attesa(4000); continue; }
+        out.status = "bloccata";
+      }
+      if (!q.ok || out.status !== "completed") {
+        const err = (out.errors as { code?: string }[] | undefined)?.[0];
+        g.motivi = [...(g.motivi ?? []), `${MODELLI_GEMINI[(g.modello ?? 0) % MODELLI_GEMINI.length]}: ${q.ok ? out.status : q.status}${err?.code ? ` ${err.code}` : ""}`].slice(-6);
+        g.modello = (g.modello ?? 0) + 1;
+        g.id = undefined;
+        g.dal = undefined;
+        await salva();
+        continue;
+      }
+      const steps = (out.steps ?? []) as { type?: string; content?: { text?: string }[] }[];
+      const risposta = steps.filter((x) => x.type === "model_output").flatMap((x) => x.content ?? []).map((c) => c.text ?? "").join("");
+      const uso = (out.usage ?? {}) as Record<string, number>;
+      g.token_in = (g.token_in ?? 0) + (uso.total_input_tokens ?? 0);
+      g.token_out = (g.token_out ?? 0) + (uso.total_output_tokens ?? 0) + (uso.total_thought_tokens ?? 0);
+      if (g.fase === "trascrizione") {
+        let lingua = "", righe: { s: number; testo: string }[] = [];
+        try {
+          const j = JSON.parse(risposta.replace(/^```(json)?|```$/g, "")) as { lingua?: string; righe?: { s?: number; testo?: string }[] };
+          lingua = testo(j.lingua, 8);
+          righe = (j.righe ?? []).map((x) => ({ s: Number(x.s), testo: testo(x.testo, 200) })).filter((x) => Number.isFinite(x.s) && x.testo).slice(0, 600);
+        } catch { /* senza trascrizione si va avanti: lo stile si fa lo stesso dalle immagini */ }
+        r.ingresso = { ...r.ingresso, lingua, trascrizione: righe.map((x) => `[${mmss(x.s)}] ${x.testo}`).join("\n") };
+        g = { ...g, fase: "descrizione", id: undefined, modello: 0 };
+        await salva();
+        continue;
+      }
+      // descrizione pronta: fase finita
+      if (risposta.length < 300) return await fallisci("ha risposto troppo poco");
+      await gemini("DELETE", `${GAPI}/v1beta/${g.file}`).catch(() => {});
+      g = { ...g, id: undefined };
+      await salva({ stato: "guardato", gemini: risposta.slice(0, 120_000) });
+      await prossimaFase(r.id);
+      return;
+    }
+    await prossimaFase(r.id); // non ha finito in questo passo: il prossimo riprende da qui
+  } catch (e) {
+    await fallisci(e instanceof Error ? e.message : "errore");
   }
-  await prossimaFase(r.id).catch((e) => segna(admin, r.id, { stato: "errore", errore: String(e instanceof Error ? e.message : e).slice(0, 480) }));
 }
 
 // ---------------------------------------------------------------------------- 3. l'analista scrive lo stile
 const MAX_IMMAGINI = 8;
 
-/** Chiamata interna (CRON_SECRET): parte la scrittura dello stile in una funzione nuova. */
+/** Chiamata interna (CRON_SECRET): il passo successivo, in una funzione nuova (tempo pieno). */
 export async function continua(admin: SupabaseClient, b: Record<string, unknown>) {
   const r = await leggi(admin, String(b.analisi_id ?? ""));
-  if (r.stato !== "guardato" || !r.gemini) throw new HttpError(409, `Analisi ${r.stato}: niente da scrivere.`);
+  if (r.stato === "guarda") {
+    inSottofondo(passoGuarda(admin, r));
+    return { stato: "guarda" };
+  }
+  if (r.stato !== "guardato" || !r.gemini) throw new HttpError(409, `Analisi ${r.stato}: niente da fare.`);
   const docs = [await segreto(admin, "analista/stile"), await segreto(admin, "logica"), await segreto(admin, "stile/retention")];
   await segna(admin, r.id, { stato: "scrive" });
   inSottofondo(faseScrivi(admin, r, docs));
@@ -371,21 +430,28 @@ Rispondi SOLO con un oggetto JSON (niente testo prima o dopo):
   "copione": "<il copione-modello in Markdown: pezzi con i tempi e la formula di ognuno, in astratto>"
 }`),
     ];
-    let correzione = "";
-    for (let tentativo = 1; tentativo <= 2; tentativo++) {
+    // Un tentativo per chiamata (il lavoro in sottofondo viene chiuso dopo ~2,5 minuti): se non va, il prossimo
+    // tentativo parte in una chiamata nuova con la correzione, al massimo 3 volte.
+    const tentativo = Number(ing.scritture ?? 0) + 1;
+    let correzione = String(ing.correzione ?? "");
+    const riprova = async (motivo: string) => {
+      if (tentativo >= 3) { await segna(admin, r.id, { stato: "errore", errore: `stile non riuscito: ${motivo}`.slice(0, 480) }); return; }
+      await segna(admin, r.id, { stato: "guardato", ingresso: { ...ing, scritture: tentativo, correzione: motivo } });
+      await prossimaFase(r.id);
+    };
+    {
       const risposta = await streamAnthropicText({
         system: sys,
         user: correzione ? [...base, bloccoTesto(`La versione precedente non andava: ${correzione}\nRifalla tutta.`)] : base,
-        maxTokens: 16000,
+        maxTokens: 14000,
         tag: "los-editors:analisi-stile",
         utente,
         model: MODELLO,
-        effort: "medium",
-        timeoutMs: 300_000,
-        riserva: { model: ANTHROPIC_MODEL },
+        effort: tentativo >= 2 ? "low" : "medium",
+        timeoutMs: 125_000,
       });
       const o = (risposta ? estraiOggetto(risposta) : null) as Record<string, unknown> | null;
-      if (!o) { correzione = "la risposta non è un JSON leggibile"; continue; }
+      if (!o) return await riprova(risposta ? "la risposta non è un JSON leggibile" : "l'analista non ha finito in tempo: scrivi più corto");
       const documento = testo(o.documento, 14_000);
       const descrizione = testo(o.descrizione, 600);
       const preso = (Array.isArray(o.preso_dal_video) ? o.preso_dal_video : []).map((x) => testo(x, 240)).filter(Boolean).slice(0, 12);
@@ -399,7 +465,7 @@ Rispondi SOLO con un oggetto JSON (niente testo prima o dopo):
       if (documento.length < 1500) errori.push("il documento dello stile è troppo corto (servono 2.500–7.000 caratteri con tutte le sezioni)");
       if (!descrizione) errori.push("manca la descrizione");
       if (fughe([descrizione, copione, ...preso, ...daCostruire.flatMap((d) => [d.cosa, d.al_posto])], set).length) errori.push("contiene frasi copiate dal metodo: scrivi tutto con parole tue");
-      if (errori.length) { correzione = errori.join("; "); continue; }
+      if (errori.length) { correzione = errori.join("; "); return await riprova(correzione); }
 
       const aspetto = validaAspetto(o.aspetto);
       const slug = `${slugDi(r.nome)}-${r.id.slice(0, 4)}`;
@@ -417,22 +483,33 @@ Rispondi SOLO con un oggetto JSON (niente testo prima o dopo):
       const risultato = { slug, nome: r.nome, descrizione, durata: testo(o.durata, 40), aspetto, preso_dal_video: preso, da_costruire: daCostruire, copione, caratteri_documento: documento.length };
       await segna(admin, r.id, { stato: "pronto", risultato, stile_slug: slug });
       await admin.storage.from(BUCKET).remove(fogli).catch(() => {});
-      return;
     }
-    await segna(admin, r.id, { stato: "errore", errore: `stile non valido: ${correzione}`.slice(0, 480) });
   } catch (e) {
     await segna(admin, r.id, { stato: "errore", errore: (e instanceof Error ? e.message : "errore").slice(0, 480) }).catch(() => {});
   }
 }
 
 // ---------------------------------------------------------------------------- 4. stato ed elenco (per la pagina)
+/** Un passo interrotto senza scrivere niente (oltre 6 minuti fermo) diventa un errore visibile, non «in corso» per sempre. */
+async function ferme(admin: SupabaseClient, righe: Riga[]) {
+  const limite = Date.now() - 6 * 60_000;
+  for (const r of righe) {
+    if (["guarda", "guardato", "scrive"].includes(r.stato) && new Date(r.updated_at).getTime() < limite) {
+      r.stato = "errore";
+      r.errore = "L'analisi si è interrotta: riprova.";
+      await segna(admin, r.id, { stato: "errore", errore: r.errore }).catch(() => {});
+    }
+  }
+  return righe;
+}
+
 const pubblica = (r: Riga) => ({
   analisi_id: r.id, nome: r.nome, stato: r.stato, errore: r.errore, creata: r.created_at,
   risultato: r.stato === "pronto" ? r.risultato : null,
 });
 
 export async function statoAnalisi(admin: SupabaseClient, utente: string, b: Record<string, unknown>) {
-  return pubblica(await leggi(admin, String(b.analisi_id ?? ""), utente));
+  return pubblica((await ferme(admin, [await leggi(admin, String(b.analisi_id ?? ""), utente)]))[0]);
 }
 
 /** Le analisi delle ultime 48 ore (quelle in corso e quelle appena finite). */
@@ -440,5 +517,5 @@ export async function elencoAnalisi(admin: SupabaseClient, utente: string) {
   const da = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
   const { data, error } = await admin.from("los_analisi").select("*").eq("cliente_id", utente).gte("created_at", da).order("created_at", { ascending: false }).limit(10);
   if (error) throw new Error(`los_analisi: ${error.message}`);
-  return { analisi: ((data ?? []) as Riga[]).map(pubblica) };
+  return { analisi: (await ferme(admin, (data ?? []) as Riga[])).map(pubblica) };
 }

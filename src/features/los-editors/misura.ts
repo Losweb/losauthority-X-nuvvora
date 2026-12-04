@@ -36,6 +36,9 @@ function caricaVideo(file: File): Promise<HTMLVideoElement> {
     const timer = window.setTimeout(() => ko(new Error("Il browser non riesce ad aprire questo video: esportalo in MP4 (H.264) e riprova.")), 20_000);
     v.onloadeddata = () => { window.clearTimeout(timer); ok(v); };
     v.onerror = () => { window.clearTimeout(timer); ko(new Error("Il browser non riesce a leggere questo video: esportalo in MP4 (H.264) e riprova.")); };
+    // nella pagina (fuori vista): un video staccato dalla pagina a volte non dà più fotogrammi
+    v.style.cssText = "position:fixed;left:-10000px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+    document.body.appendChild(v);
     v.src = URL.createObjectURL(file);
   });
 }
@@ -99,9 +102,17 @@ export async function misuraVideo(file: File, progresso: (p: number) => void): P
 
     await new Promise<void>((ok, ko) => {
       let finito = false;
-      const chiudi = () => { if (!finito) { finito = true; v.pause(); ok(); } };
+      // Pagina nascosta: il browser smette di dare fotogrammi ma il video andrebbe avanti, lasciando buchi nella misura.
+      // Quindi si ferma il video quando la pagina si nasconde e lo si fa ripartire quando torna visibile (controllo ogni 0,5 s).
+      const guardia = window.setInterval(() => {
+        if (finito) return;
+        if (document.hidden) { if (!v.paused) v.pause(); return; }
+        if (v.ended || v.currentTime >= fino) { chiudi(); return; }
+        if (v.paused) v.play().catch(() => {});
+      }, 500);
+      const chiudi = () => { if (!finito) { finito = true; window.clearInterval(guardia); v.pause(); ok(); } };
       v.onended = chiudi;
-      v.onerror = () => ko(new Error("Il video si è interrotto durante la misura."));
+      v.onerror = () => { window.clearInterval(guardia); ko(new Error("Il video si è interrotto durante la misura.")); };
       const passo = (_: number, meta: { mediaTime: number }) => {
         const t = meta.mediaTime;
         if (finito) return;
@@ -136,6 +147,10 @@ export async function misuraVideo(file: File, progresso: (p: number) => void): P
       v.playbackRate = velocita;
       v.play().catch(ko);
     });
+
+    // misura arrivata in fondo? Se no (pagina nascosta, video fermato) meglio fermarsi che mandare misure sbagliate
+    if (!tempi.length || tempi[tempi.length - 1] < fino - 1.5 || tempi.length < fino * 8)
+      throw new Error(`La misura si è interrotta (${tempi.length} fotogrammi, fino a ${tempi.length ? tempi[tempi.length - 1].toFixed(1) : 0} s di ${fino.toFixed(1)}): tieni la pagina aperta e in primo piano finché la barra arriva in fondo, poi riprova.`);
 
     // tagli = picchi isolati che cambiano gran parte del quadro (il movimento continuo dà picchi in fila e non conta)
     const n = s.length;
@@ -198,5 +213,6 @@ export async function misuraVideo(file: File, progresso: (p: number) => void): P
     URL.revokeObjectURL(v.src);
     v.removeAttribute("src");
     v.load();
+    v.remove();
   }
 }
