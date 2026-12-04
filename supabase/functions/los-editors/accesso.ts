@@ -7,6 +7,7 @@
  */
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { HttpError } from "../_shared/http.ts";
+import { chiamante } from "../_shared/supabase.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -48,4 +49,18 @@ export async function richiediLosEditors(req: Request, admin: SupabaseClient): P
 
   const { data: ruolo } = await admin.from("user_roles").select("nombre").eq("id", data.user.id).maybeSingle();
   return { id: data.user.id, nome: (ruolo as { nombre?: string } | null)?.nombre ?? "", clientId };
+}
+
+/**
+ * Dalla PAGINA del sito (sessione normale, niente app collegate): solo le azioni della sezione Los-editors che il
+ * cliente fa a mano, oggi «stile da un video» (Wesley, 04/12/2026: «l'utente lo carica dal sistema»). Stesso
+ * interruttore di Los-editors (`account_personale`, come `private.los_editors_aperto`).
+ */
+export async function richiediSito(req: Request, admin: SupabaseClient): Promise<UtenteLos> {
+  const c = await chiamante(req);
+  if (!c) throw new HttpError(401, "Accedi al sito per usare Los-editors.");
+  const { data, error } = await admin.from("clienti").select("account_personale").eq("id", c.id).maybeSingle();
+  if (error) throw new Error(`clienti: ${error.message}`);
+  if ((data as { account_personale?: boolean } | null)?.account_personale !== true) throw new HttpError(403, "Los-editors non è ancora aperto per questo account.");
+  return { id: c.id, nome: c.nombre, clientId: "sito" };
 }

@@ -14,12 +14,12 @@
  *   { azione: "stato", piano_id }                        → { ok, stato, piano?, errore? }  (il piano retention si fa in sottofondo)
  *   { azione: "controlla", stile, piano, immagini: [{ nome, base64 }] } → { ok, problemi }
  *   { azione: "stili" }                                  → { ok, stili: [{ slug, nome, motore, proprio }] }
- * Stile da un video (04/12/2026, `analisi.ts`):
- *   { azione: "analisi_avvia", nome, durata, trascrizione, misure, lingua?, titolo?, nota?, larghezza?, altezza? }
- *                                                         → { ok, analisi_id, carica: { video, copertina } }  (link firmati, PUT)
- *   { azione: "analisi_guarda", analisi_id }             → { ok, stato: "guarda" }   Gemini in sottofondo
- *   { azione: "analisi_scrivi", analisi_id, immagini? }  → { ok, stato: "scrive" }   Claude in sottofondo
- *   { azione: "analisi_stato", analisi_id }              → { ok, stato, errore, risultato }
+ * Stile da un video (04/12/2026, `analisi.ts`), DALLA PAGINA del sito (sessione normale, `richiediSito`):
+ *   { azione: "analisi_avvia", nome, nota?, durata, tipo, dimensione, larghezza, altezza, fogli, misure, nome_file }
+ *                                                         → { ok, analisi_id, carica: { video, copertina, fogli[] } }  (link firmati)
+ *   { azione: "analisi_parti", analisi_id }              → { ok, stato: "guarda" }   Gemini in sottofondo, poi l'analista
+ *   { azione: "analisi_stato", analisi_id } | { azione: "analisi_elenco" }
+ *   interna: { azione: "analisi_continua", analisi_id } con Authorization: Bearer CRON_SECRET (la fase dopo)
  * Limite: 60 chiamate al giorno tra piano e controlla (`los_uso`).
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
@@ -27,18 +27,21 @@ import { gestisciErrore, HttpError, json, leggiBody, preflight } from "../_share
 import { adminClient } from "../_shared/supabase.ts";
 import { HAS_ANTHROPIC } from "../_shared/anthropic.ts";
 import { logError } from "../_shared/log.ts";
-import { richiediLosEditors } from "./accesso.ts";
+import { richiediLosEditors, richiediSito } from "./accesso.ts";
+import { autorizzatoCron } from "../_shared/supabase.ts";
 import { elenco, pubblica, ultimo } from "./documenti.ts";
 import { controlla, faiPiano, listaStili, statoPiano } from "./regista.ts";
-import { avvia, guarda, scrivi, statoAnalisi } from "./analisi.ts";
+import { avvia, continua, elencoAnalisi, parti, statoAnalisi } from "./analisi.ts";
 
 const LIMITE_GIORNO = 60;
-type Azione = "inizia" | "mestiere" | "documenti" | "pubblica" | "piano" | "stato" | "controlla" | "stili" | "analisi_avvia" | "analisi_guarda" | "analisi_scrivi" | "analisi_stato";
-const AZIONI: Azione[] = ["inizia", "mestiere", "documenti", "pubblica", "piano", "stato", "controlla", "stili", "analisi_avvia", "analisi_guarda", "analisi_scrivi", "analisi_stato"];
+type Azione = "inizia" | "mestiere" | "documenti" | "pubblica" | "piano" | "stato" | "controlla" | "stili" | "analisi_avvia" | "analisi_parti" | "analisi_stato" | "analisi_elenco" | "analisi_continua";
+const AZIONI: Azione[] = ["inizia", "mestiere", "documenti", "pubblica", "piano", "stato", "controlla", "stili", "analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco", "analisi_continua"];
+// Le azioni della PAGINA del sito (sessione normale); tutte le altre solo dalla CLI `los`.
+const DAL_SITO: Azione[] = ["analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco"];
 // Si registrano in `los_uso` solo le chiamate che costano o cambiano qualcosa; le domande di stato no.
 const DA_REGISTRARE: Partial<Record<Azione, string>> = {
   inizia: "inizia", documenti: "documenti", mestiere: "mestiere", pubblica: "pubblica", piano: "piano", controlla: "controlla",
-  analisi_avvia: "analisi", analisi_scrivi: "analisi",
+  analisi_avvia: "analisi",
 };
 
 async function registra(admin: SupabaseClient, cliente: string, azione: Azione, ok: boolean, dettaglio?: string) {
@@ -62,11 +65,16 @@ Deno.serve(async (req) => {
   let azione: Azione | null = null;
   try {
     if (req.method !== "POST") throw new HttpError(405, "Solo POST");
-    const chi = await richiediLosEditors(req, admin);
-    cliente = chi.id;
     const b = await leggiBody<Record<string, unknown>>(req);
     azione = AZIONI.includes(b.azione as Azione) ? (b.azione as Azione) : null;
     if (!azione) throw new HttpError(400, `azione: una tra ${AZIONI.join(", ")}`);
+    // la fase successiva di un'analisi: la chiama solo la funzione stessa
+    if (azione === "analisi_continua") {
+      if (!autorizzatoCron(req)) throw new HttpError(401, "Non autorizzato");
+      return json({ ok: true, ...(await continua(admin, b)) });
+    }
+    const chi = DAL_SITO.includes(azione) ? await richiediSito(req, admin) : await richiediLosEditors(req, admin);
+    cliente = chi.id;
 
     let out: Record<string, unknown>;
     if (azione === "inizia" || azione === "documenti") {
@@ -75,13 +83,13 @@ Deno.serve(async (req) => {
       out = { stili: await listaStili(admin, cliente) };
     } else if (azione === "analisi_avvia") {
       out = await avvia(admin, cliente, b);
-    } else if (azione === "analisi_guarda") {
-      out = await guarda(admin, cliente, b);
-    } else if (azione === "analisi_scrivi") {
+    } else if (azione === "analisi_parti") {
       if (!HAS_ANTHROPIC) throw new HttpError(503, "L'analista non è configurato (manca la chiave Anthropic).");
-      out = await scrivi(admin, cliente, b);
+      out = await parti(admin, cliente, b);
     } else if (azione === "analisi_stato") {
       out = await statoAnalisi(admin, cliente, b);
+    } else if (azione === "analisi_elenco") {
+      out = await elencoAnalisi(admin, cliente);
     } else if (azione === "mestiere") {
       const d = typeof b.slug === "string" ? await ultimo(admin, b.slug) : null;
       if (!d || d.tipo !== "mestiere") throw new HttpError(404, "Documento non trovato o non consultabile.");
