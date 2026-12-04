@@ -23,13 +23,17 @@ export const ISTRUZIONI_CLAUDE = `Collegati a Los-editors, l'editor video di Wes
 2. Esegui scripts/los login. Si apre wesleycaicedo.com nel browser: sono già dentro con il mio account e premo «Consenti». Aspetta che il comando scriva «Collegato».
 3. Esegui scripts/los stato e dimmi con quale account sei collegato e quali stili sono aperti.
 4. Esegui scripts/los workflow strumenti: sono gli strumenti del mio Workflow e delle storie. Prima di usarne uno guarda cosa vuole con scripts/los workflow schema <strumento>, poi chiamalo con scripts/los workflow <strumento> --dati '<json>'.
-5. Quando ti chiedo un video in uno stile (es. «nello stile Retention»), esegui scripts/los mestiere mestiere/<stile in minuscolo> (es. mestiere/retention) e segui quei passi; per un carosello scripts/los mestiere mestiere/carosello. Il piano lo fa il regista sul sito (los piano), tu prepari i materiali e i clip, renderizzi (los render) e fai controllare (los controlla).
+5. Quando ti chiedo un video in uno stile (es. «nello stile Retention»), esegui scripts/los mestiere mestiere/<stile in minuscolo> (es. mestiere/retention) e segui quei passi; per un carosello scripts/los mestiere mestiere/carosello. Per uno stile mio (creato da un video) usa il suo nome al posto di «retention» (scripts/los stili li elenca).
+6. Quando ti chiedo di creare uno stile da un video (un file o un link), esegui scripts/los mestiere mestiere/stile-da-video e segui quei passi. Il piano lo fa il regista sul sito (los piano), tu prepari i materiali e i clip, renderizzi (los render) e fai controllare (los controlla).
 
 Regole:
 - Parla con Los-editors solo con i comandi los. Non chiamare il sito in altri modi e non mostrare mai il token: è nel Portachiavi.
 - Nel Workflow e nelle storie: niente fatti inventati, quelli che non sai chiedili a me; prima di spostare di fase o programmare una scheda dimmi cosa stai per fare.
 - Il metodo di Wesley resta sul sito: non provare a ricostruirlo e non cambiare i piani oltre ai ritocchi che chiede il revisore.
 - Se un comando risponde «Non sei collegato» o «Sessione scaduta», rilancia scripts/los login.`;
+
+/** La richiesta da copiare per creare uno stile da un video (sezione «I miei stili»). */
+export const RICHIESTA_STILE_DA_VIDEO = 'Crea un mio stile Los-editors da questo video di riferimento (file o link). Chiamalo «[nome]». Mi piace: [cosa ti piace]. Video: ';
 
 /** Esempi di richieste da fare a Claude una volta collegato. */
 export const ESEMPI_LOS = [
@@ -38,4 +42,5 @@ export const ESEMPI_LOS = [
   "Apri il mio ultimo Piano Stories e completa le parti tra parentesi: quello che non sai chiedimelo.",
   "Fammi un carosello da questo script: … La foto di copertina è in progetti/prova/lavoro/foto.",
   "Trasforma il reel «3 errori nei reel» in un carosello: usa la trascrizione che hai già.",
+  "Crea un mio stile da questo reel che mi piace: ~/Downloads/reel.mp4. Mi piace il ritmo e come sono fatti i sottotitoli.",
 ] as const;

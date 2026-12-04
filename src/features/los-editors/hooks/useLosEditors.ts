@@ -104,6 +104,8 @@ export interface StileLos {
   serve: string[];
   richiesta: string;
   stato: "attivo" | "in_prova";
+  /** true = stile creato dal cliente da un video di riferimento (suo, non cambia con quelli di Wesley) */
+  proprio: boolean;
   /** link firmati (1 ora) al video e alla copertina d'esempio nel bucket privato `los-editors` */
   videoUrl: string | null;
   copertinaUrl: string | null;
@@ -111,14 +113,20 @@ export interface StileLos {
 
 const STILI_FINTI: StileLos[] = [
   {
-    slug: "retention", nome: "Retention", formato: "9:16", durata: "55–65 secondi", stato: "in_prova", videoUrl: null, copertinaUrl: null,
+    slug: "retention", nome: "Retention", formato: "9:16", durata: "55–65 secondi", stato: "in_prova", proprio: false, videoUrl: null, copertinaUrl: null,
     descrizione: "Ogni 2–3 secondi succede qualcosa di nuovo, e ogni cosa nuova fa vedere la parola che si sente: clip vere a tutto schermo, prove social, schede che entrano a rimbalzo. Chi parla torna sulle frasi di passaggio e sparisce sugli esempi. Un filo a carte coperte («il piano in 3 mosse») tiene fino alla fine, con barra di avanzamento e titolo d'apertura.",
     serve: ["la voce montata (girato o voce)", "avatar o girato di chi parla (facoltativo)", "clip vere sul tema"],
     richiesta: "Fammi questo video nello stile Retention di Los-editors: ",
   },
+  {
+    slug: "editoriale-a1b2", nome: "Editoriale", formato: "9:16", durata: "45–65 secondi", stato: "in_prova", proprio: true, videoUrl: null, copertinaUrl: null,
+    descrizione: "Creato da un tuo video di riferimento: tagli rapidi sul parlato, parole chiave grandi in giallo e clip a tutto schermo sugli esempi.",
+    serve: ["la voce montata", "clip sul tema"],
+    richiesta: "Fammi questo video nel mio stile «Editoriale» di Los-editors: ",
+  },
 ];
 
-/** Gli stili di Los-editors (tabella `los_stili`, migrazione 20261204000133), con i link firmati agli esempi. */
+/** Gli stili di Los-editors (tabella `los_stili`, migrazioni 20261204000133/134: quelli di Wesley e quelli creati dal cliente da un video), con i link firmati agli esempi. */
 export function useStiliLos(attivo: boolean) {
   const sim = useSimulazioneLos();
   return useQuery({
@@ -129,8 +137,9 @@ export function useStiliLos(attivo: boolean) {
       if (sim) return STILI_FINTI;
       const { data, error } = await supabase
         .from("los_stili")
-        .select("slug, nome, descrizione, formato, durata, serve, video, copertina, richiesta, stato")
-        .order("ordine");
+        .select("slug, nome, descrizione, formato, durata, serve, video, copertina, richiesta, stato, cliente_id")
+        .order("ordine")
+        .order("created_at");
       if (error) throw error;
       const percorsi = (data ?? []).flatMap((s) => [s.video, s.copertina]).filter((p): p is string => Boolean(p));
       const link = new Map<string, string>();
@@ -141,7 +150,7 @@ export function useStiliLos(attivo: boolean) {
       }
       return (data ?? []).map((s) => ({
         slug: s.slug, nome: s.nome, descrizione: s.descrizione, formato: s.formato, durata: s.durata, serve: s.serve,
-        richiesta: s.richiesta, stato: s.stato === "attivo" ? "attivo" : "in_prova",
+        richiesta: s.richiesta, stato: s.stato === "attivo" ? "attivo" : "in_prova", proprio: Boolean(s.cliente_id),
         videoUrl: s.video ? (link.get(s.video) ?? null) : null,
         copertinaUrl: s.copertina ? (link.get(s.copertina) ?? null) : null,
       }));

@@ -49,12 +49,12 @@ export function paroleInTesto(parole: Parola[]): string {
   return righe.join("\n");
 }
 
-export function formaRetention(durata: number, avatar: boolean): string {
+export function formaRetention(durata: number, avatar: boolean, conTitolo = true): string {
   return `DURATA DEL VIDEO: ${durata.toFixed(2)} s. ${avatar ? "C'È il girato/avatar di chi parla (puoi usare girato, girato_con_video e ritaglio)." : "NON c'è girato né avatar: solo voce. Non usare girato, girato_con_video né ritaglio."}
 
 Rispondi SOLO con un oggetto JSON (niente testo prima o dopo, niente commenti) con questa forma:
 {
-  "titolo": { "riga1": "<argomento, MAIUSCOLO, max 18 caratteri>", "riga2": "<max 32 caratteri, minuscolo>", "fino": <secondi, 2–3> },
+  "titolo": ${conTitolo ? '{ "riga1": "<argomento, MAIUSCOLO, max 18 caratteri>", "riga2": "<max 32 caratteri, minuscolo>", "fino": <secondi, 2–3> }' : "null (questo stile non ha il titolo d'apertura: i sottotitoli partono da subito)"},
   "chiave": ["<radici delle parole chiave dei sottotitoli, minuscolo, 15–30>"],
   "correzioni": { "<parola trascritta male, minuscolo>": "<giusta>" },
   "sfondo": { "cerca": "<il clip da usare sfocato dietro gli elementi quando non c'è un clip del momento>" },
@@ -181,7 +181,7 @@ function elemento(v: unknown, d: number): Record<string, unknown> | null {
 }
 
 /** Il piano creativo ripulito: battute ordinate e contigue da 0 a `durata`, solo tipi e campi noti. */
-export function validaRetention(grezzo: unknown, durata: number, avatar: boolean): { piano: Record<string, unknown> | null; errori: string[] } {
+export function validaRetention(grezzo: unknown, durata: number, avatar: boolean, conTitolo = true): { piano: Record<string, unknown> | null; errori: string[] } {
   const errori: string[] = [];
   const o = (grezzo && typeof grezzo === "object" ? grezzo : null) as Record<string, unknown> | null;
   if (!o) return { piano: null, errori: ["la risposta non è un JSON leggibile"] };
@@ -215,7 +215,7 @@ export function validaRetention(grezzo: unknown, durata: number, avatar: boolean
 
   const t = (o.titolo && typeof o.titolo === "object" ? o.titolo : {}) as Record<string, unknown>;
   const riga1 = str(t.riga1, 22).toUpperCase();
-  if (!riga1) errori.push("manca il titolo d'apertura (riga1)");
+  if (!riga1 && conTitolo) errori.push("manca il titolo d'apertura (riga1)");
   const chiave = (Array.isArray(o.chiave) ? o.chiave : []).map((x) => str(x, 24).toLowerCase().replace(/[^a-zàèéìòù0-9]/g, "")).filter((x) => x.length >= 3).slice(0, 40);
   const correzioni: Record<string, string> = {};
   if (o.correzioni && typeof o.correzioni === "object") {
@@ -237,7 +237,7 @@ export function validaRetention(grezzo: unknown, durata: number, avatar: boolean
   if (errori.length) return { piano: null, errori };
   return {
     piano: togliVuoti({
-      titolo: togliVuoti({ riga1, riga2: str(t.riga2, 36) || undefined, fino: num(t.fino, 1, 4) ?? 2.5 }),
+      titolo: riga1 && conTitolo ? togliVuoti({ riga1, riga2: str(t.riga2, 36) || undefined, fino: num(t.fino, 1, 4) ?? 2.5 }) : undefined,
       chiave, correzioni, sfondo, battute, ritaglio: ritaglio.length ? ritaglio : undefined, colpi: colpi.length ? colpi : undefined,
     }),
     errori: [],

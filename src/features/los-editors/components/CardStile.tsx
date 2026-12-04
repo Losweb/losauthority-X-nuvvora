@@ -25,6 +25,8 @@ export function CardStile({ stile }: { stile: StileLos }) {
               className="h-full w-full object-contain"
               aria-label={`Esempio dello stile ${stile.nome}`}
             />
+          ) : stile.copertinaUrl ? (
+            <img src={stile.copertinaUrl} alt={`Il video da cui è nato lo stile ${stile.nome}`} className="h-full w-full object-contain" loading="lazy" />
           ) : (
             <span className="grid justify-items-center gap-2 text-sm text-white/60">
               <Film className="size-6" aria-hidden />
@@ -36,6 +38,11 @@ export function CardStile({ stile }: { stile: StileLos }) {
       <div className="grid min-w-0 content-start gap-4 p-5 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-sans text-xl font-bold">{stile.nome}</h3>
+          {stile.proprio ? (
+            <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              Da un tuo video
+            </span>
+          ) : null}
           {stile.stato === "in_prova" ? (
             <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
               In prova

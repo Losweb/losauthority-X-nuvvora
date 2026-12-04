@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Lock, Plug } from "lucide-react";
-import { CardStile, useCollegamentoLosEditors, useLosEditorsAperto, useStiliLos } from "@/features/los-editors";
+import { BloccoDaCopiare, CardStile, RICHIESTA_STILE_DA_VIDEO, useCollegamentoLosEditors, useLosEditorsAperto, useStiliLos } from "@/features/los-editors";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { ErroreCaricamento, SkeletonBlocco } from "@/shared/components/layout/StatoCaricamento";
 import { buttonVariants } from "@/shared/components/ui/button";
@@ -14,6 +14,8 @@ const SOTTOTITOLO = "Il tuo Claude Code collegato al sito: monta i video sul tuo
  * collegamento del proprio Claude Code (CLI `los` con le istruzioni) sta in «Collega Claude» (`/area/claude`, menu
  * dell'account), al posto del connettore MCP per chi ha Los-editors aperto (Wesley: «la sezione rimane, ma il
  * collegamento ora al posto di essere MCP sarà CLI con istruzioni»). Per ora aperto solo a «Wesley ME».
+ * «I miei stili» (04/12/2026, Wesley: «la capacità di creare lo stile grazie a un video caricato»): gli stili creati dal
+ * proprio Claude con `los stile da-video` (righe di `los_stili` con il proprio `cliente_id`).
  */
 export default function LosEditorsPage() {
   const { aperto, caricamento } = useLosEditorsAperto();
@@ -43,6 +45,8 @@ function LosEditorsChiuso() {
 function LosEditorsAperto() {
   const collegamento = useCollegamentoLosEditors(true);
   const stili = useStiliLos(true);
+  const diWesley = (stili.data ?? []).filter((s) => !s.proprio);
+  const miei = (stili.data ?? []).filter((s) => s.proprio);
 
   return (
     <>
@@ -78,11 +82,28 @@ function LosEditorsAperto() {
           <SkeletonBlocco altezza="h-96" />
         ) : stili.isError ? (
           <ErroreCaricamento messaggio="Non è stato possibile leggere gli stili." />
-        ) : (stili.data ?? []).length === 0 ? (
+        ) : diWesley.length === 0 ? (
           <p className="text-sm text-muted-foreground">Ancora nessuno stile disponibile.</p>
         ) : (
-          (stili.data ?? []).map((st) => <CardStile key={st.slug} stile={st} />)
+          diWesley.map((st) => <CardStile key={st.slug} stile={st} />)
         )}
+      </section>
+
+      <section className="grid gap-4" aria-labelledby="titolo-miei-stili">
+        <div className="grid gap-1">
+          <h2 id="titolo-miei-stili" className="font-sans text-xl font-bold">
+            I miei stili
+          </h2>
+          <p className="max-w-prose text-[14px] text-muted-foreground">
+            Hai un video montato come piace a te? Dallo al tuo Claude: Los-editors lo guarda, misura il ritmo e ne fa uno stile tuo, con i suoi colori, font e sottotitoli. Poi lo usi come gli altri stili.
+          </p>
+        </div>
+        <div className="grid gap-1.5 rounded-lg border border-line bg-card p-5 shadow-xs">
+          <p className="text-sm font-medium">Crea uno stile da un video</p>
+          <BloccoDaCopiare testo={`${RICHIESTA_STILE_DA_VIDEO}[il file o il link]`} etichetta="Copia richiesta" />
+          <p className="text-[13px] text-muted-foreground">Meglio un reel intero tra 20 e 90 secondi. Ci vogliono 5–10 minuti.</p>
+        </div>
+        {stili.isLoading || stili.isError ? null : miei.map((st) => <CardStile key={st.slug} stile={st} />)}
       </section>
     </>
   );

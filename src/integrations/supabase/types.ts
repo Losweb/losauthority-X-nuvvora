@@ -3312,7 +3312,12 @@ export type Database = {
       }
       los_stili: {
         Row: {
+          aspetto: Json
+          cliente_id: string | null
           copertina: string | null
+          documento: string | null
+          motore: string
+          origine: Json | null
           created_at: string
           descrizione: string
           durata: string | null
@@ -3327,7 +3332,12 @@ export type Database = {
           video: string | null
         }
         Insert: {
+          aspetto?: Json
+          cliente_id?: string | null
           copertina?: string | null
+          documento?: string | null
+          motore?: string
+          origine?: Json | null
           created_at?: string
           descrizione: string
           durata?: string | null
@@ -3342,7 +3352,12 @@ export type Database = {
           video?: string | null
         }
         Update: {
+          aspetto?: Json
+          cliente_id?: string | null
           copertina?: string | null
+          documento?: string | null
+          motore?: string
+          origine?: Json | null
           created_at?: string
           descrizione?: string
           durata?: string | null

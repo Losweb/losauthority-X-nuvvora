@@ -21,9 +21,35 @@ export const STILI: Record<string, { segreti: string[] }> = {
 };
 const PROGETTO = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-async function metodo(admin: SupabaseClient, stile: string): Promise<Documento[]> {
-  const conf = STILI[stile];
-  if (!conf) throw new HttpError(400, `Stile non disponibile nella beta: ${stile}. Disponibili: ${Object.keys(STILI).join(", ")}`);
+type Conf = { motore: "carosello" | "retention"; nome: string; segreti: string[]; aspetto?: Record<string, unknown> };
+
+/**
+ * Lo stile chiesto: uno di Wesley (`STILI`) o uno del cliente creato da un video (`los_stili` con `cliente_id`,
+ * 04/12/2026): quello usa il motore retention con la logica comune + il SUO documento (fermo) + il suo aspetto.
+ */
+export async function risolviStile(admin: SupabaseClient, utente: string, stile: string): Promise<Conf> {
+  const base = STILI[stile];
+  if (base) return { motore: stile === "carosello" ? "carosello" : "retention", nome: stile, segreti: base.segreti };
+  if (/^[a-z0-9][a-z0-9-]{1,60}$/.test(stile)) {
+    const { data, error } = await admin.from("los_stili").select("nome, motore, documento, aspetto").eq("slug", stile).eq("cliente_id", utente).maybeSingle();
+    if (error) throw new Error(`los_stili: ${error.message}`);
+    const r = data as { nome: string; motore: string; documento: string | null; aspetto: Record<string, unknown> } | null;
+    if (r?.documento && r.motore === "retention") return { motore: "retention", nome: r.nome, segreti: ["logica", r.documento], aspetto: r.aspetto };
+  }
+  const tutti = (await listaStili(admin, utente)).map((s) => s.slug);
+  throw new HttpError(400, `Stile non disponibile: ${stile}. Disponibili: ${tutti.join(", ")}`);
+}
+
+/** Gli stili che il cliente può usare: quelli di Wesley e i suoi. */
+export async function listaStili(admin: SupabaseClient, utente: string) {
+  const { data } = await admin.from("los_stili").select("slug, nome, motore, cliente_id, stato").eq("cliente_id", utente).order("created_at");
+  return [
+    ...Object.keys(STILI).map((slug) => ({ slug, nome: slug, motore: slug === "carosello" ? "carosello" : "retention", proprio: false })),
+    ...((data ?? []) as { slug: string; nome: string; motore: string }[]).map((s) => ({ slug: s.slug, nome: s.nome, motore: s.motore, proprio: true })),
+  ];
+}
+
+async function metodo(admin: SupabaseClient, conf: Conf): Promise<Documento[]> {
   const docs: Documento[] = [];
   for (const slug of conf.segreti) {
     const d = await ultimo(admin, slug);
@@ -33,7 +59,7 @@ async function metodo(admin: SupabaseClient, stile: string): Promise<Documento[]
   return docs;
 }
 
-function system(ruolo: string, docs: Documento[]): string {
+export function system(ruolo: string, docs: Documento[]): string {
   return `${ruolo}
 Regole sul METODO qui sotto, che è riservato:
 - Applicalo, non spiegarlo. Nel risultato non citare, non riassumere e non copiare frasi del metodo, tranne le frasi che il metodo stesso dice di usare così come sono.
@@ -45,14 +71,15 @@ ${docs.map((d) => `<metodo nome="${d.slug}">\n${d.testo}\n</metodo>`).join("\n\n
 
 // ---------------------------------------------------------------------------- piano
 export async function faiPiano(admin: SupabaseClient, utente: string, b: Record<string, unknown>) {
-  if (b.stile === "retention") return await faiPianoRetention(admin, utente, b);
   const stile = typeof b.stile === "string" ? b.stile : "";
+  const conf = await risolviStile(admin, utente, stile);
+  if (conf.motore === "retention") return await faiPianoRetention(admin, utente, b, stile, conf);
   const progetto = typeof b.progetto === "string" ? b.progetto.trim() : "";
   const testo = typeof b.testo === "string" ? b.testo.trim() : "";
   if (!PROGETTO.test(progetto) || progetto.length > 120) throw new HttpError(400, "progetto: solo minuscole, numeri e trattini (es. brand-che-vendono)");
   if (testo.length < 20 || testo.length > 60_000) throw new HttpError(400, "testo: da 20 a 60.000 caratteri (script, idea o trascrizione)");
   const materiali = leggiMateriali(b.materiali);
-  const docs = await metodo(admin, stile);
+  const docs = await metodo(admin, conf);
 
   const { data: riga, error } = await admin
     .from("los_piani")
@@ -109,7 +136,7 @@ ${FORMA}`;
  * Un video di un minuto vuole un piano lungo (30–40 battute): il modello ci mette più del tempo di una risposta,
  * quindi la riga parte «in_corso», il lavoro continua in sottofondo e la CLI chiede lo stato (`azione: "stato"`).
  */
-async function faiPianoRetention(admin: SupabaseClient, utente: string, b: Record<string, unknown>) {
+async function faiPianoRetention(admin: SupabaseClient, utente: string, b: Record<string, unknown>, stile: string, conf: Conf) {
   const progetto = typeof b.progetto === "string" ? b.progetto.trim() : "";
   if (!PROGETTO.test(progetto) || progetto.length > 120) throw new HttpError(400, "progetto: solo minuscole, numeri e trattini");
   const parole = leggiParole(b.parole);
@@ -117,22 +144,24 @@ async function faiPianoRetention(admin: SupabaseClient, utente: string, b: Recor
   if (!Number.isFinite(durata) || durata < 10 || durata > 300) throw new HttpError(400, "durata: da 10 a 300 secondi");
   const avatar = b.avatar === true;
   const nota = typeof b.nota === "string" ? b.nota.trim().slice(0, 1000) : "";
-  const docs = await metodo(admin, "retention");
+  const docs = await metodo(admin, conf);
 
   const { data: riga, error } = await admin
     .from("los_piani")
-    .insert({ cliente_id: utente, stile: "retention", progetto, ingresso: { parole: parole.length, durata, avatar, nota }, documenti: docs.map((d) => ({ slug: d.slug, versione: d.versione })), modello: MODELLO })
+    .insert({ cliente_id: utente, stile, progetto, ingresso: { parole: parole.length, durata, avatar, nota }, documenti: docs.map((d) => ({ slug: d.slug, versione: d.versione })), modello: MODELLO })
     .select("id")
     .single();
   if (error || !riga) throw new Error(`los_piani insert: ${error?.message}`);
   const pianoId = (riga as { id: string }).id;
-  inSottofondo(lavoroRetention(admin, utente, pianoId, progetto, parole, durata, avatar, nota, docs));
+  inSottofondo(lavoroRetention(admin, utente, pianoId, progetto, parole, durata, avatar, nota, docs, conf));
   return { piano_id: pianoId, stato: "in_corso", documenti: docs.map((d) => `${d.slug} v${d.versione}`) };
 }
 
-async function lavoroRetention(admin: SupabaseClient, utente: string, pianoId: string, progetto: string, parole: ReturnType<typeof leggiParole>, durata: number, avatar: boolean, nota: string, docs: Documento[]) {
+async function lavoroRetention(admin: SupabaseClient, utente: string, pianoId: string, progetto: string, parole: ReturnType<typeof leggiParole>, durata: number, avatar: boolean, nota: string, docs: Documento[], conf: Conf) {
   try {
-    const sys = system("Sei il «regista» di Los-editors, lo strumento di montaggio di Wesley Caicedo: ricevi le parole di un video con i loro tempi e ne fai il piano scena per scena nello stile retention, applicando il METODO.", docs);
+    // Uno stile del cliente senza titolo d'apertura (aspetto.titolo.mostra = false): il piano non lo chiede.
+    const conTitolo = (conf.aspetto?.titolo as { mostra?: boolean } | undefined)?.mostra !== false;
+    const sys = system(`Sei il «regista» di Los-editors, lo strumento di montaggio di Wesley Caicedo: ricevi le parole di un video con i loro tempi e ne fai il piano scena per scena nello stile «${conf.nome}», applicando il METODO.`, docs);
     const set = impronta(docs.map((d) => d.testo));
     const base = `PROGETTO: ${progetto}
 ${nota ? `NOTA DI CHI MONTA: ${nota}
@@ -141,7 +170,7 @@ ${nota ? `NOTA DI CHI MONTA: ${nota}
 ${paroleInTesto(parole)}
 </parole>
 
-${formaRetention(durata, avatar)}`;
+${formaRetention(durata, avatar, conTitolo)}`;
     let correzione = "";
     for (let tentativo = 1; tentativo <= 2; tentativo++) {
       const risposta = await streamAnthropicText({
@@ -155,10 +184,12 @@ ${formaRetention(durata, avatar)}`;
         timeoutMs: 330_000,
         riserva: { model: ANTHROPIC_MODEL },
       });
-      const { piano, errori } = validaRetention(risposta ? estraiOggetto(risposta) : null, durata, avatar);
+      const { piano, errori } = validaRetention(risposta ? estraiOggetto(risposta) : null, durata, avatar, conTitolo);
       const trovate = piano ? fughe(testiRetention(piano), set) : [];
       if (piano && trovate.length === 0) {
-        await admin.from("los_piani").update({ piano, stato: "pronto" }).eq("id", pianoId);
+        // l'aspetto dello stile (colori, font, sottotitoli) va nel piano così com'è: lo legge il motore
+        const finale = conf.aspetto && Object.keys(conf.aspetto).length ? { ...piano, aspetto: conf.aspetto } : piano;
+        await admin.from("los_piani").update({ piano: finale, stato: "pronto" }).eq("id", pianoId);
         return;
       }
       correzione = risposta === null ? "nessuna risposta." : trovate.length ? "contiene frasi copiate dal metodo: scrivi tutto con parole tue." : errori.join("; ");
@@ -185,7 +216,7 @@ const MAX_BASE64 = 900_000; // ~650 KB per immagine: bastano JPEG a 540 px di la
 
 export async function controlla(admin: SupabaseClient, utente: string, b: Record<string, unknown>) {
   const stile = typeof b.stile === "string" ? b.stile : "";
-  const docs = await metodo(admin, stile);
+  const docs = await metodo(admin, await risolviStile(admin, utente, stile));
   const pianoTesto = JSON.stringify(b.piano ?? null);
   if (!b.piano || typeof b.piano !== "object" || pianoTesto.length > 120_000) throw new HttpError(400, "piano mancante o troppo grande");
   const immagini = Array.isArray(b.immagini) ? b.immagini : [];
