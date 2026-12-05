@@ -9,6 +9,8 @@ export const FATHOM_API_KEY = Deno.env.get("FATHOM_API_KEY") ?? "";
 export const FATHOM_WEBHOOK_TOKEN = Deno.env.get("FATHOM_WEBHOOK_TOKEN") ?? "";
 
 export const APIFY_TOKEN = Deno.env.get("APIFY_TOKEN") ?? "";
+/** Seconda chiave (altro account Apify): si usa quando la prima finisce i crediti. Vedi _shared/apify.ts. */
+export const APIFY_TOKEN_RISERVA = Deno.env.get("APIFY_TOKEN_RISERVA") ?? "";
 export const SKOOL_COOKIES = Deno.env.get("SKOOL_COOKIES") ?? "";
 export const SKOOL_COMMUNITY_URL = Deno.env.get("SKOOL_COMMUNITY_URL") || "https://www.skool.com/loscreators";
 export const APIFY_SKOOL_ACTOR = Deno.env.get("APIFY_SKOOL_ACTOR") || "memo23~skool-posts-with-comments-scraper";

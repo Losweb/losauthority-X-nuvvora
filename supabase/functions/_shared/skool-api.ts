@@ -9,7 +9,8 @@
  * Una run = un'azione. Costo: ~0,01 $ per scrittura, ~0,005 $ per lettura.
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { APIFY_TOKEN, SKOOL_COMMUNITY_URL } from "./config.ts";
+import { SKOOL_COMMUNITY_URL } from "./config.ts";
+import { apifyFetch, HAS_APIFY } from "./apify.ts";
 
 const ACTOR = Deno.env.get("APIFY_SKOOL_API_ACTOR") || "cristiantala~skool-all-in-one-api";
 export const SKOOL_EMAIL = Deno.env.get("SKOOL_EMAIL") ?? "";
@@ -17,7 +18,7 @@ export const SKOOL_PASSWORD = Deno.env.get("SKOOL_PASSWORD") ?? "";
 /** Lo slug della community: skool.com/{slug}. */
 export const SKOOL_GROUP_SLUG =
   Deno.env.get("SKOOL_GROUP_SLUG") || (SKOOL_COMMUNITY_URL.match(/skool\.com\/([^/?#]+)/)?.[1] ?? "");
-export const HAS_SKOOL_API = APIFY_TOKEN.length > 0 && SKOOL_EMAIL.length > 0 && SKOOL_PASSWORD.length > 0;
+export const HAS_SKOOL_API = HAS_APIFY && SKOOL_EMAIL.length > 0 && SKOOL_PASSWORD.length > 0;
 
 /** Secondi massimi concessi alla run (il login con Playwright ne prende ~10). */
 const TIMEOUT_RUN_S = 90;
@@ -55,13 +56,13 @@ function sembraNonAutorizzato(stato: number, testo: string): boolean {
 
 /** Lancia UNA run sincrona dell'attore e ritorna gli item del dataset. */
 async function run(input: Record<string, unknown>): Promise<EsitoAzione> {
-  if (!APIFY_TOKEN) return { ok: false, stato: 0, dettaglio: "APIFY_TOKEN mancante", nonAutorizzato: false };
+  if (!HAS_APIFY) return { ok: false, stato: 0, dettaglio: "APIFY_TOKEN mancante", nonAutorizzato: false };
   const url = `https://api.apify.com/v2/acts/${ACTOR}/run-sync-get-dataset-items?timeout=${TIMEOUT_RUN_S}&clean=true`;
   let res: Response;
   try {
-    res = await fetch(url, {
+    res = await apifyFetch(url, {
       method: "POST",
-      headers: { "content-type": "application/json", Authorization: `Bearer ${APIFY_TOKEN}` },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify(input),
       signal: AbortSignal.timeout((TIMEOUT_RUN_S + 20) * 1000),
     });

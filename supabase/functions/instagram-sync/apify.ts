@@ -5,7 +5,7 @@
  * Run sincrona (`run-sync-get-dataset-items`): aspetta la fine e ritorna gli item.
  * Costo: pay-per-result (~2 € ogni 1000 item), per questo i limiti sono stretti.
  */
-import { APIFY_TOKEN } from "../_shared/config.ts";
+import { apifyFetch, HAS_APIFY } from "../_shared/apify.ts";
 import { codicePost } from "../_shared/instagram.ts";
 
 const ACTOR = Deno.env.get("APIFY_INSTAGRAM_ACTOR") || "apify~instagram-scraper";
@@ -84,11 +84,11 @@ type EsitoRun = { ok: true; items: unknown[] } | { ok: false; dettaglio: string 
 
 /** Lancia l'attore e ritorna gli item grezzi del dataset. */
 async function eseguiAttore(input: Record<string, unknown>): Promise<EsitoRun> {
-  if (!APIFY_TOKEN) return { ok: false, dettaglio: "APIFY_TOKEN mancante." };
-  const endpoint = `https://api.apify.com/v2/acts/${ACTOR}/run-sync-get-dataset-items?token=${encodeURIComponent(APIFY_TOKEN)}&timeout=${TIMEOUT_RUN_S}`;
+  if (!HAS_APIFY) return { ok: false, dettaglio: "APIFY_TOKEN mancante." };
+  const endpoint = `https://api.apify.com/v2/acts/${ACTOR}/run-sync-get-dataset-items?timeout=${TIMEOUT_RUN_S}`;
   let res: Response;
   try {
-    res = await fetch(endpoint, {
+    res = await apifyFetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...input, proxy: { useApifyProxy: true } }),

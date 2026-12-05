@@ -11,7 +11,8 @@
  * due le parti. Gli abbinamenti `manuale` non si toccano. Chi non è più nella community si cancella.
  * Attore o cookie che non vanno → Telegram urgente. Risposta { ok, stato: avviata | in_corso | salvata | aggiornata, … }.
  */
-import { APIFY_TOKEN, SKOOL_COMMUNITY_URL, SKOOL_COOKIES } from "../_shared/config.ts";
+import { SKOOL_COMMUNITY_URL, SKOOL_COOKIES } from "../_shared/config.ts";
+import { apifyFetch, CHIAVI_APIFY, HAS_APIFY } from "../_shared/apify.ts";
 import { gestisciErrore, HttpError, json, preflight } from "../_shared/http.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { adminClient, richiediCronOTeam } from "../_shared/supabase.ts";
@@ -170,12 +171,12 @@ async function avviso(testo: string): Promise<void> {
 }
 
 const APIFY = "https://api.apify.com/v2";
-const apify = (percorso: string, init?: RequestInit) =>
-  fetch(`${APIFY}${percorso}`, {
+const apify = (percorso: string, init?: RequestInit, chiave?: string) =>
+  apifyFetch(`${APIFY}${percorso}`, {
     ...init,
-    headers: { "content-type": "application/json", Authorization: `Bearer ${APIFY_TOKEN}`, ...(init?.headers ?? {}) },
+    headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
     signal: AbortSignal.timeout(30_000),
-  });
+  }, chiave);
 
 interface RunApify {
   id: string;
@@ -187,11 +188,21 @@ interface RunApify {
 
 /** L'ultima run dell'attore su questo account (null se mai lanciata). */
 async function ultimaRun(): Promise<RunApify | null> {
-  const res = await apify(`/acts/${ATTORE}/runs/last`);
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Apify runs/last ${res.status}`);
-  const corpo = (await res.json()) as { data?: RunApify };
-  return corpo.data ?? null;
+  // Con la chiave di riserva le run stanno su due account: vale la più recente delle due.
+  let ultima: RunApify | null = null;
+  let errore = "";
+  for (const chiave of CHIAVI_APIFY) {
+    const res = await apify(`/acts/${ATTORE}/runs/last`, undefined, chiave);
+    if (res.status === 404) continue;
+    if (!res.ok) {
+      errore = `Apify runs/last ${res.status}`;
+      continue;
+    }
+    const run = ((await res.json()) as { data?: RunApify }).data ?? null;
+    if (run && (!ultima || Date.parse(run.startedAt) > Date.parse(ultima.startedAt))) ultima = run;
+  }
+  if (!ultima && errore) throw new Error(errore);
+  return ultima;
 }
 
 /** Avvia la lettura della lista membri (l'attore impiega ~4 minuti: si raccoglie al giro dopo). */
@@ -310,7 +321,7 @@ Deno.serve(async (req: Request) => {
     } catch {
       cookies = null;
     }
-    if (!APIFY_TOKEN || !Array.isArray(cookies) || cookies.length === 0) {
+    if (!HAS_APIFY || !Array.isArray(cookies) || cookies.length === 0) {
       await avviso("Mancano il token di Apify o i cookie di Skool (SKOOL_COOKIES): i punti non si possono leggere.");
       return json({ ok: false, error: "Mancano il token di Apify o i cookie di Skool." });
     }

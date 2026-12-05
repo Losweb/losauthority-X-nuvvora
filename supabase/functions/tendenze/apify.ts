@@ -9,7 +9,7 @@
  * Provati il 01/12/2026: le ricerche per hashtag davano soprattutto video «migliori di sempre» e da tutto
  * il mondo; la ricerca per parola con i filtri dà reel della settimana con i «mi piace» voluti.
  */
-import { APIFY_TOKEN } from "../_shared/config.ts";
+import { apifyFetch, HAS_APIFY } from "../_shared/apify.ts";
 
 export const ATTORI = {
   igRicerca: Deno.env.get("APIFY_TENDENZE_IG_RICERCA") || "deepmine~instagram-reels-search",
@@ -147,11 +147,10 @@ export function daRicercaReel(raw: unknown): VideoLetto | null {
 }
 
 async function chiamata(attore: string, percorso: string, init?: RequestInit, secondi = 30): Promise<unknown> {
-  if (!APIFY_TOKEN) throw new ErroreApify(attore, "APIFY_TOKEN mancante");
-  const sep = percorso.includes("?") ? "&" : "?";
+  if (!HAS_APIFY) throw new ErroreApify(attore, "APIFY_TOKEN mancante");
   let res: Response;
   try {
-    res = await fetch(`${BASE}${percorso}${sep}token=${encodeURIComponent(APIFY_TOKEN)}`, { ...init, signal: AbortSignal.timeout(secondi * 1000) });
+    res = await apifyFetch(`${BASE}${percorso}`, { ...init, signal: AbortSignal.timeout(secondi * 1000) });
   } catch (err) {
     throw new ErroreApify(attore, `rete: ${String(err).slice(0, 150)}`);
   }

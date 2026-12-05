@@ -8,7 +8,8 @@
  * I post più vecchi di 7 giorni si cancellano. Se l'attore o i cookie non vanno: Telegram urgente.
  * Risposta { ok, letti, nuovi }.
  */
-import { APIFY_SKOOL_ACTOR, APIFY_TOKEN, SKOOL_COMMUNITY_URL, SKOOL_COOKIES } from "../_shared/config.ts";
+import { APIFY_SKOOL_ACTOR, SKOOL_COMMUNITY_URL, SKOOL_COOKIES } from "../_shared/config.ts";
+import { apifyFetch, HAS_APIFY } from "../_shared/apify.ts";
 import { gestisciErrore, json, preflight } from "../_shared/http.ts";
 import { adminClient, richiediCronOTeam } from "../_shared/supabase.ts";
 import { notifyTelegram } from "../_shared/telegram.ts";
@@ -153,7 +154,7 @@ Deno.serve(async (req: Request) => {
     } catch {
       cookies = null;
     }
-    if (!APIFY_TOKEN || !Array.isArray(cookies) || cookies.length === 0) {
+    if (!HAS_APIFY || !Array.isArray(cookies) || cookies.length === 0) {
       await avviso("Mancano il token di Apify o i cookie di Skool (SKOOL_COOKIES): le novità non si possono leggere.");
       return json({ ok: false, letti: 0, nuovi: 0 });
     }
@@ -162,10 +163,10 @@ Deno.serve(async (req: Request) => {
     const { count: presenti } = await admin.from("skool_novita").select("id", { count: "exact", head: true });
     const ieri = new Date(Date.now() - (presenti ? 2 : GIORNI_WINS) * 86_400_000).toISOString().slice(0, 10);
     const categorie = await leggiCategorie(cookies as unknown[]);
-    const endpoint = `https://api.apify.com/v2/acts/${APIFY_SKOOL_ACTOR}/run-sync-get-dataset-items?token=${encodeURIComponent(APIFY_TOKEN)}&timeout=115`;
+    const endpoint = `https://api.apify.com/v2/acts/${APIFY_SKOOL_ACTOR}/run-sync-get-dataset-items?timeout=115`;
     let res: Response;
     try {
-      res = await fetch(endpoint, {
+      res = await apifyFetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({

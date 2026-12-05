@@ -4,7 +4,8 @@
  * cookie di Wesley) e ne estrae corsi + lezioni. Teniamo solo ciò che serve per
  * agganciare la lezione giusta a un compito: corso, titolo, url, estratto, keyword.
  */
-import { APIFY_SKOOL_ACTOR, APIFY_TOKEN, SKOOL_COMMUNITY_URL, SKOOL_COOKIES } from "../_shared/config.ts";
+import { APIFY_SKOOL_ACTOR, SKOOL_COMMUNITY_URL, SKOOL_COOKIES } from "../_shared/config.ts";
+import { apifyFetch, HAS_APIFY } from "../_shared/apify.ts";
 
 export interface Lezione {
   key: string;
@@ -113,14 +114,14 @@ function toLesson(raw: unknown, index: number): Lezione | null {
  * `run-sync-get-dataset-items` aspetta la fine e restituisce direttamente gli item.
  */
 export async function fetchSkoolLessons(): Promise<EsitoFetch> {
-  if (!APIFY_TOKEN) return { ok: false, motivo: "config", dettaglio: "APIFY_TOKEN mancante." };
+  if (!HAS_APIFY) return { ok: false, motivo: "config", dettaglio: "APIFY_TOKEN mancante." };
   const cookies = parseCookies();
   if (!cookies) return { ok: false, motivo: "config", dettaglio: "SKOOL_COOKIES mancante o non è un JSON array valido." };
 
-  const endpoint = `https://api.apify.com/v2/acts/${APIFY_SKOOL_ACTOR}/run-sync-get-dataset-items?token=${encodeURIComponent(APIFY_TOKEN)}`;
+  const endpoint = `https://api.apify.com/v2/acts/${APIFY_SKOOL_ACTOR}/run-sync-get-dataset-items`;
   let res: Response;
   try {
-    res = await fetch(endpoint, {
+    res = await apifyFetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
