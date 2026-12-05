@@ -553,6 +553,9 @@ Rispondi SOLO con un oggetto JSON (niente testo prima o dopo):
       const senzaSub = permessiGrezzi?.sottotitoli === false || (aspetto.sottotitoli as { mostra?: boolean } | undefined)?.mostra === false;
       const permessi = permessiGrezzi ? { ...permessiGrezzi, ...(senzaSub ? { sottotitoli: false } : {}) } : null;
       if (senzaSub) aspetto.sottotitoli = { ...((aspetto.sottotitoli as Record<string, unknown> | undefined) ?? {}), mostra: false };
+      // categoria della pagina (05/12/2026): chi parla compare solo se i permessi hanno un fondo col girato
+      const conGirato = !permessi?.fondi?.length || permessi.fondi.some((f) => f === "girato" || f === "girato_con_video" || f === "diviso");
+      const categoria = conGirato ? "personaggio" : "solo_voce";
       const slug = ing.rifai && r.stile_slug ? String(r.stile_slug) : `${slugDi(r.nome)}-${r.id.slice(0, 4)}`;
       const docSlug = `stile/c-${utente.slice(0, 8)}/${slug}`;
       const prima = await ultimo(admin, docSlug);
@@ -560,7 +563,7 @@ Rispondi SOLO con un oggetto JSON (niente testo prima o dopo):
       if (e1) throw new Error(`los_documenti: ${e1.message}`);
       if (ing.rifai && r.stile_slug) {
         // «Rifai l'analisi»: lo stesso stile, documento nuovo, aspetto, permessi e ricette nuovi
-        const { error: eu } = await admin.from("los_stili").update({ descrizione, aspetto, permessi, ricette }).eq("slug", slug).eq("cliente_id", utente);
+        const { error: eu } = await admin.from("los_stili").update({ descrizione, aspetto, permessi, ricette, categoria }).eq("slug", slug).eq("cliente_id", utente);
         if (eu) throw new Error(`los_stili: ${eu.message}`);
         const risultato = { slug, nome: r.nome, descrizione, durata: testo(o.durata, 40), aspetto, permessi, preso_dal_video: preso, da_costruire: daCostruire, copione, scene, grammatica, ricette, caratteri_documento: documento.length, rifatta: true };
         await segna(admin, r.id, { stato: "pronto", risultato, ingresso: { ...ing, rifai: false } });
@@ -570,7 +573,7 @@ Rispondi SOLO con un oggetto JSON (niente testo prima o dopo):
         slug, nome: r.nome, descrizione, formato: "9:16", durata: testo(o.durata, 40) || null,
         serve: (Array.isArray(o.serve) ? o.serve : []).map((x) => testo(x, 80)).filter(Boolean).slice(0, 6),
         video: null, copertina: `${dir}/copertina.jpg`, richiesta: `Fammi questo video nel mio stile «${r.nome}» di Los-editors: `.slice(0, 400),
-        stato: "in_prova", ordine: 100, cliente_id: utente, motore: "retention", documento: docSlug, aspetto, permessi, ricette,
+        stato: "in_prova", ordine: 100, cliente_id: utente, motore: "retention", documento: docSlug, aspetto, permessi, ricette, categoria,
         origine: { analisi_id: r.id, titolo: ing.titolo || null, durata: ing.durata },
       });
       if (e2) throw new Error(`los_stili: ${e2.message}`);

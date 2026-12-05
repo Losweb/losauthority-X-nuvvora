@@ -24,7 +24,7 @@ export const ISTRUZIONI_CLAUDE = `Collegati a Los-editors, l'editor video di Wes
 3. Esegui scripts/los stato e dimmi con quale account sei collegato e quali stili sono aperti.
 4. Esegui scripts/los workflow strumenti: sono gli strumenti del mio Workflow e delle storie. Prima di usarne uno guarda cosa vuole con scripts/los workflow schema <strumento>, poi chiamalo con scripts/los workflow <strumento> --dati '<json>'.
 5. Quando ti chiedo un video in uno stile (es. «nello stile Retention»), esegui scripts/los mestiere mestiere/<stile in minuscolo> (es. mestiere/retention) e segui quei passi; per un carosello scripts/los mestiere mestiere/carosello. Per uno stile mio (creato da un video) usa il suo nome al posto di «retention» (scripts/los stili li elenca).
-6. Gli stili da un video li creo io sul sito (Los-editors → I miei stili): tu li usi come gli altri. Il piano lo fa il regista sul sito (los piano), tu prepari i materiali e i clip, renderizzi (los render) e fai controllare (los controlla).
+6. Gli stili da un video li creo io sul sito (Los-editors → Stili editing): tu li usi come gli altri. Il piano lo fa il regista sul sito (los piano), tu prepari i materiali e i clip, renderizzi (los render) e fai controllare (los controlla).
 
 Regole:
 - Parla con Los-editors solo con i comandi los. Non chiamare il sito in altri modi e non mostrare mai il token: è nel Portachiavi.

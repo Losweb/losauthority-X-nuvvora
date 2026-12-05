@@ -1,7 +1,9 @@
 import { useEffect, useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, CheckCircle2, Loader2, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { AlertCircle, CheckCircle2, Loader2, Plus, Upload } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Progress } from "@/shared/components/ui/progress";
@@ -25,76 +27,97 @@ const STATO: Record<AnalisiLos["stato"], string> = {
 /**
  * «Crea uno stile da un video» (sezione «I miei stili», 04/12/2026; Wesley: «il lavoro di analisi deve essere fatto
  * direttamente dal nostro sistema… l'utente lo carica dal sistema»): il cliente sceglie il file, il browser lo misura e
- * lo carica, il sito fa il resto. Sotto, le analisi delle ultime 48 ore con lo stato (si aggiornano da sole).
+ * lo carica, il sito fa il resto. Dal 05/12/2026 il modulo sta in una finestra aperta dal tasto «Crea da un video»
+ * (resta aperta finché il browser misura e carica); le analisi recenti sono in `AnalisiRecenti`.
  */
 export function CreaStileDaVideo() {
   const id = useId();
+  const [aperta, setAperta] = useState(false);
   const [nome, setNome] = useState("");
   const [nota, setNota] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const crea = useCreaStileDaVideo();
-  const analisi = useAnalisiLos(true);
   const occupato = crea.isPending;
-  // quando un'analisi finisce, lo stile nuovo compare nell'elenco
-  const qc = useQueryClient();
-  const pronti = (analisi.data ?? []).filter((a) => a.stato === "pronto").length;
-  useEffect(() => { if (pronti) void qc.invalidateQueries({ queryKey: ["los-editors", "stili"] }); }, [pronti, qc]);
 
   const invia = (e: React.FormEvent) => {
     e.preventDefault();
     if (!file || nome.trim().length < 2) return;
-    crea.mutate({ file, nome: nome.trim(), nota: nota.trim() }, { onSuccess: () => { setNome(""); setNota(""); setFile(null); } });
+    crea.mutate(
+      { file, nome: nome.trim(), nota: nota.trim() },
+      {
+        onSuccess: () => {
+          setNome(""); setNota(""); setFile(null); setAperta(false);
+          toast.success("Video caricato", { description: "Lo stile arriva tra qualche minuto: puoi chiudere la pagina." });
+        },
+      },
+    );
   };
 
   return (
-    <div className="grid gap-4">
-      <form onSubmit={invia} className="grid gap-4 rounded-lg border border-line bg-card p-5 shadow-xs md:p-6">
-        <div className="grid gap-1">
-          <h3 className="font-sans text-lg font-bold">Crea uno stile da un video</h3>
-          <p className="max-w-prose text-[14px] text-muted-foreground">
-            Carica un video montato come piace a te. Los-editors misura il ritmo, lo guarda, lo ascolta e ne fa uno stile tuo, con i suoi colori, font e sottotitoli.
-          </p>
-        </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor={`${id}-nome`}>Nome dello stile</Label>
-          <Input id={`${id}-nome`} value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} placeholder="es. Editoriale chiaro" disabled={occupato} />
-        </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor={`${id}-nota`}>Cosa ti piace di questo video (facoltativo)</Label>
-          <Textarea id={`${id}-nota`} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={1000} rows={2} placeholder="es. il ritmo, come entrano le scritte, i sottotitoli" disabled={occupato} />
-        </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor={`${id}-file`}>Video</Label>
-          <Input id={`${id}-file`} type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" disabled={occupato}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          <p className="text-[13px] text-muted-foreground">
-            MP4, MOV o WEBM fino a {MAX_MB} MB. Meglio un reel intero tra 20 e 90 secondi; dei video più lunghi si analizzano i primi 3 minuti.
-          </p>
-        </div>
-        {crea.fase ? (
-          <div className="grid gap-2" aria-live="polite">
-            <p className="text-sm">{FASE[crea.fase.fase]}</p>
-            <Progress value={Math.round(crea.fase.progresso * 100)} />
-          </div>
-        ) : null}
-        {crea.isError ? (
-          <p className="flex items-start gap-2 text-sm text-destructive" role="alert">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {crea.error.message}
-          </p>
-        ) : null}
-        <div>
-          <Button type="submit" disabled={occupato || !file || nome.trim().length < 2}>
-            {occupato ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />} Crea lo stile
-          </Button>
-        </div>
-      </form>
+    <>
+      <Button type="button" variant="outline" size="sm" onClick={() => setAperta(true)}>
+        <Plus aria-hidden /> Crea da un video
+      </Button>
+      {/* mentre il browser misura e carica il video la finestra resta aperta: chiuderla fermerebbe la misura */}
+      <Dialog open={aperta} onOpenChange={(o) => { if (!occupato) setAperta(o); }}>
+        <DialogContent className="sm:max-w-[520px]" showCloseButton={!occupato}>
+          <form onSubmit={invia} className="grid gap-4">
+            <div className="grid gap-1 pr-6">
+              <DialogTitle className="font-sans text-lg font-bold">Crea uno stile da un video</DialogTitle>
+              <DialogDescription className="text-[14px] text-muted-foreground">
+                Carica un video montato come piace a te. Los-editors misura il ritmo, lo guarda, lo ascolta e ne fa uno stile tuo, con i suoi colori, font e sottotitoli.
+              </DialogDescription>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-nome`}>Nome dello stile</Label>
+              <Input id={`${id}-nome`} value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} placeholder="es. Editoriale chiaro" disabled={occupato} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-nota`}>Cosa ti piace di questo video (facoltativo)</Label>
+              <Textarea id={`${id}-nota`} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={1000} rows={2} placeholder="es. il ritmo, come entrano le scritte, i sottotitoli" disabled={occupato} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-file`}>Video</Label>
+              <Input id={`${id}-file`} type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" disabled={occupato}
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <p className="text-[13px] text-muted-foreground">
+                MP4, MOV o WEBM fino a {MAX_MB} MB. Meglio un reel intero tra 20 e 90 secondi; dei video più lunghi si analizzano i primi 3 minuti.
+              </p>
+            </div>
+            {crea.fase ? (
+              <div className="grid gap-2" aria-live="polite">
+                <p className="text-sm">{FASE[crea.fase.fase]}</p>
+                <Progress value={Math.round(crea.fase.progresso * 100)} />
+              </div>
+            ) : null}
+            {crea.isError ? (
+              <p className="flex items-start gap-2 text-sm text-destructive" role="alert">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {crea.error.message}
+              </p>
+            ) : null}
+            <div>
+              <Button type="submit" disabled={occupato || !file || nome.trim().length < 2}>
+                {occupato ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />} Crea lo stile
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
 
-      {(analisi.data ?? []).length ? (
-        <ul className="grid gap-2" aria-label="Analisi recenti">
-          {(analisi.data ?? []).map((a) => <RigaAnalisi key={a.analisi_id} a={a} />)}
-        </ul>
-      ) : null}
-    </div>
+/** Le analisi delle ultime 48 ore con lo stato (si aggiornano da sole); quando una finisce, lo stile compare nella galleria. */
+export function AnalisiRecenti() {
+  const analisi = useAnalisiLos(true);
+  const qc = useQueryClient();
+  const pronti = (analisi.data ?? []).filter((a) => a.stato === "pronto").length;
+  useEffect(() => { if (pronti) void qc.invalidateQueries({ queryKey: ["los-editors", "stili"] }); }, [pronti, qc]);
+  if (!(analisi.data ?? []).length) return null;
+  return (
+    <ul className="grid gap-2" aria-label="Analisi recenti">
+      {(analisi.data ?? []).map((a) => <RigaAnalisi key={a.analisi_id} a={a} />)}
+    </ul>
   );
 }
 

@@ -104,22 +104,26 @@ export interface StileLos {
   serve: string[];
   richiesta: string;
   stato: "attivo" | "in_prova";
+  /** personaggio = chi parla compare nel video; solo_voce = tutto grafica sopra la voce (la pagina divide così) */
+  categoria: "personaggio" | "solo_voce";
   /** true = stile creato dal cliente da un video di riferimento (suo, non cambia con quelli di Wesley) */
   proprio: boolean;
   /** link firmati (1 ora) al video e alla copertina d'esempio nel bucket privato `los-editors` */
   videoUrl: string | null;
+  /** link firmato all'anteprima: video corto e muto che mostra lo stile (parte da solo, in loop; migrazione 20261205000139) */
+  anteprimaUrl: string | null;
   copertinaUrl: string | null;
 }
 
 const STILI_FINTI: StileLos[] = [
   {
-    slug: "retention", nome: "Retention", formato: "9:16", durata: "55–65 secondi", stato: "in_prova", proprio: false, videoUrl: null, copertinaUrl: null,
+    slug: "retention", nome: "Retention", formato: "9:16", durata: "55–65 secondi", stato: "in_prova", categoria: "personaggio", proprio: false, videoUrl: null, anteprimaUrl: null, copertinaUrl: null,
     descrizione: "Ogni 2–3 secondi succede qualcosa di nuovo, e ogni cosa nuova fa vedere la parola che si sente: clip vere a tutto schermo, prove social, schede che entrano a rimbalzo. Chi parla torna sulle frasi di passaggio e sparisce sugli esempi. Un filo a carte coperte («il piano in 3 mosse») tiene fino alla fine, con barra di avanzamento e titolo d'apertura.",
     serve: ["la voce montata (girato o voce)", "avatar o girato di chi parla (facoltativo)", "clip vere sul tema"],
     richiesta: "Fammi questo video nello stile Retention di Los-editors: ",
   },
   {
-    slug: "editoriale-a1b2", nome: "Editoriale", formato: "9:16", durata: "45–65 secondi", stato: "in_prova", proprio: true, videoUrl: null, copertinaUrl: null,
+    slug: "editoriale-a1b2", nome: "Editoriale", formato: "9:16", durata: "45–65 secondi", stato: "in_prova", categoria: "solo_voce", proprio: true, videoUrl: null, anteprimaUrl: null, copertinaUrl: null,
     descrizione: "Creato da un tuo video di riferimento: tagli rapidi sul parlato, parole chiave grandi in giallo e clip a tutto schermo sugli esempi.",
     serve: ["la voce montata", "clip sul tema"],
     richiesta: "Fammi questo video nel mio stile «Editoriale» di Los-editors: ",
@@ -137,11 +141,11 @@ export function useStiliLos(attivo: boolean) {
       if (sim) return STILI_FINTI;
       const { data, error } = await supabase
         .from("los_stili")
-        .select("slug, nome, descrizione, formato, durata, serve, video, copertina, richiesta, stato, cliente_id")
+        .select("slug, nome, descrizione, formato, durata, serve, video, anteprima, copertina, richiesta, stato, categoria, cliente_id")
         .order("ordine")
         .order("created_at");
       if (error) throw error;
-      const percorsi = (data ?? []).flatMap((s) => [s.video, s.copertina]).filter((p): p is string => Boolean(p));
+      const percorsi = (data ?? []).flatMap((s) => [s.anteprima ?? s.video, s.copertina]).filter((p): p is string => Boolean(p));
       const link = new Map<string, string>();
       if (percorsi.length) {
         const { data: firmati, error: e2 } = await supabase.storage.from("los-editors").createSignedUrls(percorsi, 3600);
@@ -150,8 +154,11 @@ export function useStiliLos(attivo: boolean) {
       }
       return (data ?? []).map((s) => ({
         slug: s.slug, nome: s.nome, descrizione: s.descrizione, formato: s.formato, durata: s.durata, serve: s.serve,
-        richiesta: s.richiesta, stato: s.stato === "attivo" ? "attivo" : "in_prova", proprio: Boolean(s.cliente_id),
-        videoUrl: s.video ? (link.get(s.video) ?? null) : null,
+        richiesta: s.richiesta, stato: s.stato === "attivo" ? "attivo" : "in_prova",
+        categoria: s.categoria === "solo_voce" ? "solo_voce" : "personaggio", proprio: Boolean(s.cliente_id),
+        // con l'anteprima non si firma (né si scarica) il video intero
+        videoUrl: !s.anteprima && s.video ? (link.get(s.video) ?? null) : null,
+        anteprimaUrl: s.anteprima ? (link.get(s.anteprima) ?? null) : null,
         copertinaUrl: s.copertina ? (link.get(s.copertina) ?? null) : null,
       }));
     },

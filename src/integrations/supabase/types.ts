@@ -3324,6 +3324,8 @@ export type Database = {
         Row: {
           aspetto: Json
           cliente_id: string | null
+          anteprima: string | null
+          categoria: string
           copertina: string | null
           documento: string | null
           motore: string
@@ -3344,6 +3346,8 @@ export type Database = {
         Insert: {
           aspetto?: Json
           cliente_id?: string | null
+          anteprima?: string | null
+          categoria?: string
           copertina?: string | null
           documento?: string | null
           motore?: string
@@ -3364,6 +3368,8 @@ export type Database = {
         Update: {
           aspetto?: Json
           cliente_id?: string | null
+          anteprima?: string | null
+          categoria?: string
           copertina?: string | null
           documento?: string | null
           motore?: string

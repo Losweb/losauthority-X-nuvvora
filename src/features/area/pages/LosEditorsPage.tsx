@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Lock, Plug } from "lucide-react";
-import { CardStile, CreaStileDaVideo, useCollegamentoLosEditors, useLosEditorsAperto, useStiliLos } from "@/features/los-editors";
+import { AnalisiRecenti, CardStile, CreaStileDaVideo, type StileLos, useCollegamentoLosEditors, useLosEditorsAperto, useStiliLos } from "@/features/los-editors";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { ErroreCaricamento, SkeletonBlocco } from "@/shared/components/layout/StatoCaricamento";
 import { buttonVariants } from "@/shared/components/ui/button";
@@ -14,6 +15,9 @@ const SOTTOTITOLO = "Il tuo Claude Code collegato al sito: monta i video sul tuo
  * collegamento del proprio Claude Code (CLI `los` con le istruzioni) sta in «Collega Claude» (`/area/claude`, menu
  * dell'account), al posto del connettore MCP per chi ha Los-editors aperto (Wesley: «la sezione rimane, ma il
  * collegamento ora al posto di essere MCP sarà CLI con istruzioni»). Per ora aperto solo a «Wesley ME».
+ * Dal 05/12/2026 una sola sezione «Stili editing» (Wesley: «chiamali "Stili editing"») divisa per categoria
+ * («Personaggio» / «Solo voce», `los_stili.categoria`, filtri a pillola): galleria di anteprime 9:16 affiancate con «Usa stile», la scheda
+ * completa si apre al clic; «Crea da un video» apre il modulo in una finestra.
  * «I miei stili» (04/12/2026, Wesley: «la capacità di creare lo stile grazie a un video caricato… l'utente lo carica dal
  * sistema»): il cliente carica il video qui (`CreaStileDaVideo`), il sito fa l'analisi e lo stile diventa una riga di
  * `los_stili` con il suo `cliente_id`.
@@ -46,8 +50,8 @@ function LosEditorsChiuso() {
 function LosEditorsAperto() {
   const collegamento = useCollegamentoLosEditors(true);
   const stili = useStiliLos(true);
-  const diWesley = (stili.data ?? []).filter((s) => !s.proprio);
-  const miei = (stili.data ?? []).filter((s) => s.proprio);
+  const tutti = stili.data ?? [];
+  const [filtro, setFiltro] = useState<StileLos["categoria"] | "tutti">("tutti");
 
   return (
     <>
@@ -70,38 +74,67 @@ function LosEditorsAperto() {
         </section>
       )}
 
-      <section className="grid gap-4" aria-labelledby="titolo-stili">
-        <div className="grid gap-1">
-          <h2 id="titolo-stili" className="font-sans text-xl font-bold">
-            Stili
-          </h2>
-          <p className="max-w-prose text-[14px] text-muted-foreground">
-            Scegli lo stile, copia la richiesta e dalla al tuo Claude con il testo o la cartella del video: il piano lo fa il regista di Los-editors, il montaggio il tuo computer.
-          </p>
+      <section className="grid gap-5" aria-labelledby="titolo-stili">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="grid gap-1">
+            <h2 id="titolo-stili" className="font-sans text-xl font-bold">
+              Stili editing
+            </h2>
+            <p className="max-w-prose text-[14px] text-muted-foreground">
+              Tocca un video per vedere lo stile; con «Usa stile» copi la richiesta per il tuo Claude.
+            </p>
+          </div>
+          <CreaStileDaVideo />
         </div>
+        <AnalisiRecenti />
         {stili.isLoading ? (
           <SkeletonBlocco altezza="h-96" />
         ) : stili.isError ? (
           <ErroreCaricamento messaggio="Non è stato possibile leggere gli stili." />
-        ) : diWesley.length === 0 ? (
+        ) : (stili.data ?? []).length === 0 ? (
           <p className="text-sm text-muted-foreground">Ancora nessuno stile disponibile.</p>
         ) : (
-          diWesley.map((st) => <CardStile key={st.slug} stile={st} />)
+          <>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtra per categoria">
+              {FILTRI.map((f) => {
+                const quanti = f.chiave === "tutti" ? tutti.length : tutti.filter((st) => st.categoria === f.chiave).length;
+                if (f.chiave !== "tutti" && !quanti) return null;
+                const attivo = filtro === f.chiave;
+                return (
+                  <button
+                    key={f.chiave}
+                    type="button"
+                    onClick={() => setFiltro(f.chiave)}
+                    aria-pressed={attivo}
+                    title={f.sotto}
+                    className={`rounded-full border px-3 py-1 text-[13px] font-medium transition-colors ${attivo ? "border-foreground bg-foreground text-background" : "border-line bg-card text-muted-foreground hover:text-foreground"}`}
+                  >
+                    {f.titolo} <span className="opacity-60">{quanti}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <GrigliaStili stili={filtro === "tutti" ? tutti : tutti.filter((st) => st.categoria === filtro)} />
+          </>
         )}
       </section>
-
-      <section className="grid gap-4" aria-labelledby="titolo-miei-stili">
-        <div className="grid gap-1">
-          <h2 id="titolo-miei-stili" className="font-sans text-xl font-bold">
-            I miei stili
-          </h2>
-          <p className="max-w-prose text-[14px] text-muted-foreground">
-            Gli stili nati dai tuoi video: li usi come gli altri, con la richiesta da copiare. Restano tuoi e non cambiano quando cambiano quelli di Wesley.
-          </p>
-        </div>
-        <CreaStileDaVideo />
-        {stili.isLoading || stili.isError ? null : miei.map((st) => <CardStile key={st.slug} stile={st} />)}
-      </section>
     </>
+  );
+}
+
+const FILTRI: { chiave: StileLos["categoria"] | "tutti"; titolo: string; sotto: string }[] = [
+  { chiave: "tutti", titolo: "Tutti", sotto: "tutti gli stili" },
+  { chiave: "personaggio", titolo: "Personaggio", sotto: "chi parla compare nel video" },
+  { chiave: "solo_voce", titolo: "Solo voce", sotto: "tutto grafica sopra la tua voce" },
+];
+
+/** La galleria degli stili: l'anteprima di ognuno col nome e «Usa stile»; il clic sull'anteprima apre la scheda completa. */
+function GrigliaStili({ stili }: { stili: StileLos[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
+      {stili.map((st) => (
+        <CardStile key={st.slug} stile={st} />
+      ))}
+    </div>
   );
 }
