@@ -22,7 +22,7 @@ import { type Blocco, bloccoTesto, streamAnthropicText } from "../_shared/anthro
 import { estraiOggetto } from "../_shared/json.ts";
 import { inSottofondo } from "../_shared/fondamenta-cliente.ts";
 import { ultimo, type Documento } from "./documenti.ts";
-import { formaRetention } from "./retention.ts";
+import { formaRetention, validaPermessi } from "./retention.ts";
 import { fughe, impronta } from "./fuga.ts";
 import { system } from "./regista.ts";
 
@@ -71,6 +71,7 @@ export function validaAspetto(v: unknown): Record<string, unknown> {
   const ev = hex(s.evidenza), col = hex(s.colore);
   if (evidenzaStile !== "riquadro" && ev && col && contrasto(ev, col) < 1.8) evidenzaStile = "riquadro";
   const sott = pulito({
+    mostra: bool(s.mostra) === false ? false : undefined,
     font: font(s.font), dimensione: numero(s.dimensione, 34, 90), y: numero(s.y, 860, 1400), colore: hex(s.colore),
     evidenza: evidenzaStile === "riquadro" && ev && col && contrasto(ev, col) < 1.8 ? (luce(col) < 0.4 ? "#FFFFFF" : "#111111") : ev,
     evidenza_stile: evidenzaStile, evidenza_fondo: hex(s.evidenza_fondo) ?? (evidenzaStile === "riquadro" && col ? (luce(col) < 0.4 ? col : "#111111") : undefined),
@@ -81,6 +82,8 @@ export function validaAspetto(v: unknown): Record<string, unknown> {
     colore2: hex(t.colore2), ruotato: bool(t.ruotato), maiuscolo: bool(t.maiuscolo),
   });
   const bar = pulito({ mostra: bool(b.mostra), colore: hex(b.colore) });
+  const dc = (o.decor && typeof o.decor === "object" ? o.decor : {}) as Record<string, unknown>;
+  const decor = pulito({ griglia: bool(dc.griglia) || undefined, foglie: bool(dc.foglie) || undefined, vignetta: bool(dc.vignetta) || undefined, archi: bool(dc.archi) || undefined, tratteggi: bool(dc.tratteggi) || undefined });
   return pulito({
     accento: hex(o.accento), inchiostro: hex(o.inchiostro), fondo: hex(o.fondo), font_titoli: font(o.font_titoli),
     // niente bianco e nero (Wesley, 04/12/2026: «se uno stile mi piace per i colori perché me lo devi fare in bianco e nero»)
@@ -88,7 +91,24 @@ export function validaAspetto(v: unknown): Record<string, unknown> {
     sottotitoli: Object.keys(sott).length ? sott : undefined,
     titolo: Object.keys(tit).length ? tit : undefined,
     barra: Object.keys(bar).length ? bar : undefined,
+    // il decor vale solo su un fondo pieno chiaro (il motore lo disegna lì e basta)
+    decor: Object.keys(decor).length && hex(o.fondo) ? decor : undefined,
+    passaggio: o.passaggio === "camera" ? "camera" : undefined,
+    font_corsivo: ["Playfair Display", "Instrument Serif", "Lora"].includes(font(o.font_corsivo) ?? "") ? font(o.font_corsivo) : undefined,
+    deriva: o.deriva === true ? true : undefined,
+    suoni: suoniAspetto(o.suoni),
   });
+}
+
+/** Come suona lo stile quando il regista non scrive gli effetti (05/12/2026): pochi, morbidi, solo su ciò che arriva. */
+function suoniAspetto(v: unknown): Record<string, unknown> | undefined {
+  const o = (v && typeof v === "object" ? v : null) as Record<string, unknown> | null;
+  if (!o) return undefined;
+  // solo effetti profondi o click veri: pop morbidi e swish suonano digitali (Wesley, 05/12/2026)
+  const entrata = ["nessuno", "pop_deep", "whoosh_deep", "thump", "click_mouse"].includes(o.entrata as string) ? (o.entrata as string) : "pop_deep";
+  const solo = (Array.isArray(o.solo) ? o.solo : []).filter((x) => ["pillole", "logo", "pillola", "oggetto", "parola", "variabili", "carte", "scheda", "notifiche", "segui"].includes(x as string)).slice(0, 6) as string[];
+  const vol = Number(o.volume), dist = Number(o.distanza);
+  return pulito({ entrata, solo: solo.length ? solo : undefined, volume: Number.isFinite(vol) ? Math.min(0.35, Math.max(0.05, vol)) : 0.18, distanza: Number.isFinite(dist) ? Math.min(6, Math.max(1, dist)) : 1.8 });
 }
 
 const FORMA_ASPETTO = `{
@@ -97,7 +117,12 @@ const FORMA_ASPETTO = `{
   "fondo": "#rrggbb  (solo se il video ha un fondo pieno di colore dietro testi e schede: prende il posto del clip sfocato dietro gli elementi)",
   "clip": "normale"|"desaturato"|"caldo"|"freddo"  (solo se nel video i clip sono chiaramente trattati così; di base "normale": i clip restano con i loro colori. Mai bianco e nero),
   "font_titoli": "<font delle scritte grafiche>",
-  "sottotitoli": { "font": "<font>", "dimensione": <altezza in px su 1920, 34–90>, "y": <centro verticale, 860–1400: sopra ci sono titolo e schede del motore>, "colore": "#rrggbb", "evidenza": "#rrggbb", "maiuscolo": <true|false>, "parole": <1–4 parole alla volta>, "stile": "ombra"|"contorno"|"riquadro", "riquadro": "#rrggbb se stile riquadro", "evidenza_stile": "colore"|"riquadro" (le parole chiave solo colorate, o dentro un riquadro pieno), "evidenza_fondo": "#rrggbb del riquadro delle parole chiave" },
+  "passaggio": "stacco"|"camera"  ("camera" se nel riferimento tra un'immagine e l'altra la camera scorre nello stesso piano invece di tagliare),
+  "suoni": { "entrata": "nessuno"|"pop_deep"|"whoosh_deep"|"thump"|"click_mouse", "solo": ["<i tipi di elemento che suonano quando arrivano: di solito pillole, logo, pillola; MAI ogni oggetto o parola>"], "volume": <0.08–0.3>, "distanza": <secondi minimi tra due effetti, 1.5–3> }  (il suono di base dello stile, preso da come suona il riferimento: se non ha effetti, "entrata": "nessuno"),
+  "font_corsivo": "Playfair Display"|"Instrument Serif"|"Lora"  (se il testo è a due livelli: riga piccola in corsivo con grazie + parola grande in grassetto),
+  "deriva": <true se la camera non sta mai ferma: zoom o pan lentissimo e continuo>,
+  "decor": { "archi": <true se dietro ci sono grandi archi o cerchi grigi con ombra che si muovono>, "tratteggi": <true se ci sono linee curve tratteggiate>, "griglia": <true se il fondo chiaro ha una griglia sottile>, "foglie": <true se ci sono ombre di foglie/piante sfocate negli angoli>, "vignetta": <true se i bordi scuriscono> }  (solo con "fondo"),
+  "sottotitoli": { "mostra": <false se il riferimento NON ha sottotitoli che scorrono sotto la voce: il testo a schermo sono parole grandi, titoli o pillole>, "font": "<font>", "dimensione": <altezza in px su 1920, 34–90>, "y": <centro verticale, 860–1400: sopra ci sono titolo e schede del motore>, "colore": "#rrggbb", "evidenza": "#rrggbb", "maiuscolo": <true|false>, "parole": <1–4 parole alla volta>, "stile": "ombra"|"contorno"|"riquadro", "riquadro": "#rrggbb se stile riquadro", "evidenza_stile": "colore"|"riquadro" (le parole chiave solo colorate, o dentro un riquadro pieno), "evidenza_fondo": "#rrggbb del riquadro delle parole chiave" },
   "titolo": { "mostra": <true|false>, "font": "<font>", "fondo1": "#…", "colore1": "#…", "fondo2": "#…", "colore2": "#…", "ruotato": <true|false>, "maiuscolo": <true|false> },
   "barra": { "mostra": <true|false>, "colore": "#…" }
 }
@@ -110,7 +135,7 @@ function testo(v: unknown, max: number): string {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
 
-type Riga = { id: string; cliente_id: string; nome: string; stato: string; ingresso: Record<string, unknown>; video: string | null; gemini: string | null; risultato: Record<string, unknown> | null; errore: string | null; created_at: string; updated_at: string };
+type Riga = { id: string; cliente_id: string; nome: string; stato: string; ingresso: Record<string, unknown>; video: string | null; gemini: string | null; risultato: Record<string, unknown> | null; errore: string | null; stile_slug: string | null; created_at: string; updated_at: string };
 
 async function leggi(admin: SupabaseClient, id: string, utente?: string): Promise<Riga> {
   if (!ID.test(id)) throw new HttpError(400, "analisi_id mancante");
@@ -137,12 +162,26 @@ const attesa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const cartella = (r: { cliente_id: string; id: string }) => `analisi/${r.cliente_id}/${r.id}`;
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 
-/** Un'analisi finita male non lascia file: via video, copertina e fogli. */
+/** Un'analisi finita male toglie il video; fogli e copertina restano (05/12/2026): servono a rifare l'analisi con un metodo
+ * migliore senza ricaricare il video. */
 async function pulisci(admin: SupabaseClient, r: { cliente_id: string; id: string }) {
   const dir = cartella(r);
-  const { data } = await admin.storage.from(BUCKET).list(dir, { limit: 30 });
-  const file = (data ?? []).map((f) => `${dir}/${f.name}`);
+  const { data } = await admin.storage.from(BUCKET).list(dir, { limit: 40 });
+  const file = (data ?? []).filter((f) => f.name.startsWith("video.")).map((f) => `${dir}/${f.name}`);
   if (file.length) await admin.storage.from(BUCKET).remove(file).catch(() => {});
+}
+
+/** Le misure dell'ingegneria inversa in testo leggibile (movimenti della camera, palette, scritte con i tempi). */
+export function misureInTesto(m: Record<string, unknown>): string {
+  const mov = (m.movimenti as { da: number; a: number; tipo: string; ampiezza: string; velocita: string }[] | undefined) ?? [];
+  const pal = (m.palette as { hex: string; quota: number }[] | undefined) ?? [];
+  const tst = (m.testi as { testo: string; compare: number; completo: number; sparisce: number; x: number; y: number; h: number; costruito: boolean }[] | undefined) ?? [];
+  const parti: string[] = [];
+  if (mov.length) parti.push(`MOVIMENTI DELLA CAMERA misurati (tutto il quadro si sposta o si ingrandisce; px su 1080×1920):\n${mov.map((x) => `- ${x.da}–${x.a} s: ${x.tipo} ${x.ampiezza} (${x.velocita})`).join("\n")}`);
+  else if (m.passo_fogli) parti.push("MOVIMENTI DELLA CAMERA misurati: nessuno (la camera è ferma; i cambi sono tagli o elementi che si muovono da soli).");
+  if (pal.length) parti.push(`PALETTE misurata dai pixel: ${pal.map((x) => `${x.hex} ${x.quota}%`).join(", ")}`);
+  if (tst.length) parti.push(`SCRITTE lette con l'OCR (secondo di comparsa → completa → sparisce; y = centro, h = altezza delle lettere in px su 1920; «si costruisce» = compare a pezzi, parola per parola):\n${tst.map((x) => `- ${x.compare}→${x.completo}→${x.sparisce} s «${x.testo}» y ${x.y} h ${x.h}${x.costruito ? " · si costruisce" : ""}`).join("\n")}`);
+  return parti.join("\n\n");
 }
 
 /** La fase dopo parte in una NUOVA chiamata della funzione (tempo pieno per ogni fase), anche se la pagina è chiusa. */
@@ -176,7 +215,7 @@ export async function avvia(admin: SupabaseClient, utente: string, b: Record<str
   const fogli = Math.round(Number(b.fogli));
   if (!Number.isFinite(fogli) || fogli < 1 || fogli > MAX_IMMAGINI) throw new HttpError(400, `fogli: da 1 a ${MAX_IMMAGINI}`);
   const misure = b.misure && typeof b.misure === "object" ? b.misure : {};
-  if (JSON.stringify(misure).length > 30_000) throw new HttpError(400, "misure troppo grandi");
+  if (JSON.stringify(misure).length > 150_000) throw new HttpError(400, "misure troppo grandi");
 
   const da = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { count } = await admin.from("los_analisi").select("id", { count: "exact", head: true }).eq("cliente_id", utente).gte("created_at", da);
@@ -313,7 +352,7 @@ async function passoGuarda(admin: SupabaseClient, r: Riga) {
       const trascrizione = String(r.ingresso.trascrizione ?? "");
       const testoDomanda = g.fase === "trascrizione"
         ? DOMANDA_TRASCRIZIONE
-        : `${trascrizione ? `Trascrizione del video con i tempi, come guida per capire il senso di ogni immagine:\n${trascrizione}\n\n` : ""}${domanda.testo}`;
+        : `${trascrizione ? `Trascrizione del video con i tempi, come guida per capire il senso di ogni immagine:\n${trascrizione}\n\n` : ""}${misureInTesto((r.ingresso.misure ?? {}) as Record<string, unknown>) ? `Misure fatte sul video fotogramma per fotogramma (usale e correggile guardando: sono numeri, non interpretazioni):\n${misureInTesto((r.ingresso.misure ?? {}) as Record<string, unknown>)}\n\n` : ""}${domanda.testo}`;
       // 2. avvia la domanda della fase (se non è già partita)
       if (!g.id) {
         if ((g.modello ?? 0) >= MODELLI_GEMINI.length * 2) return await fallisci(`non disponibile ora (${(g.motivi ?? []).join("; ")}), riprova tra qualche minuto`);
@@ -378,7 +417,7 @@ async function passoGuarda(admin: SupabaseClient, r: Riga) {
 }
 
 // ---------------------------------------------------------------------------- 3. l'analista scrive lo stile
-const MAX_IMMAGINI = 8;
+const MAX_IMMAGINI = 16;
 
 /** Chiamata interna (CRON_SECRET): il passo successivo, in una funzione nuova (tempo pieno). */
 export async function continua(admin: SupabaseClient, b: Record<string, unknown>) {
@@ -429,8 +468,12 @@ async function faseScrivi(admin: SupabaseClient, r: Riga, docs: Documento[]) {
 ${ing.nota ? `COSA PIACE DEL VIDEO A CHI L'HA SCELTO: ${ing.nota}\n` : ""}VIDEO DI RIFERIMENTO: ${ing.titolo || "senza titolo"} — analizzati ${ing.durata} s, ${ing.larghezza ?? "?"}×${ing.altezza ?? "?"}, lingua ${ing.lingua || "?"}
 
 <misure del ritmo (tagli contati fotogramma per fotogramma)>
-${JSON.stringify(ing.misure, null, 1)}
+${JSON.stringify({ ...(ing.misure as Record<string, unknown>), movimenti: undefined, palette: undefined, testi: undefined }, null, 1)}
 </misure del ritmo>
+
+<misure dell'ingegneria inversa (numeri veri: movimenti della camera, colori, scritte lette; i fogli sono ogni ${(ing.misure as { passo_fogli?: number })?.passo_fogli ?? 0.5} s e l'ultimo foglio, se c'è, ha i ritagli dei testi più grandi per riconoscere il font)>
+${misureInTesto((ing.misure ?? {}) as Record<string, unknown>) || "(non disponibili: analisi fatta prima del 5 dicembre)"}
+</misure dell'ingegneria inversa>
 
 <trascrizione con i tempi>
 ${String(ing.trascrizione ?? "").slice(0, 30_000) || "(nessun parlato)"}
@@ -444,6 +487,8 @@ ${r.gemini}
 ${formaRetention(60, true)}
 </catalogo del motore>
 
+FEDELTÀ AL RIFERIMENTO (05/12/2026, Wesley: lo stile deve somigliare al video caricato). Lo stile riporta SOLO quello che il riferimento ha. Se il riferimento non mostra video veri (Gemini: 0% di riprese reali, tutto grafica, 3D o illustrazioni), lo stile NON ha clip: niente "clip", "diviso", "girato_con_video", "scheda", e nel documento non scrivi una sezione sui clip se non per dire che non ci sono. Se chi parla non compare mai, niente "girato" né ritaglio e nessuna regola sul volto. Se il riferimento non ha sottotitoli che scorrono, "sottotitoli": false (anche in aspetto) e il testo a schermo si fa con "parola" (la parola gigante) e "pillole". Quello che il riferimento ha e il motore sa fare si usa con l'elemento giusto (parola gigante → "parola"; lista di pillole → "pillole"; oggetti 3D → "oggetto" con posizione "basso" davanti alla "parola"; griglia e ombre di foglie → aspetto.decor), NON con il pezzo più vicino di un altro stile. "permessi" è un vincolo duro per il regista: ciò che non c'è, il regista non potrà usarlo.
+
 Rispondi SOLO con un oggetto JSON (niente testo prima o dopo):
 {
   "descrizione": "<per la scheda dello stile: cosa fa questo stile, 1–3 frasi, max 500 caratteri, senza nomi del riferimento>",
@@ -452,7 +497,10 @@ Rispondi SOLO con un oggetto JSON (niente testo prima o dopo):
   "documento": "<il documento dello stile in Markdown, con le sezioni del METODO, 2.500–7.000 caratteri>",
   "aspetto": ${FORMA_ASPETTO},
   "preso_dal_video": ["<6–10 righe brevi: cosa hai preso dal riferimento (ritmo misurato, gancio, struttura, chi parla, testi, suono) e cosa hai cambiato perché contrario alla logica>"],
-  "da_costruire": [{ "cosa": "<una cosa del riferimento che il motore non sa fare>", "al_posto": "<cosa usa lo stile intanto>" }],
+  "permessi": { "fondi": ["<solo i fondi del catalogo che il riferimento ha davvero>"], "elementi": ["<solo gli elementi del catalogo che servono a rifare ciò che il riferimento mostra>"], "sottotitoli": <false se il riferimento non ha sottotitoli che scorrono> },
+  "scene": [{ "da": <s>, "a": <s>, "detto": "<la frase, breve>", "set": "<fondo e oggetti di contorno>", "oggetto": "<cosa c'è al centro e come entra>", "testo": "<scritte: posto, livelli, come entrano>", "camera": "<movimento e passaggio alla scena dopo, con i numeri misurati>", "profondita": "<cosa sta dietro e cosa davanti>" }],
+  "grammatica": "<la logica in Markdown: quando cambia il set, cosa fa la camera per ogni funzione della frase (continua, colpisce, riassume, cambia argomento, elenca), come entrano gli oggetti, dove sta il testo e come entra, quanti livelli di profondità, il suono; con le misure>",
+  "ricette": [{ "id": "<id corto, minuscolo-con-trattini>", "cosa": "<il pezzo del riferimento che il motore NON ha>", "perche": "<a cosa serve nel video: quale funzione del discorso>", "come": "<scheda tecnica per costruirlo nel motore: forma, misure in px su 1080×1920, tempi in s, curve, cosa fa nel tempo, cosa resta dopo; abbastanza preciso da rifarlo senza il video>", "libreria": "<la libreria Remotion/React adatta: three.js (@remotion/three), @remotion/motion-blur, @remotion/noise, @remotion/paths, @remotion/lottie, @remotion/layout-utils, solo CSS/SVG…>", "al_posto": "<cosa usa lo stile finché non c'è>", "priorita": "alta"|"media"|"bassa" }],
   "copione": "<il copione-modello in Markdown: pezzi con i tempi e la formula di ognuno, in astratto>"
 }`),
     ];
@@ -487,28 +535,48 @@ Rispondi SOLO con un oggetto JSON (niente testo prima o dopo):
         return cosa ? { cosa, al_posto: testo(d.al_posto, 200) } : null;
       }).filter((x): x is { cosa: string; al_posto: string } => !!x).slice(0, 10);
       const copione = testo(o.copione, 6000);
+      const scene = (Array.isArray(o.scene) ? o.scene : []).slice(0, 40).map((x) => { const y = (x ?? {}) as Record<string, unknown>; return { da: Number(y.da) || 0, a: Number(y.a) || 0, detto: testo(y.detto, 200), set: testo(y.set, 200), oggetto: testo(y.oggetto, 240), testo: testo(y.testo, 240), camera: testo(y.camera, 240), profondita: testo(y.profondita, 200) }; });
+      const grammatica = testo(o.grammatica, 8000);
+      const ricette = (Array.isArray(o.ricette) ? o.ricette : []).slice(0, 15).map((x) => { const y = (x ?? {}) as Record<string, unknown>; const cosa = testo(y.cosa, 200); return cosa ? { id: (testo(y.id, 40).toLowerCase().replace(/[^a-z0-9-]/g, "-") || cosa.slice(0, 20).toLowerCase().replace(/[^a-z0-9]+/g, "-")), cosa, perche: testo(y.perche, 300), come: testo(y.come, 2500), libreria: testo(y.libreria, 200), al_posto: testo(y.al_posto, 200), priorita: ["alta", "media", "bassa"].includes(y.priorita as string) ? y.priorita : "media", stato: "da_fare" } : null; }).filter(Boolean) as Record<string, unknown>[];
+      // compatibilità con la pagina di prima: «da costruire» = le ricette
+      if (!daCostruire.length) daCostruire.push(...ricette.map((x) => ({ cosa: String(x.cosa), al_posto: String(x.al_posto ?? "") })));
       const errori: string[] = [];
       if (documento.length < 1500) errori.push("il documento dello stile è troppo corto (servono 2.500–7.000 caratteri con tutte le sezioni)");
+      if (!scene.length || !grammatica) errori.push("mancano la tabella «scene» o la «grammatica»: l'analisi va fatta scena per scena e poi la logica");
       if (!descrizione) errori.push("manca la descrizione");
       if (fughe([descrizione, copione, ...preso, ...daCostruire.flatMap((d) => [d.cosa, d.al_posto])], set).length) errori.push("contiene frasi copiate dal metodo: scrivi tutto con parole tue");
       if (errori.length) { correzione = errori.join("; "); return await riprova(correzione); }
 
       const aspetto = validaAspetto(o.aspetto);
-      const slug = `${slugDi(r.nome)}-${r.id.slice(0, 4)}`;
+      // i permessi seguono anche l'aspetto: senza sottotitoli nell'aspetto, niente sottotitoli nei permessi e viceversa
+      const permessiGrezzi = validaPermessi(o.permessi);
+      const senzaSub = permessiGrezzi?.sottotitoli === false || (aspetto.sottotitoli as { mostra?: boolean } | undefined)?.mostra === false;
+      const permessi = permessiGrezzi ? { ...permessiGrezzi, ...(senzaSub ? { sottotitoli: false } : {}) } : null;
+      if (senzaSub) aspetto.sottotitoli = { ...((aspetto.sottotitoli as Record<string, unknown> | undefined) ?? {}), mostra: false };
+      const slug = ing.rifai && r.stile_slug ? String(r.stile_slug) : `${slugDi(r.nome)}-${r.id.slice(0, 4)}`;
       const docSlug = `stile/c-${utente.slice(0, 8)}/${slug}`;
-      const { error: e1 } = await admin.from("los_documenti").insert({ slug: docSlug, versione: 1, tipo: "segreto", titolo: `Stile «${r.nome}» (da un video)`, testo: documento, creato_da: utente });
+      const prima = await ultimo(admin, docSlug);
+      const { error: e1 } = await admin.from("los_documenti").insert({ slug: docSlug, versione: (prima?.versione ?? 0) + 1, tipo: "segreto", titolo: `Stile «${r.nome}» (da un video)`, testo: documento, creato_da: utente });
       if (e1) throw new Error(`los_documenti: ${e1.message}`);
+      if (ing.rifai && r.stile_slug) {
+        // «Rifai l'analisi»: lo stesso stile, documento nuovo, aspetto, permessi e ricette nuovi
+        const { error: eu } = await admin.from("los_stili").update({ descrizione, aspetto, permessi, ricette }).eq("slug", slug).eq("cliente_id", utente);
+        if (eu) throw new Error(`los_stili: ${eu.message}`);
+        const risultato = { slug, nome: r.nome, descrizione, durata: testo(o.durata, 40), aspetto, permessi, preso_dal_video: preso, da_costruire: daCostruire, copione, scene, grammatica, ricette, caratteri_documento: documento.length, rifatta: true };
+        await segna(admin, r.id, { stato: "pronto", risultato, ingresso: { ...ing, rifai: false } });
+        return;
+      }
       const { error: e2 } = await admin.from("los_stili").insert({
         slug, nome: r.nome, descrizione, formato: "9:16", durata: testo(o.durata, 40) || null,
         serve: (Array.isArray(o.serve) ? o.serve : []).map((x) => testo(x, 80)).filter(Boolean).slice(0, 6),
         video: null, copertina: `${dir}/copertina.jpg`, richiesta: `Fammi questo video nel mio stile «${r.nome}» di Los-editors: `.slice(0, 400),
-        stato: "in_prova", ordine: 100, cliente_id: utente, motore: "retention", documento: docSlug, aspetto,
+        stato: "in_prova", ordine: 100, cliente_id: utente, motore: "retention", documento: docSlug, aspetto, permessi, ricette,
         origine: { analisi_id: r.id, titolo: ing.titolo || null, durata: ing.durata },
       });
       if (e2) throw new Error(`los_stili: ${e2.message}`);
-      const risultato = { slug, nome: r.nome, descrizione, durata: testo(o.durata, 40), aspetto, preso_dal_video: preso, da_costruire: daCostruire, copione, caratteri_documento: documento.length };
+      const risultato = { slug, nome: r.nome, descrizione, durata: testo(o.durata, 40), aspetto, permessi, preso_dal_video: preso, da_costruire: daCostruire, copione, scene, grammatica, ricette, caratteri_documento: documento.length };
+      // i fogli restano (05/12/2026): servono a «Rifai l'analisi» con un metodo migliore
       await segna(admin, r.id, { stato: "pronto", risultato, stile_slug: slug });
-      await admin.storage.from(BUCKET).remove(fogli).catch(() => {});
     }
   } catch (e) {
     await pulisci(admin, r);
@@ -546,4 +614,35 @@ export async function elencoAnalisi(admin: SupabaseClient, utente: string) {
   const { data, error } = await admin.from("los_analisi").select("*").eq("cliente_id", utente).gte("created_at", da).order("created_at", { ascending: false }).limit(10);
   if (error) throw new Error(`los_analisi: ${error.message}`);
   return { analisi: (await ferme(admin, (data ?? []) as Riga[])).map(pubblica) };
+}
+
+// ---------------------------------------------------------------------------- 5. rifai e ricette (05/12/2026)
+/** «Rifai l'analisi»: riscrive lo stile con il metodo di oggi dai fogli e dalla descrizione di Gemini già salvati. */
+export async function rifai(admin: SupabaseClient, utente: string, b: Record<string, unknown>) {
+  const r = await leggi(admin, String(b.analisi_id ?? ""), utente);
+  if (!r.gemini || !r.stile_slug) throw new HttpError(409, "Questa analisi non è finita: non c'è niente da rifare.");
+  if (r.stato !== "pronto" && r.stato !== "errore") throw new HttpError(409, "L'analisi è già in corso.");
+  await segna(admin, r.id, { stato: "guardato", errore: null, ingresso: { ...r.ingresso, scritture: 0, correzione: "", rifai: true } });
+  await prossimaFase(r.id);
+  return { ok: true, stato: "scrittura" };
+}
+
+type Ricetta = { id: string; cosa: string; perche?: string; come?: string; libreria?: string; al_posto?: string; priorita?: string; stato?: string; fatta_il?: string };
+/** Le ricette di uno stile del cliente: i pezzi del riferimento che il motore non ha ancora, con la scheda per costruirli. */
+export async function elencoRicette(admin: SupabaseClient, utente: string, b: Record<string, unknown>) {
+  const stile = String(b.stile ?? "");
+  const { data, error } = await admin.from("los_stili").select("slug, nome, ricette").eq("slug", stile).eq("cliente_id", utente).maybeSingle();
+  if (error) throw new Error(`los_stili: ${error.message}`);
+  if (!data) throw new HttpError(404, "Stile non trovato tra i tuoi.");
+  return { stile: data.slug, nome: data.nome, ricette: ((data.ricette as Ricetta[] | null) ?? []) };
+}
+/** Segna una ricetta come costruita (o di nuovo da fare). */
+export async function segnaRicetta(admin: SupabaseClient, utente: string, b: Record<string, unknown>) {
+  const { ricette, stile } = await elencoRicette(admin, utente, b);
+  const id = String(b.id ?? ""); const r = ricette.find((x) => x.id === id);
+  if (!r) throw new HttpError(404, `Ricetta «${id}» non trovata.`);
+  r.stato = b.fatta === false ? "da_fare" : "fatta"; r.fatta_il = r.stato === "fatta" ? new Date().toISOString() : undefined;
+  const { error } = await admin.from("los_stili").update({ ricette }).eq("slug", stile).eq("cliente_id", utente);
+  if (error) throw new Error(`los_stili: ${error.message}`);
+  return { ok: true, ricetta: r };
 }

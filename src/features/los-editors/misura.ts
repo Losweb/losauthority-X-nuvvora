@@ -11,11 +11,17 @@
  * Velocità 1 per i video fino a 90 s (si leggono tutti i fotogrammi), 2 per quelli più lunghi.
  */
 
+import { Palette, W_MOV, grigio, leggiTesti, movimenti, type Campione, type FotoOcr, type Movimento, type Testo } from "./misura-avanzata";
+
 export const MAX_SECONDI = 180;
+/** Fotogrammi fitti (ogni 0,2 s) fino a 90 s: si vedono i movimenti, non solo le pose (05/12/2026). */
+const FITTI_FINO = 90;
 
 export type Misure = {
   inquadrature: number; durata: number; dur_media: number; dur_mediana: number; tagli_al_minuto: number;
   sotto_1s: number; sopra_10s: number; fotogrammi_letti: number; inquadrature_elenco: [number, number][];
+  /** misure dell'ingegneria inversa (05/12/2026): movimenti della camera, colori veri, scritte lette con l'OCR */
+  movimenti?: Movimento[]; palette?: { hex: string; quota: number }[]; testi?: Testo[]; passo_fogli?: number;
 };
 export type Misura = { durata: number; larghezza: number; altezza: number; misure: Misure; fogli: Blob[]; copertina: Blob };
 
@@ -86,7 +92,20 @@ export async function misuraVideo(file: File, progresso: (p: number) => void): P
     const piccolo = document.createElement("canvas");
     piccolo.width = sw; piccolo.height = sh;
     const pctx = piccolo.getContext("2d", { willReadFrequently: true })!;
-    const tw = orizzontale ? 320 : 180, th = Math.round((tw * H) / W / 2) * 2;
+    const passoMini = fino <= FITTI_FINO ? 0.2 : 0.5;
+    const tw = orizzontale ? (passoMini < 0.5 ? 256 : 320) : passoMini < 0.5 ? 144 : 180, th = Math.round((tw * H) / W / 2) * 2;
+    // movimento: grigio a 48 px ogni 0,2 s; palette ogni 0,5 s; una foto per l'OCR ogni 0,5 s (540 px, JPEG)
+    const hMov = Math.max(8, Math.round((W_MOV * H) / W));
+    const cMov = document.createElement("canvas"); cMov.width = W_MOV; cMov.height = hMov;
+    const ctxMov = cMov.getContext("2d", { willReadFrequently: true })!;
+    const campioni: Campione[] = []; const palette = new Palette(); const fotoOcr: Promise<FotoOcr>[] = [];
+    const wOcr = orizzontale ? 960 : 540, hOcr = Math.round((wOcr * H) / W / 2) * 2;
+    const inJpeg = async (bm: ImageBitmap, t: number): Promise<FotoOcr> => {
+      const c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height;
+      c.getContext("2d")!.drawImage(bm, 0, 0); bm.close();
+      const blob = await new Promise<Blob>((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error("foto OCR"))), "image/jpeg", 0.88));
+      return { t, blob, w: c.width, h: c.height };
+    };
 
     const tempi: number[] = [], s: number[] = [], quota: number[] = [], storiaH: Float32Array[] = [];
     const miniature = new Map<number, Promise<ImageBitmap>>();
@@ -136,11 +155,20 @@ export async function misuraVideo(file: File, progresso: (p: number) => void): P
         } else { s.push(0); quota.push(0); }
         tempi.push(t); storiaH.push(hist);
         prev = new Uint8ClampedArray(d); hprev = hist;
-        // una miniatura ogni 0,5 s (per i fogli) e la copertina a 1 s
-        const k = Math.floor(t / 0.5);
+        if (!campioni.length || t - campioni[campioni.length - 1].t >= 0.195) {
+          ctxMov.drawImage(v, 0, 0, W_MOV, hMov);
+          campioni.push({ t, g: grigio(ctxMov.getImageData(0, 0, W_MOV, hMov).data) });
+        }
+        const k5 = Math.floor(t / 0.5);
+        if (fotoOcr.length <= k5 && fotoOcr.length < 360) {
+          palette.aggiungi(d);
+          fotoOcr.push(createImageBitmap(v, { resizeWidth: wOcr, resizeHeight: hOcr }).then((bm) => inJpeg(bm, Math.round(t * 10) / 10)));
+        }
+        // una miniatura ogni 0,2 s fino a 90 s (0,5 s oltre) per i fogli, e la copertina a 1 s
+        const k = Math.floor(t / passoMini);
         if (!miniature.has(k)) miniature.set(k, createImageBitmap(v, { resizeWidth: tw, resizeHeight: th }));
         if (!copertina && t >= Math.min(1, fino / 2)) copertina = createImageBitmap(v, orizzontale ? { resizeHeight: 540, resizeWidth: Math.round((540 * W) / H) } : { resizeWidth: 540, resizeHeight: Math.round((540 * H) / W) });
-        progresso(Math.min(1, t / fino));
+        progresso(Math.min(1, t / fino) * 0.72);
         v.requestVideoFrameCallback!(passo);
       };
       v.requestVideoFrameCallback!(passo);
@@ -181,17 +209,22 @@ export async function misuraVideo(file: File, progresso: (p: number) => void): P
     const fineReale = tempi.length ? tempi[tempi.length - 1] : fino;
     const inq = da.map((t0, k) => ({ da: tondo(t0), dur: tondo((k + 1 < da.length ? da[k + 1] : fineReale) - t0) }));
     const durs = inq.map((x) => x.dur);
+    // ingegneria inversa: movimenti della camera (i tagli li spezzano), colori veri, scritte (OCR)
+    const tagliT = da.filter((t) => t > 0.05);
+    const mov = movimenti(campioni, hMov, tagliT);
+    const ocr = await leggiTesti(await Promise.all(fotoOcr), (p) => progresso(0.72 + 0.28 * p)).catch((e) => { console.warn("OCR", e); return { testi: [] as Testo[], ritagli: null }; });
     const misure: Misure = {
       inquadrature: inq.length, durata: tondo(fineReale, 1), dur_media: tondo(durs.reduce((a, b) => a + b, 0) / Math.max(1, durs.length)),
       dur_mediana: tondo(mediana(durs)), tagli_al_minuto: tondo(inq.length / (Math.max(fineReale, 1) / 60), 1),
       sotto_1s: durs.filter((x) => x < 1).length, sopra_10s: durs.filter((x) => x > 10).length, fotogrammi_letti: n,
       inquadrature_elenco: inq.slice(0, 220).map((x) => [x.da, x.dur]),
+      movimenti: mov.movimenti, palette: palette.risultato(8), testi: ocr.testi, passo_fogli: passoMini,
     };
 
     // fogli: uno per inquadratura (miniatura a +0,25 s dall'inizio) e ogni 0,5 s del primo minuto
     const min = async (t: number) => {
       const chiavi = [...miniature.keys()];
-      const k = chiavi.reduce((best, c) => (Math.abs(c * 0.5 - t) < Math.abs(best * 0.5 - t) ? c : best), chiavi[0]);
+      const k = chiavi.reduce((best, c) => (Math.abs(c * passoMini - t) < Math.abs(best * passoMini - t) ? c : best), chiavi[0]);
       return miniature.get(k)!;
     };
     const col = orizzontale ? 5 : 8, perInq = col * 6;
@@ -199,8 +232,10 @@ export async function misuraVideo(file: File, progresso: (p: number) => void): P
     const celleInq = await Promise.all(inq.map(async (x, i) => ({ im: await min(Math.min(x.da + 0.25, x.da + x.dur / 2)), etichetta: `#${i + 1} ${mmss(x.da)} (${x.dur.toFixed(1)}s)` })));
     for (let i = 0; i < celleInq.length && fogli.length < 4; i += perInq) fogli.push(await foglio(celleInq.slice(i, i + perInq), col));
     const colS = orizzontale ? 6 : 10, perS = colS * 6;
-    const strisce = await Promise.all([...miniature.keys()].filter((k) => k * 0.5 < 60).sort((a, b) => a - b).map(async (k) => ({ im: await miniature.get(k)!, etichetta: mmss(k * 0.5) })));
-    for (let i = 0; i < strisce.length && fogli.length < 8; i += perS) fogli.push(await foglio(strisce.slice(i, i + perS), colS));
+    // fogli fitti: ogni 0,2 s fino a 90 s (si vede come si muove ogni cosa), al massimo 9; poi il foglio dei testi grandi
+    const strisce = await Promise.all([...miniature.keys()].filter((k) => k * passoMini < FITTI_FINO).sort((a, b) => a - b).map(async (k) => ({ im: await miniature.get(k)!, etichetta: mmss(k * passoMini) })));
+    for (let i = 0; i < strisce.length && fogli.length < 13; i += perS) fogli.push(await foglio(strisce.slice(i, i + perS), colS));
+    if (ocr.ritagli) fogli.push(ocr.ritagli);
 
     const cop = await (copertina ?? min(0));
     const cc = document.createElement("canvas");

@@ -32,14 +32,14 @@ import { richiediLosEditors, richiediSito } from "./accesso.ts";
 import { autorizzatoCron } from "../_shared/supabase.ts";
 import { elenco, pubblica, ultimo } from "./documenti.ts";
 import { controlla, faiPiano, listaStili, statoPiano } from "./regista.ts";
-import { avvia, continua, elencoAnalisi, parti, statoAnalisi } from "./analisi.ts";
+import { avvia, continua, elencoAnalisi, elencoRicette, parti, rifai, segnaRicetta, statoAnalisi } from "./analisi.ts";
 import { genera, saldo, statoGenera } from "./genera.ts";
 
 const LIMITE_GIORNO = 60;
-type Azione = "inizia" | "mestiere" | "documenti" | "pubblica" | "piano" | "stato" | "controlla" | "stili" | "analisi_avvia" | "analisi_parti" | "analisi_stato" | "analisi_elenco" | "analisi_continua" | "genera" | "genera_stato" | "crediti";
-const AZIONI: Azione[] = ["inizia", "mestiere", "documenti", "pubblica", "piano", "stato", "controlla", "stili", "analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco", "analisi_continua", "genera", "genera_stato", "crediti"];
+type Azione = "inizia" | "mestiere" | "documenti" | "pubblica" | "piano" | "stato" | "controlla" | "stili" | "analisi_avvia" | "analisi_parti" | "analisi_stato" | "analisi_elenco" | "analisi_continua" | "analisi_rifai" | "ricette" | "ricetta_fatta" | "genera" | "genera_stato" | "crediti";
+const AZIONI: Azione[] = ["inizia", "mestiere", "documenti", "pubblica", "piano", "stato", "controlla", "stili", "analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco", "analisi_continua", "analisi_rifai", "ricette", "ricetta_fatta", "genera", "genera_stato", "crediti"];
 // Le azioni della PAGINA del sito (sessione normale); tutte le altre solo dalla CLI `los`.
-const DAL_SITO: Azione[] = ["analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco"];
+const DAL_SITO: Azione[] = ["analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco", "analisi_rifai"];
 // Si registrano in `los_uso` solo le chiamate che costano o cambiano qualcosa; le domande di stato no.
 const DA_REGISTRARE: Partial<Record<Azione, string>> = {
   inizia: "inizia", documenti: "documenti", mestiere: "mestiere", pubblica: "pubblica", piano: "piano", controlla: "controlla",
@@ -92,6 +92,13 @@ Deno.serve(async (req) => {
       out = await statoAnalisi(admin, cliente, b);
     } else if (azione === "analisi_elenco") {
       out = await elencoAnalisi(admin, cliente);
+    } else if (azione === "analisi_rifai") {
+      if (!HAS_ANTHROPIC) throw new HttpError(503, "L'analista non è configurato (manca la chiave Anthropic).");
+      out = await rifai(admin, cliente, b);
+    } else if (azione === "ricette") {
+      out = await elencoRicette(admin, cliente, b);
+    } else if (azione === "ricetta_fatta") {
+      out = await segnaRicetta(admin, cliente, b);
     } else if (azione === "genera") {
       out = await genera(admin, cliente, b);
     } else if (azione === "genera_stato") {

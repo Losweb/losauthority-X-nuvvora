@@ -6,7 +6,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Progress } from "@/shared/components/ui/progress";
 import { Textarea } from "@/shared/components/ui/textarea";
-import { MAX_MB, type AnalisiLos, useAnalisiLos, useCreaStileDaVideo } from "../hooks/useAnalisiLos";
+import { MAX_MB, type AnalisiLos, useAnalisiLos, useCreaStileDaVideo, useRifaiAnalisi } from "../hooks/useAnalisiLos";
 
 const FASE: Record<string, string> = {
   misura: "Misuro il ritmo del video (tieni aperta la pagina)…",
@@ -100,6 +100,8 @@ export function CreaStileDaVideo() {
 
 function RigaAnalisi({ a }: { a: AnalisiLos }) {
   const inCorso = !["pronto", "errore"].includes(a.stato);
+  const rifai = useRifaiAnalisi();
+  const ricette = a.risultato?.ricette ?? [];
   return (
     <li className="grid gap-2 rounded-lg border border-line bg-card px-4 py-3">
       <div className="flex flex-wrap items-center gap-2 text-[14px]">
@@ -108,13 +110,30 @@ function RigaAnalisi({ a }: { a: AnalisiLos }) {
         <span className="text-muted-foreground">· {STATO[a.stato]}{inCorso ? " (puoi chiudere la pagina)" : ""}</span>
       </div>
       {a.stato === "errore" && a.errore ? <p className="text-[13px] text-destructive">{a.errore}</p> : null}
+      {!inCorso && a.risultato ? (
+        <div>
+          <Button type="button" variant="outline" size="sm" disabled={rifai.isPending} onClick={() => rifai.mutate(a.analisi_id)}>
+            {rifai.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}Rifai l'analisi
+          </Button>
+          <p className="mt-1 text-[12px] text-muted-foreground">Riscrive lo stile con il metodo di oggi, dai fotogrammi già salvati: non serve ricaricare il video.</p>
+          {rifai.isError ? <p className="mt-1 text-[13px] text-destructive">{(rifai.error as Error).message}</p> : null}
+        </div>
+      ) : null}
       {a.risultato ? (
         <details className="text-[14px]">
           <summary className="cursor-pointer text-muted-foreground">Cosa ha preso dal video</summary>
           <ul className="mt-2 grid gap-1 leading-snug">
             {a.risultato.preso_dal_video.map((x) => <li key={x}>· {x}</li>)}
           </ul>
-          {a.risultato.da_costruire.length ? (
+          {ricette.length ? (
+            <>
+              <p className="mt-3 font-medium">Da costruire nel motore</p>
+              <p className="text-[12px] text-muted-foreground">Le costruisce il tuo Claude Code con <code>los costruisci {a.risultato.slug}</code>.</p>
+              <ul className="mt-1 grid gap-1 leading-snug">
+                {ricette.map((x) => <li key={x.id} className={x.stato === "fatta" ? "text-emerald-700" : "text-muted-foreground"}>{x.stato === "fatta" ? "✓" : "·"} {x.cosa}{x.priorita === "alta" ? " (priorità alta)" : ""}</li>)}
+              </ul>
+            </>
+          ) : a.risultato.da_costruire.length ? (
             <>
               <p className="mt-3 font-medium">Non ancora possibile (per ora usa altro)</p>
               <ul className="mt-1 grid gap-1 leading-snug text-muted-foreground">

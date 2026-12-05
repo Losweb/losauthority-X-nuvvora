@@ -19,7 +19,18 @@ export interface AnalisiLos {
   risultato: {
     slug: string; descrizione: string; durata: string;
     preso_dal_video: string[]; da_costruire: { cosa: string; al_posto: string }[];
+    /** dal 05/12/2026: le ricette (pezzi da costruire con la scheda tecnica) e se è stata rifatta */
+    ricette?: { id: string; cosa: string; priorita?: string; stato?: string; libreria?: string }[]; rifatta?: boolean;
   } | null;
+}
+
+/** «Rifai l'analisi»: riscrive lo stile con il metodo di oggi dai fogli già salvati (senza ricaricare il video). */
+export function useRifaiAnalisi() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (analisiId: string) => chiama<{ ok: boolean }>({ azione: "analisi_rifai", analisi_id: analisiId }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["los-editors", "analisi"] }),
+  });
 }
 
 export const MAX_MB = 80;

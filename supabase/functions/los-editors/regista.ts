@@ -8,7 +8,7 @@ import { HttpError } from "../_shared/http.ts";
 import { ANTHROPIC_MODEL, type Blocco, bloccoTesto, estraiJson, streamAnthropicText } from "../_shared/anthropic.ts";
 import { ultimo, type Documento } from "./documenti.ts";
 import { FORMA, leggiMateriali, testiDi, validaCarosello } from "./carosello.ts";
-import { formaRetention, leggiParole, paroleInTesto, testiRetention, validaRetention } from "./retention.ts";
+import { formaRetention, leggiParole, paroleInTesto, testiRetention, validaPermessi, validaRetention, type Permessi } from "./retention.ts";
 import { fughe, impronta } from "./fuga.ts";
 import { estraiOggetto } from "../_shared/json.ts";
 import { inSottofondo } from "../_shared/fondamenta-cliente.ts";
@@ -21,7 +21,7 @@ export const STILI: Record<string, { segreti: string[] }> = {
 };
 const PROGETTO = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-type Conf = { motore: "carosello" | "retention"; nome: string; segreti: string[]; aspetto?: Record<string, unknown> };
+type Conf = { motore: "carosello" | "retention"; nome: string; segreti: string[]; aspetto?: Record<string, unknown>; permessi?: Permessi | null };
 
 /**
  * Lo stile chiesto: uno di Wesley (`STILI`) o uno del cliente creato da un video (`los_stili` con `cliente_id`,
@@ -31,10 +31,10 @@ export async function risolviStile(admin: SupabaseClient, utente: string, stile:
   const base = STILI[stile];
   if (base) return { motore: stile === "carosello" ? "carosello" : "retention", nome: stile, segreti: base.segreti };
   if (/^[a-z0-9][a-z0-9-]{1,60}$/.test(stile)) {
-    const { data, error } = await admin.from("los_stili").select("nome, motore, documento, aspetto").eq("slug", stile).eq("cliente_id", utente).maybeSingle();
+    const { data, error } = await admin.from("los_stili").select("nome, motore, documento, aspetto, permessi").eq("slug", stile).eq("cliente_id", utente).maybeSingle();
     if (error) throw new Error(`los_stili: ${error.message}`);
-    const r = data as { nome: string; motore: string; documento: string | null; aspetto: Record<string, unknown> } | null;
-    if (r?.documento && r.motore === "retention") return { motore: "retention", nome: r.nome, segreti: ["logica", r.documento], aspetto: r.aspetto };
+    const r = data as { nome: string; motore: string; documento: string | null; aspetto: Record<string, unknown>; permessi: unknown } | null;
+    if (r?.documento && r.motore === "retention") return { motore: "retention", nome: r.nome, segreti: ["logica", r.documento], aspetto: r.aspetto, permessi: validaPermessi(r.permessi) };
   }
   const tutti = (await listaStili(admin, utente)).map((s) => s.slug);
   throw new HttpError(400, `Stile non disponibile: ${stile}. Disponibili: ${tutti.join(", ")}`);
@@ -161,6 +161,8 @@ async function lavoroRetention(admin: SupabaseClient, utente: string, pianoId: s
   try {
     // Uno stile del cliente senza titolo d'apertura (aspetto.titolo.mostra = false): il piano non lo chiede.
     const conTitolo = (conf.aspetto?.titolo as { mostra?: boolean } | undefined)?.mostra !== false;
+    // regia per scene: per gli stili con aspetto.regia (o con la deriva della camera: gli stili di sola grafica)
+    const regia = (conf.aspetto as { regia?: boolean; deriva?: boolean } | undefined)?.regia === true || (conf.aspetto as { deriva?: boolean } | undefined)?.deriva === true;
     const sys = system(`Sei il «regista» di Los-editors, lo strumento di montaggio di Wesley Caicedo: ricevi le parole di un video con i loro tempi e ne fai il piano scena per scena nello stile «${conf.nome}», applicando il METODO.`, docs);
     const set = impronta(docs.map((d) => d.testo));
     const base = `PROGETTO: ${progetto}
@@ -170,7 +172,7 @@ ${nota ? `NOTA DI CHI MONTA: ${nota}
 ${paroleInTesto(parole)}
 </parole>
 
-${formaRetention(durata, avatar, conTitolo)}`;
+${formaRetention(durata, avatar, conTitolo, conf.permessi, regia)}`;
     let correzione = "";
     for (let tentativo = 1; tentativo <= 2; tentativo++) {
       const risposta = await streamAnthropicText({
@@ -184,7 +186,7 @@ ${formaRetention(durata, avatar, conTitolo)}`;
         timeoutMs: 330_000,
         riserva: { model: ANTHROPIC_MODEL },
       });
-      const { piano, errori } = validaRetention(risposta ? estraiOggetto(risposta) : null, durata, avatar, conTitolo);
+      const { piano, errori } = validaRetention(risposta ? estraiOggetto(risposta) : null, durata, avatar, conTitolo, conf.permessi, regia);
       const trovate = piano ? fughe(testiRetention(piano), set) : [];
       if (piano && trovate.length === 0) {
         // l'aspetto dello stile (colori, font, sottotitoli) va nel piano così com'è: lo legge il motore
