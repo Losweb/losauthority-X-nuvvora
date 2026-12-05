@@ -1,7 +1,7 @@
 import { AvvisoSenzaAvatar } from "../components/percorso/AvvisoSenzaAvatar";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { PanelLeftOpen, Plus } from "lucide-react";
+import { PanelLeftOpen, Plus, Sparkles } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { primoNome } from "@/features/scheda";
 import {
@@ -12,14 +12,18 @@ import {
   LivelliIdee,
   RailSessioni,
   SheetIdeeSalvate,
+  SheetVoce,
   StudioVuoto,
+  ordinaIdee,
   useCambiaStatoIdea,
   useIdeeSalvate,
   useInviaAdAura,
   usePortaNelWorkflow,
+  useRipristinaVersione,
   useSessione,
   useSessioni,
   useStili,
+  useVoceCliente,
   type Idea,
   type Messaggio,
 } from "@/features/idee";
@@ -81,8 +85,13 @@ export default function CreaIdeePage() {
    * stile agganciato e id della risposta Aura attesa. Si vede SOLO in quella sessione.
    */
   const [pendente, setPendente] = useState<{ sessioneId: string | null; testo: string; stileId: string | null; auraId: string | null } | null>(null);
-  /** La matita: l'idea che il cliente sta modificando con Aura (il prossimo messaggio vale per quella). */
+  /**
+   * La matita: l'idea su cui il cliente lavora con Aura. Dal 05/12/2026 resta accesa finché non la chiude (prima
+   * valeva per un messaggio): si può chiedere, discutere e ritoccare la stessa idea più volte.
+   */
   const [ideaInModifica, setIdeaInModifica] = useState<Idea | null>(null);
+  /** «Cosa Aura ha imparato di te». */
+  const [voceAperta, setVoceAperta] = useState(false);
   /** Per il tasto stop: interrompe la richiesta in corso. */
   const fermaRef = useRef<AbortController | null>(null);
   /** Sessione a schermo, letta dalle callback dell'invio (che arrivano dopo, quando magari il cliente è altrove). */
@@ -110,6 +119,8 @@ export default function CreaIdeePage() {
   const invia = useInviaAdAura(clienteId);
   const cambia = useCambiaStatoIdea(clienteId);
   const porta = usePortaNelWorkflow(clienteId);
+  const ripristina = useRipristinaVersione(clienteId);
+  const noteVoce = useVoceCliente(utente?.id);
 
   // ?stile= e ?spunto= servono solo all'arrivo: lo togliamo dall'URL per non riagganciarlo a ogni ricarica.
   useEffect(() => {
@@ -123,7 +134,7 @@ export default function CreaIdeePage() {
 
   if (!utente) return null;
   const nome = primoNome(utente.nombre);
-  const occupato = cambia.isPending || porta.isPending;
+  const occupato = cambia.isPending || porta.isPending || ripristina.isPending;
   // Solo quello che succede nella sessione a schermo: un invio partito da un'altra non blocca questa.
   const auraScrive = pendenteVisibile !== null || (sessione.data?.messaggi.some(auraLavora) ?? false);
   const listaStili = stili.data ?? [];
@@ -147,9 +158,8 @@ export default function CreaIdeePage() {
   function manda(testo: string) {
     const conStile = stileScelto?.id ?? null;
     const da = sessioneId;
-    // La matita vale per un messaggio: l'idea modificata torna con la risposta e si può ritoccare ancora.
+    // La matita resta accesa: i messaggi dopo continuano a parlare di quell'idea finché il cliente non la chiude.
     const daModificare = ideaInModifica && ideaInModifica.sessione_id === da ? ideaInModifica.id : null;
-    setIdeaInModifica(null);
     setPendente({ sessioneId: da, testo, stileId: conStile, auraId: null });
     // Lo stile resta agganciato: i messaggi dopo il primo continuano nello stesso format.
     setStileManuale(conStile);
@@ -190,6 +200,12 @@ export default function CreaIdeePage() {
     setIdeaInModifica((attuale) => (attuale?.id === idea.id ? null : idea));
     if (window.matchMedia("(pointer: fine)").matches) document.getElementById("composer-aura")?.focus({ preventScroll: true });
   }
+  /** «Chiedi ad Aura» su una frase selezionata: la matita va su quell'idea e la frase entra nel campo tra «». */
+  function cita(idea: Idea, frase: string) {
+    setIdeaInModifica(idea);
+    setSpunto(`«${frase}» `);
+    document.getElementById("composer-aura")?.focus({ preventScroll: true });
+  }
   const salva = (idea: Idea) => cambia.mutate({ idea, stato: "salvata" });
   const scarta = (idea: Idea) => cambia.mutate({ idea, stato: "scartata" });
   const workflow = (idea: Idea) => porta.mutate(idea);
@@ -198,6 +214,10 @@ export default function CreaIdeePage() {
   const vuota = sessioneId === null && pendenteVisibile === null;
   const messaggi = sessione.data?.messaggi ?? [];
   const idee = sessione.data?.idee ?? [];
+  // L'etichetta della matita con il numero e il titolo di oggi (dopo una modifica il titolo può cambiare).
+  const { correnti, numero } = ordinaIdee(idee);
+  const ideaAttiva = ideaInModifica && ideaInModifica.sessione_id === sessioneId ? (correnti.find((i) => i.id === ideaInModifica.id) ?? ideaInModifica) : null;
+  const etichettaMatita = ideaAttiva ? `${numero.get(ideaAttiva.id) ? `Idea ${numero.get(ideaAttiva.id)} · ` : ""}${ideaAttiva.titolo}` : null;
   // Una riprova mostra solo Aura che pensa (il messaggio del cliente è già nel flusso).
   const testoPendente = pendenteVisibile === null ? null : pendenteVisibile.testo;
   const stilePendente = pendenteVisibile?.stileId ? (listaStili.find((s) => s.id === pendenteVisibile.stileId)?.titolo ?? null) : null;
@@ -269,7 +289,12 @@ export default function CreaIdeePage() {
                 </option>
               ))}
             </select>
+            <Button size="sm" variant="outline" onClick={() => setVoceAperta(true)} title="Cosa Aura ha imparato di te">
+              <Sparkles aria-hidden /> <span className="max-sm:sr-only">La tua voce</span>
+              {(noteVoce.data?.length ?? 0) > 0 ? <span className="figure ml-1 rounded-full bg-muted px-1.5 text-[12px]">{noteVoce.data?.length}</span> : null}
+            </Button>
             <SheetIdeeSalvate idee={salvate.data ?? []} occupato={occupato} onScarta={scarta} onWorkflow={workflow} />
+            <SheetVoce clienteId={clienteId} aperto={voceAperta} onApertoChange={setVoceAperta} />
           </div>
         </header>
 
@@ -292,6 +317,10 @@ export default function CreaIdeePage() {
               onWorkflow={workflow}
               onModifica={auraScrive ? undefined : modifica}
               ideaInModifica={ideaInModifica?.id ?? null}
+              onRipristina={auraScrive ? undefined : (v) => ripristina.mutate(v)}
+              onCita={auraScrive ? undefined : cita}
+              noteVoce={noteVoce.data}
+              onApriVoce={() => setVoceAperta(true)}
             />
           ) : null}
         </div>
@@ -307,7 +336,7 @@ export default function CreaIdeePage() {
             stili={listaStili}
             stileScelto={stileScelto}
             onStileChange={(s) => setStileManuale(s?.id ?? null)}
-            inModifica={ideaInModifica && ideaInModifica.sessione_id === sessioneId ? ideaInModifica.titolo : null}
+            inModifica={etichettaMatita}
             onAnnullaModifica={() => setIdeaInModifica(null)}
           />
         </div>

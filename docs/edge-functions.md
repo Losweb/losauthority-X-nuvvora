@@ -244,6 +244,14 @@ Prompt en `aura-metodo/prompt.ts`; tipos, lectura, bloque para los prompts y gua
 - Bloque `<metodo>` en la salida: hechos del método contados por el cliente → `metodo_pezzi` (`origine = idee`).
 
 
+## aura-idee: lavorare insieme sul copy (05/12/2026)
+
+- Body nuevo: `{ ripristina: <id versione> }` → la versión anterior vuelve a la card (la actual pasa a versión); sin modelo, sin créditos, sin rate limit. Respuesta `{ ok, sessione_id }`.
+- `idea_id` ya no reescribe el guion entero: es el «fuoco» (la matita) y queda encendida en la página hasta que el cliente la cierra.
+- Con ideas en la conversación (o la matita) Haiku 5.5 clasifica el mensaje (`smista` en `insieme.ts`, tag `aura-idee-smista`): `parla` y `pezzo` → un giro Opus medium; `tono` y `alternative` → un giro Opus high; `nuove` → borrador + revisión como antes. La respuesta trae `lavoro`.
+- Salida de un cambio: `<modifica idea="N">` con `<cambia><prima>texto exacto</prima><dopo>nuevo</dopo></cambia>` (o `<script>` entero, `<hook>`, `<titolo>`, `<tipologia>`). El código aplica los cambios; la idea conserva id, estado y `created_at` (el número «Idea N» no cambia), pasa bajo la respuesta (`messaggio_id`) y la versión anterior queda en `idee` con `versione_di`. Un `<prima>` no encontrado se avisa en la respuesta y en Errori (`aura-idee:cambio_non_trovato`).
+- Voz del cliente: si `smista` dice `impara`, Haiku escribe en paralelo notas en `voce_cliente` (`_shared/idee/voce.ts`, tags `aura-idee-voce` y `aura-idee-voce-unisci`); el bloque `LA VOCE E LA VISIONE DEL CLIENTE` entra en el tramo «cliente» del prompt.
+
 ## los-editors (03/12/2026)
 
 Il cervello online di los-video (repository privato di Wesley): il computer del cliente fa il lavoro pesante con Claude

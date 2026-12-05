@@ -7,9 +7,14 @@
  * prompt con le istruzioni E gli script originali (`script_fonte`, il riferimento esatto) e le
  * proposte lo seguono; si salva sul messaggio del cliente.
  *
- * idea_id (03/12/2026, la matita sulla scheda): il messaggio chiede di modificare QUELLA idea. Un giro solo, e la
- * versione nuova prende il posto della vecchia (stesso id: resta salvata se lo era); la vecchia resta nella
- * conversazione come «scartata», così il testo di prima non si perde.
+ * idea_id (la matita sulla scheda): dal 05/12/2026 è il «fuoco» della conversazione: se il messaggio non nomina
+ * un'altra idea, parla di quella. Lavorare insieme sul copy (05/12/2026, `insieme.ts`): Aura vede le idee della
+ * conversazione numerate come le card; un modello piccolo smista il messaggio (parla, pezzo, tono, alternative,
+ * nuove) e per tutto tranne le idee nuove c'è UN giro solo; le modifiche arrivano come <modifica idea="N"> e le
+ * applica il codice. L'idea cambiata tiene il suo id (e lo stato), scende sotto la risposta che l'ha cambiata, e
+ * la versione di prima resta come riga `versione_di` (stato scartata). { ripristina: <id versione> } la rimette,
+ * senza modello. In parallelo, se il messaggio insegna qualcosa su come parla o la pensa il cliente, un modello
+ * piccolo lo annota in `voce_cliente` (`_shared/idee/voce.ts`), che entra in ogni prompt.
  * La banca del metodo (`metodo_pezzi`, `_shared/metodo/banca.ts`) entra nel prompt; i fatti sul suo modo di
  * lavorare che il cliente racconta qui Aura li scrive nel blocco <metodo> e finiscono nella banca.
  *
@@ -32,7 +37,9 @@ import { METODO_GANCI } from "../_shared/idee/ganci.ts";
 import { METODO_RETENTION } from "../_shared/idee/retention.ts";
 import { METODO_SCRITTURA } from "../_shared/idee/scrittura.ts";
 import { bloccoMetodo, estraiPezzi, salvaPezzi } from "../_shared/metodo/banca.ts";
-import { costruisciPrompt, estraiProposte, type IdeaDaModificare, SYSTEM, SYSTEM_STILE, type StileScelto, type Storico, type TopPubblicazione } from "./prompt.ts";
+import { costruisciPrompt, estraiProposte, SYSTEM, SYSTEM_STILE, TIPOLOGIE, type StileScelto, type Storico, type TopPubblicazione } from "./prompt.ts";
+import { bloccoIdeeSessione, estraiModifiche, GIRO, type IdeaSessione, INDICAZIONE_LAVORO, numera, type Smistamento, smista, versioneNuova } from "./insieme.ts";
+import { bloccoVoce, imparaVoce, leggiVoce } from "../_shared/idee/voce.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { controllaCrediti } from "../_shared/crediti.ts";
 
@@ -45,6 +52,8 @@ type Body = {
   riprova_messaggio_id?: unknown;
   /** Solo dalla funzione stessa (CRON_SECRET): l'id della riga di Aura da rivedere. */
   rivedi?: unknown;
+  /** «Rimetti questa»: l'id di una versione precedente di un'idea (riga con versione_di) da rimettere al suo posto. */
+  ripristina?: unknown;
 };
 
 const MAX_MESSAGGIO = 4000;
@@ -147,8 +156,16 @@ async function perRiprova(admin: SupabaseClient, clienteId: string, auraId: stri
   return { sessioneId: a.sessione_id, auraId: a.id, messaggio: p.contenuto, stileId: p.stile_id, ideaId: p.idea_id };
 }
 
-async function contesto(admin: SupabaseClient, clienteId: string, sessioneId: string, escludiAuraId: string) {
-  const [scheda, analisi, storico, idee, top, nome, posizionamento, fondamenta, metodo] = await Promise.all([
+const COLONNE_IDEA = "id, sessione_id, messaggio_id, titolo, hook, script, tipologia, stato, created_at";
+
+/** Le idee della conversazione (senza le versioni precedenti), numerate come le card della pagina. */
+async function ideeDellaSessione(admin: SupabaseClient, sessioneId: string): Promise<IdeaSessione[]> {
+  const { data } = await admin.from("idee").select(COLONNE_IDEA).eq("sessione_id", sessioneId).is("versione_di", null).order("created_at");
+  return numera((data ?? []) as Array<Omit<IdeaSessione, "numero">>);
+}
+
+async function contesto(admin: SupabaseClient, clienteId: string, sessioneId: string, escludiAuraId: string, focusId: string | null = null) {
+  const [scheda, analisi, storico, idee, top, nome, posizionamento, fondamenta, metodo, ideeSessione, voce] = await Promise.all([
     leggiMateriale(admin, clienteId).catch(() => null),
     admin.from("analisi").select("contenuto").eq("cliente_id", clienteId).maybeSingle(),
     admin
@@ -171,7 +188,10 @@ async function contesto(admin: SupabaseClient, clienteId: string, sessioneId: st
     bloccoPosizionamento(admin, clienteId),
     bloccoFondamenta(admin, clienteId).catch(() => null),
     bloccoMetodo(admin, clienteId).catch(() => null),
+    ideeDellaSessione(admin, sessioneId),
+    leggiVoce(admin, clienteId).catch(() => []),
   ]);
+  const focus = focusId ? (ideeSessione.find((i) => i.id === focusId) ?? null) : null;
   const storicoOrdinato = ((storico.data ?? []) as Storico[]).reverse();
   const topPubblicazioni: TopPubblicazione[] = ((top.data ?? []) as Array<Record<string, unknown>>).map((r) => ({
     titolo: (r.pubblicazioni as { titolo: string }).titolo,
@@ -194,68 +214,78 @@ async function contesto(admin: SupabaseClient, clienteId: string, sessioneId: st
     storico: storicoOrdinato,
     ideeRecenti: ((idee.data ?? []) as Array<{ titolo: string }>).map((i) => i.titolo),
     topPubblicazioni,
+    // Lavorare insieme (05/12/2026): gli script della conversazione interi e numerati, e la voce del cliente.
+    ideeSessione: bloccoIdeeSessione(ideeSessione, focus),
+    voce: bloccoVoce(voce),
+    listaIdee: ideeSessione,
+    focus,
   };
 }
 
-interface RigaIdea {
-  id: string;
-  sessione_id: string;
-  messaggio_id: string | null;
-  titolo: string;
-  hook: string | null;
-  script: string | null;
-  tipologia: string | null;
-  stato: string;
-  created_at: string;
-}
-
-/** La matita: l'idea da modificare, se è del cliente e si può ancora cambiare (proposta o salvata). */
-async function ideaPer(admin: SupabaseClient, clienteId: string, ideaId: string | null): Promise<RigaIdea | null> {
-  if (!ideaId) return null;
-  const { data } = await admin.from("idee").select("id, sessione_id, messaggio_id, titolo, hook, script, tipologia, stato, created_at").eq("id", ideaId).eq("cliente_id", clienteId).maybeSingle();
-  const i = data as RigaIdea | null;
-  if (!i || !i.sessione_id) throw new HttpError(404, "Idea non trovata.");
-  if (i.stato !== "proposta" && i.stato !== "salvata") throw new HttpError(409, "Questa idea è già nel Workflow: modificala lì.");
-  return i;
-}
-
-const comeDaModificare = (i: RigaIdea): IdeaDaModificare => ({ titolo: i.titolo, hook: i.hook, script: i.script, tipologia: i.tipologia });
-
 /**
- * Separa la parte parlata dalle proposte, salva le idee e chiude la riga di Aura come 'completato'.
+ * Separa la parte parlata dalle proposte e dalle modifiche, salva tutto e chiude la riga di Aura come 'completato'.
  * I fatti sul metodo che il cliente ha raccontato (blocco <metodo>) vanno nella sua banca.
- * Con `daModificare` (la matita) la prima proposta prende il posto di quell'idea: stesso id e stesso stato,
- * spostata sotto questa risposta; il testo di prima resta dov'era, come idea scartata.
+ * <modifica idea="N">: l'idea N della conversazione cambia (stesso id e stato; scende sotto questa risposta) e la
+ * versione di prima resta come riga `versione_di`. <idee>: idee nuove, come sempre.
  */
-async function salvaRisposta(admin: SupabaseClient, clienteId: string, sessioneId: string, auraId: string, grezzo: string, daModificare: RigaIdea | null = null) {
+async function salvaRisposta(admin: SupabaseClient, clienteId: string, sessioneId: string, auraId: string, grezzo: string) {
   const { testo, pezzi } = estraiPezzi(grezzo, "metodo");
   if (pezzi.length > 0) await salvaPezzi(admin, clienteId, pezzi, "idee").catch((e) => logError("aura-idee:metodo", e, { user: clienteId }, { silent: true }));
-  const { risposta, proposte } = estraiProposte(testo);
-  let idee: unknown[] = [];
-  if (daModificare && proposte.length > 0) {
-    const nuova = proposte[0];
-    const { error: e1 } = await admin.from("idee").insert({
-      cliente_id: clienteId,
-      sessione_id: daModificare.sessione_id,
-      messaggio_id: daModificare.messaggio_id,
-      origine: "aura",
-      stato: "scartata",
-      titolo: daModificare.titolo,
-      hook: daModificare.hook,
-      script: daModificare.script,
-      tipologia: daModificare.tipologia,
-      created_at: daModificare.created_at,
-    });
-    const { data, error: e2 } = e1
-      ? { data: null, error: e1 }
-      : await admin.from("idee").update({ titolo: nuova.titolo, hook: nuova.hook, script: nuova.script, tipologia: nuova.tipologia ?? daModificare.tipologia, messaggio_id: auraId, created_at: new Date().toISOString() }).eq("id", daModificare.id).select("*");
-    if (e2) {
-      await admin.from("idee_messaggi").update({ stato: "errore", errore: "Modifica non salvata" }).eq("id", auraId);
-      await logError("aura-idee:modifica", e2, { user: clienteId, sessioneId, idea: daModificare.id });
-      throw new HttpError(500, "Aura ha riscritto lo script ma non sono riuscita a salvarlo. Riprova.");
+  const { testo: senzaModifiche, modifiche } = estraiModifiche(testo);
+  const { risposta, proposte } = estraiProposte(senzaModifiche);
+  const avvisi: string[] = [];
+  const idee: unknown[] = [];
+  if (modifiche.length > 0) {
+    const lista = await ideeDellaSessione(admin, sessioneId);
+    let ora = Date.now();
+    for (const m of modifiche) {
+      const idea = lista.find((i) => i.numero === m.numero);
+      if (!idea) {
+        avvisi.push(`Non trovo l'idea ${m.numero} in questa conversazione: dimmi quale intendi.`);
+        continue;
+      }
+      if (idea.stato === "usata") {
+        avvisi.push(`L'idea ${m.numero} è già nel Workflow: modificala lì.`);
+        continue;
+      }
+      const r = versioneNuova(idea, m, TIPOLOGIE);
+      if (r.mancati.length > 0) {
+        await logError("aura-idee:cambio_non_trovato", "Pezzo da cambiare non trovato nello script", { user: clienteId, idea: idea.id, mancati: r.mancati.map((c) => c.prima.slice(0, 200)) }, { silent: true });
+        avvisi.push(r.cambiata ? `Una parte della modifica all'idea ${m.numero} non l'ho trovata nel testo: dimmi se la rifaccio.` : `Non sono riuscita ad applicare la modifica all'idea ${m.numero}: dimmi se ci riprovo.`);
+      }
+      if (!r.cambiata) continue;
+      const { error: e1 } = await admin.from("idee").insert({
+        cliente_id: clienteId,
+        sessione_id: idea.sessione_id,
+        messaggio_id: idea.messaggio_id,
+        origine: "aura",
+        stato: "scartata",
+        versione_di: idea.id,
+        titolo: idea.titolo,
+        hook: idea.hook,
+        script: idea.script,
+        tipologia: idea.tipologia,
+        // L'ora in cui è diventata «di prima»: le versioni si ordinano così (la più recente per prima).
+        created_at: new Date(ora++).toISOString(),
+      });
+      const { data, error: e2 } = e1
+        ? { data: null, error: e1 }
+        : await admin
+            .from("idee")
+            // Un'idea scartata che il cliente fa cambiare torna proposta; salvata resta salvata.
+            // created_at NON cambia: il numero dell'idea («Idea 2») resta lo stesso per tutta la conversazione.
+            .update({ ...r.nuova, stato: idea.stato === "scartata" ? "proposta" : idea.stato, messaggio_id: auraId })
+            .eq("id", idea.id)
+            .select("*");
+      if (e2) {
+        await admin.from("idee_messaggi").update({ stato: "errore", errore: "Modifica non salvata" }).eq("id", auraId);
+        await logError("aura-idee:modifica", e2, { user: clienteId, sessioneId, idea: idea.id });
+        throw new HttpError(500, "Aura ha cambiato lo script ma non sono riuscita a salvarlo. Riprova.");
+      }
+      idee.push(...(data ?? []));
     }
-    idee = data ?? [];
-  } else if (proposte.length > 0) {
+  }
+  if (proposte.length > 0) {
     const { data, error } = await admin
       .from("idee")
       // Un millisecondo di distanza tra una proposta e l'altra: la pagina le ordina per created_at e,
@@ -268,7 +298,7 @@ async function salvaRisposta(admin: SupabaseClient, clienteId: string, sessioneI
           messaggio_id: auraId,
           origine: "aura",
           stato: "proposta",
-          created_at: new Date(Date.now() + i).toISOString(),
+          created_at: new Date(Date.now() + 1000 + i).toISOString(),
         })),
       )
       .select("*");
@@ -277,12 +307,42 @@ async function salvaRisposta(admin: SupabaseClient, clienteId: string, sessioneI
       await logError("aura-idee:idee", error, { user: clienteId, sessioneId });
       throw new HttpError(500, "Aura ha risposto ma non sono riuscita a salvare le idee. Riprova.");
     }
-    idee = data ?? [];
+    idee.push(...(data ?? []));
   }
-  const contenuto = risposta || (proposte.length > 0 ? "Ecco le mie proposte." : testo.trim());
+  const parlato = risposta || (proposte.length > 0 ? "Ecco le mie proposte." : modifiche.length > 0 ? "Fatto." : senzaModifiche.trim());
+  const contenuto = [parlato, ...avvisi].filter(Boolean).join("\n\n");
   await admin.from("idee_messaggi").update({ stato: "completato", contenuto, errore: null }).eq("id", auraId);
   await admin.from("idee_sessioni").update({ stato: "aperta" }).eq("id", sessioneId); // tocca updated_at
   return { risposta: contenuto, idee };
+}
+
+/** «Rimetti questa»: la versione scelta torna nella card (stesso posto), quella attuale diventa una versione. Senza modello. */
+async function ripristina(admin: SupabaseClient, clienteId: string, versioneId: string) {
+  const { data: v } = await admin.from("idee").select(`${COLONNE_IDEA}, versione_di`).eq("id", versioneId).eq("cliente_id", clienteId).maybeSingle();
+  const versione = v as (Omit<IdeaSessione, "numero"> & { versione_di: string | null }) | null;
+  if (!versione?.versione_di) throw new HttpError(404, "Versione non trovata.");
+  const { data: c } = await admin.from("idee").select(COLONNE_IDEA).eq("id", versione.versione_di).eq("cliente_id", clienteId).maybeSingle();
+  const attuale = c as Omit<IdeaSessione, "numero"> | null;
+  if (!attuale) throw new HttpError(404, "Idea non trovata.");
+  if (attuale.stato === "usata") throw new HttpError(409, "Questa idea è già nel Workflow: modificala lì.");
+  const { error: e1 } = await admin.from("idee").insert({
+    cliente_id: clienteId,
+    sessione_id: attuale.sessione_id,
+    messaggio_id: attuale.messaggio_id,
+    origine: "aura",
+    stato: "scartata",
+    versione_di: attuale.id,
+    titolo: attuale.titolo,
+    hook: attuale.hook,
+    script: attuale.script,
+    tipologia: attuale.tipologia,
+    created_at: new Date().toISOString(),
+  });
+  if (e1) throw e1;
+  const { error: e2 } = await admin.from("idee").update({ titolo: versione.titolo, hook: versione.hook, script: versione.script, tipologia: versione.tipologia }).eq("id", attuale.id);
+  if (e2) throw e2;
+  await admin.from("idee").delete().eq("id", versione.id);
+  return { sessione_id: attuale.sessione_id };
 }
 
 /** Fa partire il secondo giro in una chiamata nuova della funzione (ha i suoi ~150 s). false se non parte. */
@@ -323,7 +383,7 @@ async function secondoGiro(admin: SupabaseClient, auraId: string): Promise<void>
   try {
     const { data: prec } = await admin
       .from("idee_messaggi")
-      .select("contenuto, stile_id")
+      .select("contenuto, stile_id, idea_id")
       .eq("sessione_id", r.sessione_id)
       .eq("ruolo", "cliente")
       .lt("created_at", r.created_at)
@@ -331,8 +391,8 @@ async function secondoGiro(admin: SupabaseClient, auraId: string): Promise<void>
       .limit(1)
       .maybeSingle();
     if (!prec) throw new Error("messaggio del cliente non trovato");
-    const p = prec as { contenuto: string; stile_id: string | null };
-    const [dati, stile] = await Promise.all([contesto(admin, clienteId, r.sessione_id, auraId), stilePer(admin, clienteId, p.stile_id).catch(() => null)]);
+    const p = prec as { contenuto: string; stile_id: string | null; idea_id: string | null };
+    const [dati, stile] = await Promise.all([contesto(admin, clienteId, r.sessione_id, auraId, p.idea_id), stilePer(admin, clienteId, p.stile_id).catch(() => null)]);
     const finale = await streamAnthropicText({
       // Stesso SYSTEM del primo giro: metodo, scheda e stile si leggono dalla cache.
       system: stile ? SYSTEM + SYSTEM_STILE : SYSTEM,
@@ -350,7 +410,7 @@ async function secondoGiro(admin: SupabaseClient, auraId: string): Promise<void>
     // La riga potrebbe essere stata chiusa nel frattempo (riprova, cancellazione): si scrive solo se è ancora in corso.
     const { data: ancora } = await admin.from("idee_messaggi").select("stato").eq("id", auraId).maybeSingle();
     if ((ancora as { stato: string } | null)?.stato !== "in_corso") return;
-    const testo = finale && (daRivedere(finale) || !bozza) ? finale : bozza;
+    const testo = finale && (daRivedere(finale) || finale.includes("<modifica") || !bozza) ? finale : bozza;
     if (!finale && bozza) await logError("aura-idee:revisione", "Nessuna risposta dalla revisione: salvo la bozza", { user: clienteId, auraId }, { silent: true });
     if (!testo) {
       await admin.from("idee_messaggi").update({ stato: "errore", errore: "Nessuna risposta dal modello", contenuto: "" }).eq("id", auraId);
@@ -366,6 +426,15 @@ async function secondoGiro(admin: SupabaseClient, auraId: string): Promise<void>
       await admin.from("idee_messaggi").update({ stato: "errore", errore: "Nessuna risposta dal modello", contenuto: "" }).eq("id", auraId);
     }
   }
+}
+
+/** La matita: l'idea deve essere del cliente e stare in una conversazione (serve a trovare la sessione). */
+async function ideaDelCliente(admin: SupabaseClient, clienteId: string, ideaId: string | null): Promise<{ id: string; sessione_id: string } | null> {
+  if (!ideaId) return null;
+  const { data } = await admin.from("idee").select("id, sessione_id").eq("id", ideaId).eq("cliente_id", clienteId).is("versione_di", null).maybeSingle();
+  const i = data as { id: string; sessione_id: string | null } | null;
+  if (!i || !i.sessione_id) throw new HttpError(404, "Idea non trovata.");
+  return { id: i.id, sessione_id: i.sessione_id };
 }
 
 Deno.serve(async (req: Request) => {
@@ -384,6 +453,12 @@ Deno.serve(async (req: Request) => {
     if (!HAS_ANTHROPIC) throw new HttpError(500, "ANTHROPIC_API_KEY non configurata.");
     const body = await leggiBody<Body>(req);
     const admin = adminClient();
+
+    // «Rimetti questa»: niente modello, niente crediti.
+    if (typeof body.ripristina === "string" && body.ripristina) {
+      const r = await ripristina(admin, c.id, body.ripristina);
+      return json({ ok: true, ...r });
+    }
 
     // Crediti del mese (_shared/crediti.ts): a credito finito Aura si ferma, prima di ogni altra cosa.
     await controllaCrediti(admin, c, "aura-idee");
@@ -406,7 +481,7 @@ Deno.serve(async (req: Request) => {
       await stilePer(admin, c.id, stileId);
       ideaId = typeof body.idea_id === "string" && body.idea_id ? body.idea_id : null;
       // La matita lavora dentro la conversazione dell'idea.
-      const ideaChiesta = await ideaPer(admin, c.id, ideaId);
+      const ideaChiesta = await ideaDelCliente(admin, c.id, ideaId);
       sessioneId = await sessionePer(admin, c.id, ideaChiesta ? ideaChiesta.sessione_id : typeof body.sessione_id === "string" ? body.sessione_id : null, messaggio);
       const { error: e1 } = await admin
         .from("idee_messaggi")
@@ -422,38 +497,54 @@ Deno.serve(async (req: Request) => {
     }
 
     // In riprova lo stile (o l'idea) potrebbe essere stato eliminato nel frattempo: si prosegue senza.
-    const [dati, stile, daModificare] = await Promise.all([
-      contesto(admin, c.id, sessioneId, auraId),
-      stilePer(admin, c.id, stileId).catch(() => null),
-      ideaPer(admin, c.id, ideaId).catch(() => null),
-    ]);
+    const [dati, stile] = await Promise.all([contesto(admin, c.id, sessioneId, auraId, ideaId), stilePer(admin, c.id, stileId).catch(() => null)]);
     const nomeFunzione = new URL(req.url).pathname.split("/").filter(Boolean).pop() ?? "aura-idee";
 
-    if (daModificare) {
-      // La matita: un giro solo (è un ritocco a uno script che il cliente ha già scelto, non deve aspettare due minuti).
+    // Che lavoro è: con idee già nella conversazione (o la matita) lo dice un modello piccolo, se no sono idee nuove.
+    const ultimaAura = [...dati.storico].reverse().find((m) => m.ruolo === "aura")?.contenuto ?? null;
+    const smistato: Smistamento = await smista({ messaggio, ultimaAura, idee: dati.listaIdee, focus: dati.focus, utente: c.id });
+    // In parallelo alla risposta: se il messaggio insegna qualcosa su come parla o la pensa, si annota.
+    const impara = smistato.impara
+      ? imparaVoce(admin, {
+          clienteId: c.id,
+          auraId,
+          messaggio,
+          conversazione: dati.storico
+            .slice(-4)
+            .map((m) => `${m.ruolo === "cliente" ? "CLIENTE" : "AURA"}: ${m.contenuto.slice(0, 600)}`)
+            .join("\n"),
+          script: (dati.focus ?? dati.listaIdee.filter((i) => i.stato !== "scartata").at(-1))?.script ?? null,
+        })
+      : Promise.resolve(0);
+    const indicazione = dati.listaIdee.length > 0 || dati.focus ? INDICAZIONE_LAVORO[smistato.lavoro] : null;
+
+    if (smistato.lavoro !== "nuove") {
+      // Parlare, un pezzo, il tono, alternative: UN giro (Opus medio per pezzi e risposte, alto per tono e alternative).
+      const giro = GIRO[smistato.lavoro];
       const testo = await streamAnthropicText({
         system: stile ? SYSTEM + SYSTEM_STILE : SYSTEM,
-        user: costruisciPrompt({ ...dati, stile, messaggio, ideaDaModificare: comeDaModificare(daModificare) }),
-        maxTokens: 9000,
+        user: costruisciPrompt({ ...dati, stile, messaggio, indicazione }),
+        maxTokens: giro.maxTokens,
         model: MODELLO_IDEE,
-        effort: "medium",
+        effort: giro.effort,
         riserva: { model: ANTHROPIC_MODEL, effort: "medium" },
-        tag: "aura-idee-modifica",
+        tag: giro.tag,
         utente: c.id,
         signal: req.signal,
         timeoutMs: TEMPO_PRIMO_GIRO,
       });
+      await impara;
       if (req.signal.aborted) {
         await admin.from("idee_messaggi").update({ stato: "errore", errore: ERRORE_FERMATA, contenuto: "" }).eq("id", auraId);
         return json({ ok: false, error: "Fermata dal cliente." }, 499);
       }
       if (!testo) {
         await admin.from("idee_messaggi").update({ stato: "errore", errore: "Nessuna risposta dal modello" }).eq("id", auraId);
-        await logError("aura-idee:anthropic", "Nessuna risposta da Aura (modifica)", { user: c.id, sessioneId }, { silent: true });
+        await logError("aura-idee:anthropic", `Nessuna risposta da Aura (${smistato.lavoro})`, { user: c.id, sessioneId }, { silent: true });
         throw new HttpError(503, MSG_ERRORE_AURA);
       }
-      const { risposta, idee } = await salvaRisposta(admin, c.id, sessioneId, auraId, testo, daModificare);
-      return json({ ok: true, sessione_id: sessioneId, messaggio_id: auraId, risposta, idee });
+      const { risposta, idee } = await salvaRisposta(admin, c.id, sessioneId, auraId, testo);
+      return json({ ok: true, sessione_id: sessioneId, messaggio_id: auraId, risposta, idee, lavoro: smistato.lavoro });
     }
 
     // Primo giro: la bozza, a ragionamento medio (il lavoro più severo lo fa la revisione, ad alto). Niente riserva qui: se Opus non risponde, il secondo
@@ -461,7 +552,7 @@ Deno.serve(async (req: Request) => {
     const bozza = await streamAnthropicText({
       // Con lo stile: le regole per trovare idee del livello degli script originali (SYSTEM_STILE).
       system: stile ? SYSTEM + SYSTEM_STILE : SYSTEM,
-      user: costruisciPrompt({ ...dati, stile, messaggio }),
+      user: costruisciPrompt({ ...dati, stile, messaggio, indicazione }),
       // Fino a 5 script + la risposta (con lo stile più lunghi), più lo spazio per il ragionamento.
       maxTokens: stile ? 15000 : 13000,
       model: MODELLO_IDEE,
@@ -471,6 +562,7 @@ Deno.serve(async (req: Request) => {
       signal: req.signal,
       timeoutMs: TEMPO_PRIMO_GIRO,
     });
+    await impara;
     if (req.signal.aborted) {
       await admin.from("idee_messaggi").update({ stato: "errore", errore: ERRORE_FERMATA, contenuto: "" }).eq("id", auraId);
       return json({ ok: false, error: "Fermata dal cliente." }, 499);

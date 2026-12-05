@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
-import { Palette, RotateCcw } from "lucide-react";
+import { ArrowDown, Palette, RotateCcw, Sparkles } from "lucide-react";
 import { AuraSfera } from "@/shared/components/brand/AuraSfera";
 import { Button } from "@/shared/components/ui/button";
 import { scorriChatInFondo } from "../scorriChat";
-import { auraLavora, ERRORE_FERMATA, type Idea, type Messaggio, type Stile } from "../types";
+import { auraLavora, ERRORE_FERMATA, ordinaIdee, type Idea, type Messaggio, type NotaVoce, type Stile } from "../types";
 import { BottoneCopia } from "./BottoneCopia";
 import { CardIdea } from "./CardIdea";
 import { PensieroAura } from "./PensieroAura";
@@ -26,6 +26,13 @@ interface FlussoMessaggiProps {
   onModifica?: (idea: Idea) => void;
   /** L'idea che il cliente sta modificando adesso. */
   ideaInModifica?: string | null;
+  /** «Rimetti questa» su una versione di prima. */
+  onRipristina?: (versione: Idea) => void;
+  /** Una frase selezionata nello script: «Chiedi ad Aura». */
+  onCita?: (idea: Idea, frase: string) => void;
+  /** Le note sulla voce del cliente: quelle imparate in una risposta si vedono sotto quella risposta. */
+  noteVoce?: NotaVoce[];
+  onApriVoce?: () => void;
 }
 
 function BollaCliente({ testo, stile }: { testo: string; stile?: string | null }) {
@@ -45,6 +52,15 @@ function BollaCliente({ testo, stile }: { testo: string; stile?: string | null }
   );
 }
 
+/** Con idee già nella conversazione il messaggio può essere una domanda o un ritocco: frasi d'attesa che vanno bene per tutto. */
+const FASI_INSIEME = [
+  "Leggo il tuo messaggio…",
+  "Rileggo gli script di questa conversazione…",
+  "Ragiono su cosa ti serve…",
+  "Scrivo…",
+  "Ancora un attimo, controllo che filino…",
+] as const;
+
 /** La conversazione: il cliente a destra, Aura a sinistra con le sue proposte sotto ogni risposta. */
 export function FlussoMessaggi({
   messaggi,
@@ -59,7 +75,14 @@ export function FlussoMessaggi({
   onWorkflow,
   onModifica,
   ideaInModifica = null,
+  onRipristina,
+  onCita,
+  noteVoce = [],
+  onApriVoce,
 }: FlussoMessaggiProps) {
+  const { correnti, numero, versioni } = ordinaIdee(idee);
+  // L'ultima risposta di Aura finita: le idee che ha cambiato mostrano subito le parole nuove.
+  const ultimaAura = messaggi.filter((m) => m.ruolo === "aura" && m.stato === "completato").at(-1)?.id ?? null;
   const titoloStile = (id: string | null) => (id ? (stili.find((s) => s.id === id)?.titolo ?? null) : null);
   const fineRef = useRef<HTMLDivElement>(null);
   const ultimoId = messaggi.at(-1)?.id;
@@ -74,11 +97,14 @@ export function FlussoMessaggi({
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       {messaggi.map((m) => {
         if (m.ruolo === "cliente") return <BollaCliente key={m.id} testo={m.contenuto} stile={titoloStile(m.stile_id)} />;
-        const proposte = idee.filter((i) => i.messaggio_id === m.id);
+        const proposte = correnti.filter((i) => i.messaggio_id === m.id);
+        // Idee che erano qui e che Aura ha cambiato più avanti: un rimando al posto della card.
+        const spostate = correnti.filter((i) => i.messaggio_id !== m.id && (versioni.get(i.id) ?? []).some((v) => v.messaggio_id === m.id));
+        const imparate = noteVoce.filter((n) => n.messaggio_id === m.id);
         return (
           <div key={m.id} className="grid gap-4">
             {auraLavora(m) ? (
-              <PensieroAura />
+              <PensieroAura fasi={correnti.length > 0 ? FASI_INSIEME : undefined} />
             ) : (
               <div className="flex items-start gap-3">
                 <AuraSfera dimensione={32} conNome={false} className="mt-0.5" />
@@ -86,6 +112,26 @@ export function FlussoMessaggi({
                   {m.stato === "completato" && m.contenuto ? (
                     <>
                       <p className="text-[15px] leading-relaxed text-foreground whitespace-pre-wrap [overflow-wrap:anywhere]">{m.contenuto}</p>
+                      {imparate.length > 0 ? (
+                        <div className="mt-2 grid gap-1 text-[13px] text-muted-foreground">
+                          {imparate.map((n) => (
+                            <p key={n.id} className="flex items-start gap-1.5">
+                              <Sparkles className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                              <span>
+                                Ho imparato: «{n.testo}»
+                                {onApriVoce ? (
+                                  <>
+                                    {" · "}
+                                    <button type="button" onClick={onApriVoce} className="font-medium underline-offset-4 hover:text-foreground hover:underline">
+                                      Cosa so di te
+                                    </button>
+                                  </>
+                                ) : null}
+                              </span>
+                            </p>
+                          ))}
+                        </div>
+                      ) : null}
                       <div className="mt-1 flex justify-end">
                         <BottoneCopia testo={m.contenuto} />
                       </div>
@@ -105,10 +151,43 @@ export function FlussoMessaggi({
               </div>
             )}
             {/* Una proposta per riga, sotto la risposta di Aura; la card non arriva al bordo destro (si legge meglio). */}
+            {spostate.length > 0 ? (
+              <div className="grid max-w-[860px] gap-1.5 md:pl-11">
+                {spostate.map((idea) => (
+                  <button
+                    key={idea.id}
+                    type="button"
+                    onClick={() => document.getElementById(`idea-${idea.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                    className="flex w-fit items-center gap-1.5 rounded-xl border border-dashed px-3 py-2 text-left text-[13px] text-muted-foreground hover:text-foreground"
+                  >
+                    <ArrowDown className="size-3.5 shrink-0" aria-hidden />
+                    <span>
+                      Idea {numero.get(idea.id)} «{idea.titolo}»: la versione nuova è più sotto
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {proposte.length > 0 ? (
               <div className="grid max-w-[860px] gap-3 md:pl-11">
                 {proposte.map((idea, i) => (
-                  <CardIdea key={idea.id} idea={idea} indice={i} occupato={occupato} onSalva={onSalva} onScarta={onScarta} onWorkflow={onWorkflow} onModifica={onModifica} inModifica={ideaInModifica === idea.id} />
+                  <div key={idea.id} id={`idea-${idea.id}`} className="scroll-mt-24">
+                    <CardIdea
+                      idea={idea}
+                      indice={i}
+                      numero={numero.get(idea.id)}
+                      versioni={versioni.get(idea.id)}
+                      appenaCambiata={m.id === ultimaAura && (versioni.get(idea.id)?.length ?? 0) > 0}
+                      occupato={occupato}
+                      onSalva={onSalva}
+                      onScarta={onScarta}
+                      onWorkflow={onWorkflow}
+                      onModifica={onModifica}
+                      inModifica={ideaInModifica === idea.id}
+                      onRipristina={onRipristina}
+                      onCita={onCita}
+                    />
+                  </div>
                 ))}
               </div>
             ) : null}
@@ -119,7 +198,7 @@ export function FlussoMessaggi({
       {pendente !== null ? (
         <>
           {pendente ? <BollaCliente testo={pendente} stile={pendenteStile} /> : null}
-          <PensieroAura />
+          <PensieroAura fasi={correnti.length > 0 ? FASI_INSIEME : undefined} />
         </>
       ) : null}
 

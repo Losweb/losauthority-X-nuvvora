@@ -2604,6 +2604,7 @@ export type Database = {
           tipologia: string | null
           titolo: string
           updated_at: string
+          versione_di: string | null
         }
         Insert: {
           cliente_id: string
@@ -2620,6 +2621,7 @@ export type Database = {
           tipologia?: string | null
           titolo: string
           updated_at?: string
+          versione_di?: string | null
         }
         Update: {
           cliente_id?: string
@@ -2636,8 +2638,16 @@ export type Database = {
           tipologia?: string | null
           titolo?: string
           updated_at?: string
+          versione_di?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "idee_versione_di_fkey"
+            columns: ["versione_di"]
+            isOneToOne: false
+            referencedRelation: "idee"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "idee_cliente_id_fkey"
             columns: ["cliente_id"]
@@ -5187,6 +5197,64 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      voce_cliente: {
+        Row: {
+          cliente_id: string
+          conferme: number
+          created_at: string
+          id: string
+          messaggio_id: string | null
+          origine: string
+          testo: string
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          conferme?: number
+          created_at?: string
+          id?: string
+          messaggio_id?: string | null
+          origine?: string
+          testo: string
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          conferme?: number
+          created_at?: string
+          id?: string
+          messaggio_id?: string | null
+          origine?: string
+          testo?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voce_cliente_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voce_cliente_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "vista_clienti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voce_cliente_messaggio_id_fkey"
+            columns: ["messaggio_id"]
+            isOneToOne: false
+            referencedRelation: "idee_messaggi"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

@@ -7,6 +7,7 @@ export { PensieroAura } from "./components/PensieroAura";
 export { LivelliIdee, VoceIdee } from "./components/SceltaIdee";
 export { RailSessioni } from "./components/RailSessioni";
 export { SheetIdeeSalvate } from "./components/SheetIdeeSalvate";
+export { SheetVoce } from "./components/SheetVoce";
 export { StileSheet } from "./components/StileSheet";
 export { StudioVuoto } from "./components/StudioVuoto";
 export {
@@ -15,11 +16,13 @@ export {
   useIdeeSalvate,
   useInviaAdAura,
   usePortaNelWorkflow,
+  useRipristinaVersione,
   useSessione,
   useSessioni,
 } from "./hooks/useIdee";
+export { chiaviVoce, useVoceCliente } from "./hooks/useVoce";
 export { chiaviStili, useAggiornaStile, useCreaStile, useEliminaStile, useRiscriviStile, useStili } from "./hooks/useStili";
 export { scorriChatInFondo } from "./scorriChat";
 export { LIVELLI_IDEE, ePaginaIdee } from "./livelli";
-export { auraLavora, linkCreaIdee } from "./types";
-export type { Idea, Messaggio, Sessione, Stile } from "./types";
+export { auraLavora, linkCreaIdee, ordinaIdee } from "./types";
+export type { Idea, Messaggio, NotaVoce, Sessione, Stile } from "./types";

@@ -19,7 +19,7 @@ interface ComposerAuraProps {
   stili?: Stile[];
   stileScelto?: Stile | null;
   onStileChange?: (stile: Stile | null) => void;
-  /** La matita di Crea idee: il titolo dell'idea che si sta modificando (compare come etichetta sopra la barra). */
+  /** La matita di Idea Script: l'idea su cui si sta lavorando, es. «Idea 3 · Il guinzaglio» (etichetta sopra la barra; dal 05/12/2026 resta accesa finché il cliente non la chiude). */
   inModifica?: string | null;
   onAnnullaModifica?: () => void;
   /** Testo guida del campo quando è vuoto (default: quello di Crea idee). */
@@ -109,7 +109,7 @@ export function ComposerAura({
   const testoGuida = inAttesa
     ? "Aura sta pensando…"
     : inModifica
-      ? "Cosa vuoi cambiare in questo script?"
+      ? "Cosa cambio o cosa vuoi sapere di questo script?"
       : stileScelto
         ? "Di cosa parla il video?"
         : placeholder;
@@ -169,10 +169,10 @@ export function ComposerAura({
         <span className="inline-flex h-8 max-w-full items-center gap-2 justify-self-start rounded-full border border-line bg-card py-0 pr-1 pl-3 text-[13px] font-medium text-foreground">
           <Pencil className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
           <span className="truncate">
-            <span className="text-muted-foreground">Modifico · </span>
+            <span className="text-muted-foreground">Lavoriamo su · </span>
             {inModifica}
           </span>
-          <button type="button" aria-label="Smetti di modificare questa idea" disabled={inAttesa} onClick={() => onAnnullaModifica?.()} className={X_CHIP}>
+          <button type="button" aria-label="Smetti di lavorare su questa idea" disabled={inAttesa} onClick={() => onAnnullaModifica?.()} className={X_CHIP}>
             <X className="size-3.5" aria-hidden />
           </button>
         </span>

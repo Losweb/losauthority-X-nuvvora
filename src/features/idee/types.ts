@@ -3,6 +3,35 @@ import type { Tables } from "@/integrations/supabase/types";
 export type Sessione = Tables<"idee_sessioni">;
 export type Messaggio = Tables<"idee_messaggi">;
 export type Idea = Tables<"idee">;
+/** «Cosa Aura ha imparato di te» (05/12/2026): una nota sulla voce o sulla visione del cliente. */
+export type NotaVoce = Tables<"voce_cliente">;
+export type TipoNotaVoce = "voce" | "visione";
+export const ETICHETTA_TIPO_NOTA: Record<TipoNotaVoce, string> = { voce: "Come parli", visione: "Come la pensi" };
+export const eTipoNotaVoce = (v: string): v is TipoNotaVoce => v === "voce" || v === "visione";
+/** Lunghezza massima di una nota (come nel DB). */
+export const MAX_NOTA_VOCE = 400;
+
+/**
+ * Le idee di una conversazione come le vede la pagina: le card (senza le versioni precedenti, numerate come le
+ * vede Aura: «Idea 3») e, per ognuna, le versioni di prima dalla più recente.
+ */
+export interface IdeeConversazione {
+  correnti: Idea[];
+  numero: Map<string, number>;
+  versioni: Map<string, Idea[]>;
+}
+export function ordinaIdee(idee: Idea[]): IdeeConversazione {
+  const correnti = idee.filter((i) => !i.versione_di);
+  const numero = new Map([...correnti].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((i, n) => [i.id, n + 1] as const));
+  const versioni = new Map<string, Idea[]>();
+  for (const v of idee) {
+    if (!v.versione_di) continue;
+    versioni.set(v.versione_di, [...(versioni.get(v.versione_di) ?? []), v]);
+  }
+  for (const lista of versioni.values()) lista.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return { correnti, numero, versioni };
+}
+
 /** Pagina "Stili": un format che Aura ha imparato dagli script del cliente e che riusa in Crea idee. */
 export type Stile = Tables<"stili">;
 

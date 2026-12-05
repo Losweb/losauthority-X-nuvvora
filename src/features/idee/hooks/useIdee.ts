@@ -6,6 +6,7 @@ import { CHIAVE_PER_TIPOLOGIA_IDEA, chiaviContenuti, eTipologiaContenuto, tipolo
 import { erroreMutation, invocaEdge } from "@/shared/utils/invocaEdge";
 import { logDev, MESSAGGIO_ERRORE_GENERICO } from "@/shared/utils/errors";
 import { auraLavora, type Idea, type Messaggio, type Sessione } from "../types";
+import { chiaviVoce } from "./useVoce";
 
 export const chiaviIdee = {
   sessioni: (clienteId: string) => ["idee", clienteId, "sessioni"] as const,
@@ -108,8 +109,25 @@ export function useInviaAdAura(clienteId: string) {
       const sid = data?.sessione_id ?? input.sessioneId;
       void queryClient.invalidateQueries({ queryKey: chiaviIdee.sessioni(clienteId) });
       if (sid) void queryClient.invalidateQueries({ queryKey: chiaviIdee.sessione(sid) });
+      // Aura può aver imparato qualcosa sulla voce del cliente mentre rispondeva.
+      void queryClient.invalidateQueries({ queryKey: chiaviVoce.note(clienteId) });
     },
     onError: erroreMutation("Aura non ha risposto"),
+  });
+}
+
+/** «Rimetti questa»: una versione precedente torna nella card (senza Aura, senza crediti). */
+export function useRipristinaVersione(clienteId: string) {
+  const invalida = useInvalidaIdee(clienteId);
+  return useMutation({
+    mutationFn: async (versione: Idea) => {
+      await invocaEdge<{ sessione_id: string | null }>(FUNZIONE_IDEE, { ripristina: versione.id });
+    },
+    onSuccess: (_, versione) => {
+      toast.success("Versione rimessa");
+      invalida(versione.sessione_id);
+    },
+    onError: erroreMutation("Impossibile rimettere questa versione"),
   });
 }
 
