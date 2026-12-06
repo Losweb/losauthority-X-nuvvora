@@ -84,6 +84,8 @@ export const DISEGNI: Record<string, string> = {
   logo_curato: "un logo professionale: quadrato scuro, anello e foglia dorati, pulito (il logo fatto bene, la versione più bella)",
 };
 const CON_DISEGNO = ["cartellino", "telefono", "laptop", "cartello"];
+/** Le azioni che durano a lungo nel motore (secondi): le altre sono quasi istantanee. Uguale a `Piano.tsx`. */
+const DURATE: Record<string, number> = { cresce: 1.4, gira: 2.5 };
 
 const elenco = (o: Record<string, { descr: string }>, extra?: (k: string) => string) =>
   Object.entries(o).map(([k, v]) => `- ${k}: ${v.descr}${extra ? extra(k) : ""}`).join("\n");
@@ -101,6 +103,8 @@ Contratto:
 - gli oggetti posati si vedono solo dall'inquadratura del loro posto (o da una che lo comprende): mettili dove la camera andrà.
 - SI DEVE CAPIRE ANCHE SENZA AUDIO: chi guarda col volume spento deve capire cosa succede. Ogni oggetto deve dire da solo cosa rappresenta: un prezzo, un'offerta, un nome stanno SCRITTI sull'oggetto («testo» di cartellino, cartello, telefono, laptop); niente oggetti vuoti o simbolici che si capiscono solo sentendo la frase.
 - MOSTRA LA COSA, NON LA SUA PAROLA: se la frase parla di una cosa che si può disegnare (un logo), l'oggetto mostra la cosa («disegno»), non la parola «LOGO». In un confronto ogni opzione mostra cosa compri: il prezzo basso accanto alla versione semplice, il prezzo alto accanto a quella curata (cartello con «testo» = il prezzo e «disegno» = la sua versione). Chi guarda senza audio deve capire perché uno costa di più.
+- UN CONCETTO, UN POSTO: gli oggetti di uno stesso esempio o confronto (il portatile col logo e i cartelli dei prezzi) stanno nello stesso posto o in posti che si vedono dalla stessa inquadratura (da «soggiorno» si vedono tavolo e pavimento). La camera non va avanti e indietro tra due inquadrature (A, B, A, B): ogni cambio di scena deve portare a una cosa nuova.
+- le azioni che durano (cresce 1,4 s, gira 2,5 s) devono finire almeno 1 s prima del cambio di scena: se la frase è corta, falle partire all'inizio della frase o lascia la scena un po' più a lungo.
 - titoli: solo il nome dell'elemento importante (es. «I FORNELLI», «100 ORE»), uno per volta, 0,6–3 s, attaccato all'oggetto; mai la stessa scritta che l'oggetto ha già (un cartellino «20.000 $» non vuole il titolo «20.000 $»); i sottotitoli della voce li mette il motore da solo.
 - al massimo 12 oggetti posati e 40 azioni.
 
@@ -125,9 +129,9 @@ const num = (v: unknown, min: number, max: number) => { const n = Number(v); ret
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 type Obj = Record<string, unknown>;
 
-export function validaMondo(grezzo: unknown, durata: number): { piano: Obj | null; errori: string[] } {
+export function validaMondo(grezzo: unknown, durata: number): { piano: Obj | null; errori: string[]; avvisi: string[] } {
   const o = (grezzo && typeof grezzo === "object" ? grezzo : null) as Obj | null;
-  if (!o) return { piano: null, errori: ["la risposta non è un JSON leggibile"] };
+  if (!o) return { piano: null, errori: ["la risposta non è un JSON leggibile"], avvisi: [] };
   const errori: string[] = [];
   let scene = (Array.isArray(o.scene) ? o.scene : [])
     .map((x) => { const r = (x ?? {}) as Obj; const a = num(r.a, 0, durata), b = num(r.b, 0, durata); const q = str(r.inquadratura, 20);
@@ -178,9 +182,19 @@ export function validaMondo(grezzo: unknown, durata: number): { piano: Obj | nul
   for (let i = titoli.length - 1; i >= 0; i--) if (scritta.get(titoli[i].su) === titoli[i].testo) titoli.splice(i, 1);
   for (let i = 0; i < titoli.length - 1; i++) if (titoli[i].a > titoli[i + 1].da) titoli[i].a = titoli[i + 1].da;
   if (!azioni.length) errori.push("nessuna azione valida: ogni frase importante deve far fare qualcosa a un oggetto del catalogo");
-  if (errori.length) return { piano: null, errori };
+  if (errori.length) return { piano: null, errori, avvisi: [] };
   sistemaTempi(azioni as Azione[], oggetti, scene);
-  return { piano: { motore: "mondo3d", mondo: "casa", scene, oggetti, azioni, titoli: titoli.filter((x) => x.a - x.da >= 0.4) }, errori: [] };
+  // avvisi: il piano si può usare, ma al primo tentativo il regista lo rifà (Wesley, 06/12/2026: «la camera si sposta
+  // avanti e indietro troppe volte inutilmente per un concetto»)
+  const avvisi: string[] = [];
+  for (let i = 0; i + 3 < scene.length; i++) {
+    const [p, q, r, t] = scene.slice(i, i + 4).map((x) => x.inquadratura);
+    if (p === r && q === t && p !== q && scene[i + 3].b - scene[i].a <= 14) {
+      avvisi.push(`da ${scene[i].a} s la camera va avanti e indietro tra «${p}» e «${q}» (${p}, ${q}, ${p}, ${q}) per un concetto solo: metti gli oggetti dello stesso esempio o confronto in un posto solo, o in posti che si vedono dalla stessa inquadratura (da «soggiorno» si vedono tavolo e pavimento), oppure fai prima tutto in un posto e poi nell'altro senza tornare`);
+      break;
+    }
+  }
+  return { piano: { motore: "mondo3d", mondo: "casa", scene, oggetti, azioni, titoli: titoli.filter((x) => x.a - x.da >= 0.4) }, errori: [], avvisi };
 }
 
 type Azione = { t: number; cosa: string; fa: string; dove?: string };
@@ -190,7 +204,28 @@ type Azione = { t: number; cosa: string; fa: string; dove?: string };
  *   la sveglia accanto al portatile di un'altra frase): fermo da 6 s, sparisce al primo cambio di scena;
  * - il popup del profilo arrivava 0,2 s prima di «segui», e il tasto blu non si vedeva: appare almeno 2,5 s prima.
  */
-function sistemaTempi(azioni: Azione[], oggetti: { id: string; tipo: string; posto?: string }[], scene: { a: number; inquadratura: string }[]) {
+function sistemaTempi(azioni: Azione[], oggetti: { id: string; tipo: string; posto?: string }[], scene: { a: number; b: number; inquadratura: string }[]) {
+  // le azioni che durano (cresce 1,4 s, gira 2,5 s) devono finire dentro la loro scena e restare ferme ~1 s (Wesley,
+  // 06/12/2026, sulle monete di «più della media»: «troppo veloce, diventa inutile; anticipa o falla durare di più»):
+  // prima si allunga la scena rubando alla successiva, poi si anticipa l'azione (non prima che l'oggetto compaia)
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  for (const az of [...azioni].sort((x, y) => x.t - y.t)) {
+    const dura = DURATE[az.fa];
+    if (!dura) continue;
+    const k = scene.findIndex((x) => az.t >= x.a && az.t < x.b);
+    if (k < 0) continue;
+    const serve = az.t + dura + 1;
+    const dopo = scene[k + 1];
+    if (serve > scene[k].b && dopo) {
+      const prossima = azioni.filter((x) => x.t >= dopo.a && x !== az).map((x) => x.t).sort((x, y) => x - y)[0] ?? dopo.b;
+      const nuovo = r2(Math.min(serve, dopo.b - 1.2, prossima - 0.3));
+      if (nuovo > scene[k].b) { scene[k].b = nuovo; dopo.a = nuovo; }
+    }
+    if (serve > scene[k].b) {
+      const comparsa = azioni.find((x) => x.cosa === az.cosa && (x.fa === "appare" || x.fa === "cade") && x.t <= az.t);
+      az.t = r2(Math.max(scene[k].a + 0.3, comparsa ? comparsa.t + 0.3 : 0, Math.min(az.t, scene[k].b - dura - 1)));
+    }
+  }
   for (const o of oggetti) {
     const az = azioni.filter((x) => x.cosa === o.id).sort((x, y) => x.t - y.t);
     if (o.tipo === "profilo") {
@@ -213,7 +248,7 @@ function sistemaTempi(azioni: Azione[], oggetti: { id: string; tipo: string; pos
     // (prova del 06/12: il portatile spariva proprio all'inizio della scena che lo mostrava di nuovo)
     const suo = POSTI[o.posto ?? ""]?.inquadratura;
     // solo i ritorni a catena (ognuno entro 6 s dal precedente): una scena del tavolo 20 s dopo è per un altro oggetto
-    let ritorno: { a: number; inquadratura: string } | undefined, appiglio = ultima.t;
+    let ritorno: { a: number; b: number; inquadratura: string } | undefined, appiglio = ultima.t;
     for (let i = 0; i + 1 < scene.length; i++) {
       const x = scene[i];
       if (x.inquadratura !== suo || x.a <= ultima.t) continue;
@@ -303,20 +338,24 @@ ${paroleInTesto(parole)}
 
 ${formaMondo(durata)}`;
     let correzione = "";
+    let riserva: Obj | null = null;
     for (let tentativo = 1; tentativo <= 2; tentativo++) {
       const risposta = await streamAnthropicText({
         system: sys,
         user: correzione ? `${base}\n\nLa versione precedente non andava: ${correzione}\nRifalla tutta.` : base,
         maxTokens: 12000, tag: "los-editors:piano-mondo3d", utente, model: MODELLO, effort: "medium", timeoutMs: 300_000, riserva: { model: ANTHROPIC_MODEL },
       });
-      const { piano, errori } = validaMondo(risposta ? estraiOggetto(risposta) : null, durata);
+      const { piano, errori, avvisi } = validaMondo(risposta ? estraiOggetto(risposta) : null, durata);
       const trovate = piano ? fughe(testiMondo(piano), set) : [];
       if (piano && trovate.length === 0) {
+        // un piano con solo avvisi va bene, ma al primo giro si chiede una versione migliore (e si tiene questo di riserva)
+        if (avvisi.length && tentativo === 1) { riserva = piano; correzione = avvisi.join("; "); continue; }
         await admin.from("los_piani").update({ piano, stato: "pronto" }).eq("id", pianoId);
         return;
       }
       correzione = risposta === null ? "nessuna risposta." : trovate.length ? "contiene frasi copiate dal metodo: scrivi tutto con parole tue." : errori.join("; ");
     }
+    if (riserva) { await admin.from("los_piani").update({ piano: riserva, stato: "pronto" }).eq("id", pianoId); return; }
     await admin.from("los_piani").update({ stato: "errore", errore: `piano non valido: ${correzione}`.slice(0, 480) }).eq("id", pianoId);
   } catch (e) {
     await admin.from("los_piani").update({ stato: "errore", errore: (e instanceof Error ? e.message : "errore").slice(0, 480) }).eq("id", pianoId);
