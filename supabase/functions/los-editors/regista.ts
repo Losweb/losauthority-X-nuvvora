@@ -144,16 +144,23 @@ async function faiPianoRetention(admin: SupabaseClient, utente: string, b: Recor
   if (!Number.isFinite(durata) || durata < 10 || durata > 300) throw new HttpError(400, "durata: da 10 a 300 secondi");
   const avatar = b.avatar === true;
   const nota = typeof b.nota === "string" ? b.nota.trim().slice(0, 1000) : "";
+  // «Usa il tuo kit brand» (05/12/2026): colori, font, handle e tono del cliente (Fondamenta → Brand) sopra lo stile
+  let brand: Brand | null = null;
+  if (b.brand === true) {
+    brand = await leggiBrand(admin, utente);
+    if (!brand) throw new HttpError(400, "Non hai ancora il tuo brand: compilalo sul sito in Fondamenta → Brand, poi riprova.");
+    conf = conBrand(conf, brand);
+  }
   const docs = await metodo(admin, conf);
 
   const { data: riga, error } = await admin
     .from("los_piani")
-    .insert({ cliente_id: utente, stile, progetto, ingresso: { parole: parole.length, durata, avatar, nota }, documenti: docs.map((d) => ({ slug: d.slug, versione: d.versione })), modello: MODELLO })
+    .insert({ cliente_id: utente, stile, progetto, ingresso: { parole: parole.length, durata, avatar, nota, brand: !!brand }, documenti: docs.map((d) => ({ slug: d.slug, versione: d.versione })), modello: MODELLO })
     .select("id")
     .single();
   if (error || !riga) throw new Error(`los_piani insert: ${error?.message}`);
   const pianoId = (riga as { id: string }).id;
-  inSottofondo(lavoroRetention(admin, utente, pianoId, progetto, parole, durata, avatar, nota, docs, conf));
+  inSottofondo(lavoroRetention(admin, utente, pianoId, progetto, parole, durata, avatar, [nota, brand ? bloccoBrand(brand) : ""].filter(Boolean).join("\n\n"), docs, conf));
   return { piano_id: pianoId, stato: "in_corso", documenti: docs.map((d) => `${d.slug} v${d.versione}`) };
 }
 
@@ -267,4 +274,42 @@ Massimo 12 problemi, i più importanti prima. Se va tutto bene: {"problemi":[]}`
     .filter((p) => fughe([p.problema, p.correzione], set).length === 0)
     .slice(0, 12);
   return { problemi };
+}
+
+
+// ---------------------------------------------------------------------------- brand del cliente
+/** Il brand del cliente (tabella `brand_cliente`, Fondamenta → Brand, migrazione 20261205000143). */
+type Brand = { nome_brand: string | null; handle: string | null; colore_sfondo: string | null; colore_testo: string | null; colore_accento: string | null; colore_secondario: string | null; font_titoli: string | null; font_testo: string | null; tono: string | null };
+
+async function leggiBrand(admin: SupabaseClient, utente: string): Promise<Brand | null> {
+  const { data, error } = await admin.from("brand_cliente")
+    .select("nome_brand, handle, colore_sfondo, colore_testo, colore_accento, colore_secondario, font_titoli, font_testo, tono")
+    .eq("id", utente).maybeSingle();
+  if (error) throw new Error(`brand_cliente: ${error.message}`);
+  const r = data as Brand | null;
+  return r && (r.colore_sfondo || r.colore_accento || r.font_titoli || r.handle) ? r : null;
+}
+
+/** I colori e i font del brand al posto di quelli dello stile: la struttura, i movimenti e le regole restano dello stile.
+ * sfondo → fondo pieno e scheda; testo → inchiostro; accento → accento; font dei titoli e del testo (riga in corsivo). */
+function conBrand(conf: Conf, b: Brand): Conf {
+  const a: Record<string, unknown> = { ...(conf.aspetto ?? {}) };
+  if (b.colore_sfondo) a.fondo = b.colore_sfondo;
+  if (b.colore_testo) a.inchiostro = b.colore_testo;
+  if (b.colore_accento) a.accento = b.colore_accento;
+  if (b.font_titoli) a.font_titoli = b.font_titoli;
+  if (b.font_testo) a.font_corsivo = b.font_testo;
+  a.brand = true;
+  return { ...conf, aspetto: a };
+}
+
+/** Il brand detto al regista: vale sopra i colori scritti nel documento dello stile, anche nei prompt delle immagini. */
+function bloccoBrand(b: Brand): string {
+  const colori = [["sfondo", b.colore_sfondo], ["testo", b.colore_testo], ["accento", b.colore_accento], ["secondario", b.colore_secondario]]
+    .filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(", ");
+  return `BRAND DEL CLIENTE (ha la precedenza sui colori e sui font scritti nello stile; la struttura, i movimenti e le regole restano quelli dello stile):
+- nome: ${b.nome_brand ?? "—"}${b.handle ? ` · handle ${b.handle.startsWith("@") ? b.handle : "@" + b.handle} (usalo nella chiusura e nella pillola del profilo)` : ""}
+- colori: ${colori || "—"}. Nei prompt delle immagini ("genera") descrivi i colori del brand al posto di quelli dello stile (es. "toni beige e nero" invece di "crema e rosa").
+- font: titoli ${b.font_titoli ?? "dello stile"}, testo ${b.font_testo ?? "dello stile"}
+${b.tono ? `- tono: ${b.tono}` : ""}`.trim();
 }

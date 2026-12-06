@@ -46,6 +46,7 @@ const OffertaPage = lazy(() => import("@/features/area/pages/OffertaPage"));
 const ComeLavoriPage = lazy(() => import("@/features/area/pages/ComeLavoriPage"));
 const OffertaStampaPage = lazy(() => import("@/features/area/pages/OffertaStampaPage"));
 const PosizionamentoPage = lazy(() => import("@/features/area/pages/PosizionamentoPage"));
+const BrandPage = lazy(() => import("@/features/area/pages/BrandPage"));
 const PianoStoriesPage = lazy(() => import("@/features/area/pages/PianoStoriesPage"));
 const ContentSeriesPage = lazy(() => import("@/features/area/pages/ContentSeriesPage"));
 const MappaIdeePage = lazy(() => import("@/features/area/pages/MappaIdeePage"));
@@ -239,10 +240,11 @@ export function AppRoutes() {
           {/* Dal 26/11/2026 la fase Offerta è una pagina sola: i link alle singole offerte di prima tornano lì. */}
           <Route path="/area/cervello/offerta/:id" element={<Navigate to="/area/cervello/offerta" replace />} />
           <Route path="/area/cervello/posizionamento" element={<PosizionamentoPage />} />
+          <Route path="/area/cervello/brand" element={<BrandPage />} />
           {/* Concorrenti e Marca tolti il 26/11/2026: i vecchi link portano al Posizionamento. */}
           <Route path="/area/cervello/concorrenti" element={<Navigate to="/area/cervello/posizionamento" replace />} />
           <Route path="/area/cervello/clienti" element={<Navigate to="/area/cervello/posizionamento" replace />} />
-          <Route path="/area/cervello/kit-brand" element={<Navigate to="/area/cervello/posizionamento" replace />} />
+          <Route path="/area/cervello/kit-brand" element={<Navigate to="/area/cervello/brand" replace />} />
           <Route path="/area/avatar" element={<Navigate to="/area/cervello/avatar" replace />} />
           <Route path="/area/offerta" element={<Navigate to="/area/cervello/offerta" replace />} />
         </Route>
@@ -263,6 +265,7 @@ export function AppRoutes() {
             <Route path="/dev/laboratorio-video" element={<LaboratorioVideoPage />} />
             <Route path="/dev/los-editors" element={<LosEditorsPage />} />
             <Route path="/dev/collega-claude" element={<CollegaClaudePage />} />
+            <Route path="/dev/brand" element={<BrandPage />} />
           </Route>
         ) : null}
 

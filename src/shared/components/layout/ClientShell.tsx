@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { CalendarDays, Clapperboard, Compass, FlaskConical, LayoutDashboard, Flame, Newspaper, GalleryHorizontalEnd, GraduationCap, Layers, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
+import { CalendarDays, Clapperboard, Compass, FlaskConical, LayoutDashboard, Flame, Newspaper, GalleryHorizontalEnd, GraduationCap, Layers, Palette, Plug, Route, Tag, UserRound, Users, WandSparkles } from "lucide-react";
 import { TornaAlGestionale, useAuth } from "@/features/auth";
 import { CreditiAura } from "@/features/crediti";
 import { TastoInstallaApp } from "@/shared/pwa/TastoInstallaApp";
@@ -36,6 +36,8 @@ const GRUPPI: Array<{ titolo: string; voci: VoceNavBase[] }> = [
       { href: "/area/cervello/avatar", label: "Avatar", icon: UserRound },
       { href: "/area/cervello/offerta", label: "Offerta", icon: Tag },
       { href: "/area/cervello/posizionamento", label: "Posizionamento", icon: Compass },
+      // Il brand per il montaggio (05/12/2026, Wesley: «mettilo dentro Fondamenta»): lo usa Los-editors con «Usa il tuo kit brand».
+      { href: "/area/cervello/brand", label: "Brand", icon: Palette },
     ],
   },
   {

@@ -46,7 +46,7 @@ const MOVIMENTI = ["oscilla", "ruota", "capovolgi", "sale", "pulsa", "inclina"];
 /** Gli effetti che il regista può scegliere: profondi o click di mouse veri. Niente pop morbidi, swish, ding, tick, glitch:
  * suonano digitali (Wesley, 05/12/2026: «quando sono troppo digitali… fai piuttosto più profondi o dei click»). */
 const SUONI = ["pop_deep", "whoosh_deep", "thump", "click_mouse"];
-const FONDI = ["clip", "sfondo", "girato", "girato_con_video", "diviso", "pieno"] as const;
+const FONDI = ["clip", "sfondo", "girato", "girato_con_video", "diviso", "pieno", "pannello"] as const;
 const FORME = ["clessidra", "pera", "mela", "rettangolo", "triangolo"];
 const ICONE = ["palette", "giacca", "vestito"];
 const SEGNI = ["commento", "stella", "persona"];
@@ -110,7 +110,8 @@ export function formaRetention(durata: number, avatar: boolean, conTitolo = true
     ["girato_con_video", '- {"tipo":"girato_con_video","video":[{"cerca":"…"},{"cerca":"…"},{"cerca":"…"}]}'],
     ["diviso", '- {"tipo":"diviso","sopra":{"cerca":"…PRIMA"},"sotto":{"cerca":"…DOPO"},"etichette":["PRIMA","DOPO"]}'],
     ["pieno", '- {"tipo":"pieno","colore":"#rrggbb"}  (fondo di un solo colore, solo i sottotitoli e gli elementi: per una rottura o una frase da far pesare, se lo stile lo prevede)'],
-  ] as const).filter(([t]) => ok(pf, t) && (avatar || (t !== "girato" && t !== "girato_con_video"))).map(([, l]) => l).join("\n");
+    ["pannello", '- {"tipo":"pannello"}  (scheda illustrata dello stile nella metà alta, nei colori dello stile, con nuvole e stelle; chi parla resta sotto. La camera scorre in giù per aprirla e in su per chiuderla, senza tagli. Si apre per UN PUNTO del discorso e resta per tutte le sue battute (battute di pannello consecutive = la scheda resta ferma e cambia solo il contenuto); tra due punti si torna al girato intero. Dentro: in alto la "parola" (posto "alto") e sotto un "oggetto" (posizione "alto", dimensione 0.3–0.4) = un\'illustrazione piatta nei colori dello stile; un oggetto principale per volta)'],
+  ] as const).filter(([t]) => ok(pf, t) && (avatar || (t !== "girato" && t !== "girato_con_video" && t !== "pannello"))).map(([, l]) => l).join("\n");
   const elementiTxt = ([
     ["contatore", '- {"tipo":"contatore","n":1,"di":3,"entra":<true solo la prima volta>}'],
     ["carte", '- {"tipo":"carte","stati":["ok"|"su"|"?", …]}'],
@@ -215,6 +216,7 @@ function fondo(v: unknown, avatar: boolean): Record<string, unknown> {
     const et = Array.isArray(o.etichette) ? o.etichette.map((x) => str(x, 14)) : [];
     return togliVuoti({ tipo, sopra, sotto, etichette: et.length === 2 && et[0] && et[1] ? et : undefined });
   }
+  if (tipo === "pannello") return avatar ? { tipo } : { tipo: "sfondo" };
   if (tipo === "pieno") {
     const colore = typeof o.colore === "string" && /^#[0-9a-fA-F]{6}$/.test(o.colore) ? o.colore : "#000000";
     return { tipo, colore };
@@ -336,6 +338,11 @@ export function validaRetention(grezzo: unknown, durata: number, avatar: boolean
       const el = (Array.isArray(ext._el) ? ext._el : []).map((e) => elemento(e, d)).filter((e): e is Record<string, unknown> => !!e).slice(0, 6);
       const so = (Array.isArray(ext._so) ? ext._so : []).map((e) => elemento(e, d)).filter((e): e is Record<string, unknown> => !!e).slice(0, 2);
       const rg = ext as unknown as Record<string, unknown>;
+      // nel pannello (la scheda nella metà alta) gli elementi stanno dentro la scheda: parola in alto, oggetto sotto di lei
+      if (ext.fondo.tipo === "pannello") for (const e of el) {
+        if (e.tipo === "parola") e.posto = "alto";
+        if (e.tipo === "oggetto") { e.posizione = "alto"; e.dimensione = Math.min(0.42, Number(e.dimensione ?? 0.36)); }
+      }
       return togliVuoti({ a: ext.a, b: ext.b, perche: ext.perche, scena: rg.scena, set: rg.set, passaggio: rg.passaggio, fondo: ext.fondo, elementi: el.length ? el : undefined, sopra: so.length ? so : undefined }) as unknown as B;
     });
   if (!battute.length) return { piano: null, errori: [...errori, "nessuna battuta valida"] };

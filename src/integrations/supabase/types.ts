@@ -730,6 +730,54 @@ export type Database = {
           },
         ]
       }
+      brand_cliente: {
+        Row: {
+          colore_accento: string | null
+          colore_secondario: string | null
+          colore_sfondo: string | null
+          colore_testo: string | null
+          created_at: string
+          font_testo: string | null
+          font_titoli: string | null
+          handle: string | null
+          id: string
+          logo_path: string | null
+          nome_brand: string | null
+          tono: string | null
+          updated_at: string
+        }
+        Insert: {
+          colore_accento?: string | null
+          colore_secondario?: string | null
+          colore_sfondo?: string | null
+          colore_testo?: string | null
+          created_at?: string
+          font_testo?: string | null
+          font_titoli?: string | null
+          handle?: string | null
+          id: string
+          logo_path?: string | null
+          nome_brand?: string | null
+          tono?: string | null
+          updated_at?: string
+        }
+        Update: {
+          colore_accento?: string | null
+          colore_secondario?: string | null
+          colore_sfondo?: string | null
+          colore_testo?: string | null
+          created_at?: string
+          font_testo?: string | null
+          font_titoli?: string | null
+          handle?: string | null
+          id?: string
+          logo_path?: string | null
+          nome_brand?: string | null
+          tono?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       chiamate: {
         Row: {
           cliente_id: string | null

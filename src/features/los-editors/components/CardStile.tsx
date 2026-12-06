@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "@/features/auth";
+import { brandUsabile, useBrand } from "@/features/brand";
+import { Switch } from "@/shared/components/ui/switch";
 import { toast } from "sonner";
 import { Film, Play, Wand2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
@@ -16,9 +20,32 @@ import { BloccoDaCopiare } from "./BloccoDaCopiare";
  * - Clic sull'anteprima: la scheda completa al centro (cosa fa, formato e durata, cosa serve, la richiesta da copiare).
  * Il metodo dello stile non è qui: resta sul sito e lo applica il regista.
  */
+type Formato = "9:16" | "4:5" | "1:1" | "16:9";
+const FORMATI: { v: Formato; nome: string; w: number; h: number }[] = [
+  { v: "9:16", nome: "Reel, TikTok, Shorts", w: 9, h: 16 },
+  { v: "4:5", nome: "Post Instagram", w: 4, h: 5 },
+  { v: "1:1", nome: "Quadrato", w: 1, h: 1 },
+  { v: "16:9", nome: "YouTube orizzontale", w: 16, h: 9 },
+];
+
 export function CardStile({ stile }: { stile: StileLos }) {
   const [aperta, setAperta] = useState(false);
-  const richiesta = `${stile.richiesta}[il testo o la cartella del video]`;
+  // «Usa il tuo kit brand» (05/12/2026): la scelta resta per questo stile su questo computer
+  const { utente } = useAuth();
+  const brand = useBrand(utente?.id);
+  const haBrand = brandUsabile(brand.data);
+  const chiave = `los-brand:${stile.slug}`;
+  const [conBrand, setConBrand] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(chiave) === "1");
+  const usaBrand = conBrand && haBrand;
+  const cambiaBrand = (v: boolean) => { setConBrand(v); try { window.localStorage.setItem(chiave, v ? "1" : "0"); } catch { /* niente */ } };
+  // formato del video (05/12/2026, Wesley: «una finestrella per selezionare il formato… poi lo stile si adatta»)
+  const chiaveFormato = `los-formato:${stile.slug}`;
+  const [formato, setFormato] = useState<Formato>(() => {
+    const v = typeof window !== "undefined" ? window.localStorage.getItem(chiaveFormato) : null;
+    return FORMATI.some((f) => f.v === v) ? (v as Formato) : "9:16";
+  });
+  const cambiaFormato = (v: Formato) => { setFormato(v); try { window.localStorage.setItem(chiaveFormato, v); } catch { /* niente */ } };
+  const richiesta = `${stile.richiesta}[il testo o la cartella del video]${usaBrand ? " — con il mio kit brand" : ""}${formato !== "9:16" ? ` — formato ${formato}` : ""}`;
 
   async function usaStile() {
     try {
@@ -61,8 +88,11 @@ export function CardStile({ stile }: { stile: StileLos }) {
       <Dialog open={aperta} onOpenChange={setAperta}>
         <DialogContent className="sm:max-w-[760px] sm:p-0">
           <div className="grid gap-0 sm:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
-            <div className="hidden overflow-hidden bg-black sm:block sm:rounded-l-xl">
-              <Anteprima stile={stile} riempi />
+            {/* l'anteprima resta in 9:16 (Wesley, 05/12/2026): sta in alto nella colonna, su un fondo neutro */}
+            <div className="hidden bg-muted/60 p-4 sm:block sm:rounded-l-xl">
+              <div className="sticky top-0 overflow-hidden rounded-lg bg-black shadow-sm">
+                <Anteprima stile={stile} />
+              </div>
             </div>
             <div className="grid min-w-0 content-start gap-4 sm:p-6">
               <div className="grid gap-1.5">
@@ -91,6 +121,36 @@ export function CardStile({ stile }: { stile: StileLos }) {
                   </ul>
                 </div>
               ) : null}
+              <div className="grid gap-2 rounded-md border border-line px-3 py-2.5">
+                <p className="text-sm font-medium" id={`formato-${stile.slug}`}>Formato</p>
+                <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-labelledby={`formato-${stile.slug}`}>
+                  {FORMATI.map((f) => {
+                    const on = formato === f.v;
+                    const k = 26 / Math.max(f.w, f.h);
+                    return (
+                      <button key={f.v} type="button" role="radio" aria-checked={on} title={f.nome} onClick={() => cambiaFormato(f.v)}
+                        className={`grid justify-items-center gap-1.5 rounded-md border px-1 py-2 text-[12px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? "border-foreground bg-foreground text-background" : "border-line text-muted-foreground hover:text-foreground"}`}>
+                        <span className="grid h-7 place-items-center" aria-hidden>
+                          <span className={`block rounded-[3px] border-2 ${on ? "border-background" : "border-current"}`} style={{ width: f.w * k, height: f.h * k }} />
+                        </span>
+                        {f.v}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[12px] text-muted-foreground">{FORMATI.find((f) => f.v === formato)?.nome}: lo stile si adatta (scritte, scheda e immagini si ridispongono).</p>
+              </div>
+              <div className="flex items-start justify-between gap-3 rounded-md border border-line px-3 py-2.5">
+                <div className="grid gap-0.5">
+                  <label htmlFor={`brand-${stile.slug}`} className="text-sm font-medium">Usa il tuo kit brand</label>
+                  <p className="text-[12.5px] leading-snug text-muted-foreground">
+                    {haBrand
+                      ? "Colori, font e profilo del tuo brand al posto di quelli dello stile: la struttura resta dello stile."
+                      : <>Prima crea il tuo brand in <Link to="/area/cervello/brand" className="underline underline-offset-2">Fondamenta → Brand</Link>.</>}
+                  </p>
+                </div>
+                <Switch id={`brand-${stile.slug}`} checked={usaBrand} disabled={!haBrand} onCheckedChange={cambiaBrand} />
+              </div>
               <div className="grid gap-1.5">
                 <p className="text-sm font-medium">Da chiedere al tuo Claude</p>
                 <BloccoDaCopiare testo={richiesta} etichetta="Usa stile" />
