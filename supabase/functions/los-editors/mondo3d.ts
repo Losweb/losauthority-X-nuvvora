@@ -208,10 +208,22 @@ function sistemaTempi(azioni: Azione[], oggetti: { id: string; tipo: string; pos
     }
     const ultima = [...az].reverse().find((x) => x.fa !== "sparisce");
     if (!ultima) continue;
-    const confine = scene.find((x) => x.a >= ultima.t + 6)?.a;
-    if (confine === undefined) continue;
     const via = az.find((x) => x.fa === "sparisce" && x.t > ultima.t);
-    if (via && via.t <= confine + 0.01) continue;
+    // se la camera torna sul suo posto dopo l'azione (es. «si torna sul logo»), resta fino alla fine di quella scena
+    // (prova del 06/12: il portatile spariva proprio all'inizio della scena che lo mostrava di nuovo)
+    const suo = POSTI[o.posto ?? ""]?.inquadratura;
+    // solo i ritorni a catena (ognuno entro 6 s dal precedente): una scena del tavolo 20 s dopo è per un altro oggetto
+    let ritorno: { a: number; inquadratura: string } | undefined, appiglio = ultima.t;
+    for (let i = 0; i + 1 < scene.length; i++) {
+      const x = scene[i];
+      if (x.inquadratura !== suo || x.a <= ultima.t) continue;
+      if (x.a > appiglio + 6 || x.a > (via?.t ?? Infinity) + 0.05) break;
+      ritorno = x; appiglio = x.a;
+    }
+    const fine = ritorno ? scene[scene.indexOf(ritorno) + 1].a : undefined;
+    const confine = fine !== undefined ? scene.find((x) => x.a >= Math.max(fine, ultima.t + 1.5))?.a : scene.find((x) => x.a >= ultima.t + 6)?.a;
+    if (confine === undefined) continue;
+    if (via && via.t <= confine + 0.01 && (fine === undefined || via.t >= fine - 0.01)) continue;
     if (via) via.t = confine; else azioni.push({ t: confine, cosa: o.id, fa: "sparisce" });
   }
   // al massimo due oggetti posati nello stesso posto (metodo §4): quando ne entra un terzo, il più vecchio va via
