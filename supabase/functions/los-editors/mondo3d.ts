@@ -91,7 +91,7 @@ Contratto:
 - ogni azione cade sul secondo in cui la voce dice la parola (guarda <parole>), al massimo 0,2 s prima; l'azione dell'oggetto è il senso della frase.
 - gli oggetti posati si vedono solo dall'inquadratura del loro posto (o da una che lo comprende): mettili dove la camera andrà.
 - SI DEVE CAPIRE ANCHE SENZA AUDIO: chi guarda col volume spento deve capire cosa succede. Ogni oggetto deve dire da solo cosa rappresenta: un prezzo, un'offerta, un nome stanno SCRITTI sull'oggetto («testo» di cartellino, cartello, telefono, laptop); niente oggetti vuoti o simbolici che si capiscono solo sentendo la frase.
-- titoli: solo il nome dell'elemento importante (es. «I FORNELLI», «20.000 $»), uno per volta, 0,6–3 s, attaccato all'oggetto; i sottotitoli della voce li mette il motore da solo.
+- titoli: solo il nome dell'elemento importante (es. «I FORNELLI», «100 ORE»), uno per volta, 0,6–3 s, attaccato all'oggetto; mai la stessa scritta che l'oggetto ha già (un cartellino «20.000 $» non vuole il titolo «20.000 $»); i sottotitoli della voce li mette il motore da solo.
 - al massimo 12 oggetti posati e 40 azioni.
 
 INQUADRATURE:
@@ -159,10 +159,48 @@ export function validaMondo(grezzo: unknown, durata: number): { piano: Obj | nul
       return da !== undefined && a !== undefined && a - da >= 0.4 && testo && ancore.has(su) ? { da, a: Math.min(a, da + 3.5), testo, su } : null; })
     .filter((x): x is { da: number; a: number; testo: string; su: string } => !!x)
     .sort((x, y) => x.da - y.da);
+  // un titolo uguale alla scritta del suo oggetto è un doppione (prova del 06/12: «20.000 $» due volte)
+  const scritta = new Map(oggetti.map((x) => [x.id, x.testo ?? ""]));
+  for (let i = titoli.length - 1; i >= 0; i--) if (scritta.get(titoli[i].su) === titoli[i].testo) titoli.splice(i, 1);
   for (let i = 0; i < titoli.length - 1; i++) if (titoli[i].a > titoli[i + 1].da) titoli[i].a = titoli[i + 1].da;
   if (!azioni.length) errori.push("nessuna azione valida: ogni frase importante deve far fare qualcosa a un oggetto del catalogo");
   if (errori.length) return { piano: null, errori };
+  sistemaTempi(azioni as Azione[], oggetti, scene);
   return { piano: { motore: "mondo3d", mondo: "casa", scene, oggetti, azioni, titoli: titoli.filter((x) => x.a - x.da >= 0.4) }, errori: [] };
+}
+
+type Azione = { t: number; cosa: string; fa: string; dove?: string };
+/**
+ * Due correzioni ai tempi che il regista sbaglia spesso (prova del 06/12/2026 su prova-mondo3d):
+ * - un oggetto posato che ha finito il suo lavoro resta in giro fino a una «pulizia» finale (lo spruzzino da 13 s a 46 s,
+ *   la sveglia accanto al portatile di un'altra frase): fermo da 6 s, sparisce al primo cambio di scena;
+ * - il popup del profilo arrivava 0,2 s prima di «segui», e il tasto blu non si vedeva: appare almeno 2,5 s prima.
+ */
+function sistemaTempi(azioni: Azione[], oggetti: { id: string; tipo: string }[], scene: { a: number; inquadratura: string }[]) {
+  for (const o of oggetti) {
+    const az = azioni.filter((x) => x.cosa === o.id).sort((x, y) => x.t - y.t);
+    if (o.tipo === "profilo") {
+      const segui = az.find((x) => x.fa === "segui"), appare = az.find((x) => x.fa === "appare");
+      if (segui && appare && appare.t > segui.t - 2.5) {
+        // non prima della scena di «segui», o di quella prima se anche lei guarda l'isola da fuori: da un'altra camera
+        // (il giardino) il popup in aria esce tagliato
+        const fuori = (x?: { inquadratura: string }) => x?.inquadratura === "isola" || x?.inquadratura === "isola_vicina";
+        let k = scene.findIndex((x, i) => segui.t >= x.a && (i + 1 >= scene.length || segui.t < scene[i + 1].a));
+        if (k > 0 && fuori(scene[k]) && fuori(scene[k - 1])) k--;
+        const minimo = k >= 0 ? scene[k].a + 0.1 : 0;
+        appare.t = Math.min(appare.t, Math.max(minimo, Math.round((segui.t - 2.5) * 100) / 100));
+      }
+      continue;
+    }
+    const ultima = [...az].reverse().find((x) => x.fa !== "sparisce");
+    if (!ultima) continue;
+    const confine = scene.find((x) => x.a >= ultima.t + 6)?.a;
+    if (confine === undefined) continue;
+    const via = az.find((x) => x.fa === "sparisce" && x.t > ultima.t);
+    if (via && via.t <= confine + 0.01) continue;
+    if (via) via.t = confine; else azioni.push({ t: confine, cosa: o.id, fa: "sparisce" });
+  }
+  azioni.sort((x, y) => x.t - y.t);
 }
 
 export function testiMondo(piano: Obj): string[] {
