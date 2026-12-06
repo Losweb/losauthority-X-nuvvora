@@ -51,7 +51,7 @@ export const DA_POSARE: Record<string, { azioni: string[]; descr: string }> = {
   banconote: { azioni: ["appare", "cade", "sparisce"], descr: "un mazzetto di banconote" },
   cartellino: { azioni: ["appare", "oscilla", "sparisce"], descr: "il cartellino del prezzo appeso a un filo, con la cifra scritta sopra («testo», es. «20.000 $»)" },
   telefono: { azioni: ["appare", "accendi", "sparisce"], descr: "uno smartphone in piedi sul suo supporto: «accendi» = lo schermo si illumina e mostra il «testo» (es. «PRENOTA»)" },
-  laptop: { azioni: ["appare", "apri", "sparisce"], descr: "un portatile: «apri» = lo schermo si alza, si accende e mostra il «testo» (es. «IL LOGO»)" },
+  laptop: { azioni: ["appare", "apri", "sparisce"], descr: "un portatile: «apri» = lo schermo si alza, si accende e mostra il «testo» (es. «IL SITO») o il «disegno» (es. il logo)" },
   cartello: { azioni: ["appare", "cade", "sparisce"], descr: "un cartello di legno su un palo con una scritta grande («testo», es. «OFFERTA», «1.000 €»); «cade» quando c'è già = si ribalta a terra (scartato)" },
   pacco: { azioni: ["appare", "apri", "sparisce"], descr: "un pacco: «apri» = le alette si aprono (consegna, prodotto, sorpresa)" },
   grafico: { azioni: ["appare", "cresce", "sparisce"], descr: "un grafico a tre barre: «cresce» = le barre salgono (risultati, crescita)" },
@@ -76,6 +76,15 @@ export const POSTI: Record<string, { descr: string; inquadratura: string }> = {
 /** Gli oggetti che mostrano una scritta: senza «testo» non si capiscono senza audio. */
 const CON_TESTO = ["cartellino", "telefono", "laptop", "cartello", "profilo"];
 
+/** I disegni che laptop, telefono, cartello e cartellino sanno mostrare, al posto della scritta o accanto (Wesley,
+ *  06/12/2026: «al posto della scritta "logo" poteva fare il logo»; nel confronto, ogni prezzo con la sua versione).
+ *  Copia in los-video `src/mondo3d/catalogo.ts` (DISEGNI): vanno tenute uguali. */
+export const DISEGNI: Record<string, string> = {
+  logo_semplice: "un logo fatto in fretta: colori che litigano, ombra nera, forme storte (il logo economico, la prima versione)",
+  logo_curato: "un logo professionale: quadrato scuro, anello e foglia dorati, pulito (il logo fatto bene, la versione più bella)",
+};
+const CON_DISEGNO = ["cartellino", "telefono", "laptop", "cartello"];
+
 const elenco = (o: Record<string, { descr: string }>, extra?: (k: string) => string) =>
   Object.entries(o).map(([k, v]) => `- ${k}: ${v.descr}${extra ? extra(k) : ""}`).join("\n");
 
@@ -83,7 +92,7 @@ export function formaMondo(durata: number): string {
   return `FORMA DEL PIANO (motore «mondo 3D in miniatura»: un plastico 3D su un'isola che galleggia, una casetta a spaccato con soggiorno e cucina, due omini in tuta blu). Il video dura ${durata} s.
 Rispondi SOLO con JSON:
 {"scene":[{"a":0,"b":<s>,"inquadratura":"<nome>","perche":"<cosa si vede e perché, max 100>"},…],
- "oggetti":[{"id":"<nome breve, es. soldi>","tipo":"<tipo da posare>","posto":"<posto>","testo":"<solo per cartellino, telefono, laptop, cartello: la scritta sull'oggetto, MAIUSCOLO, max 14; per profilo: l'@ del profilo>"},…],
+ "oggetti":[{"id":"<nome breve, es. soldi>","tipo":"<tipo da posare>","posto":"<posto>","testo":"<solo per cartellino, telefono, laptop, cartello: la scritta sull'oggetto, MAIUSCOLO, max 14; per profilo: l'@ del profilo>","disegno":"<facoltativo, solo per cartellino, telefono, laptop, cartello: un nome da DISEGNI>"},…],
  "azioni":[{"t":<secondo del video>,"cosa":"<oggetto del mondo o id di un oggetto posato>","fa":"<azione>","dove":"<posto, solo con «va»>"},…],
  "titoli":[{"da":<s>,"a":<s>,"testo":"<il NOME dell'elemento, MAIUSCOLO, max 16>","su":"<oggetto, id o posto a cui si attacca>"},…]}
 Contratto:
@@ -91,6 +100,7 @@ Contratto:
 - ogni azione cade sul secondo in cui la voce dice la parola (guarda <parole>), al massimo 0,2 s prima; l'azione dell'oggetto è il senso della frase.
 - gli oggetti posati si vedono solo dall'inquadratura del loro posto (o da una che lo comprende): mettili dove la camera andrà.
 - SI DEVE CAPIRE ANCHE SENZA AUDIO: chi guarda col volume spento deve capire cosa succede. Ogni oggetto deve dire da solo cosa rappresenta: un prezzo, un'offerta, un nome stanno SCRITTI sull'oggetto («testo» di cartellino, cartello, telefono, laptop); niente oggetti vuoti o simbolici che si capiscono solo sentendo la frase.
+- MOSTRA LA COSA, NON LA SUA PAROLA: se la frase parla di una cosa che si può disegnare (un logo), l'oggetto mostra la cosa («disegno»), non la parola «LOGO». In un confronto ogni opzione mostra cosa compri: il prezzo basso accanto alla versione semplice, il prezzo alto accanto a quella curata (cartello con «testo» = il prezzo e «disegno» = la sua versione). Chi guarda senza audio deve capire perché uno costa di più.
 - titoli: solo il nome dell'elemento importante (es. «I FORNELLI», «100 ORE»), uno per volta, 0,6–3 s, attaccato all'oggetto; mai la stessa scritta che l'oggetto ha già (un cartellino «20.000 $» non vuole il titolo «20.000 $»); i sottotitoli della voce li mette il motore da solo.
 - al massimo 12 oggetti posati e 40 azioni.
 
@@ -102,6 +112,9 @@ ${elenco(OGGETTI, (k) => ` — azioni: ${OGGETTI[k].azioni.join(", ")}`)}
 
 OGGETTI DA POSARE (campo «tipo») e le loro azioni:
 ${elenco(DA_POSARE, (k) => ` — azioni: ${DA_POSARE[k].azioni.join(", ")}`)}
+
+DISEGNI (campo «disegno»):
+${elenco(Object.fromEntries(Object.entries(DISEGNI).map(([k, v]) => [k, { descr: v }])))}
 
 POSTI:
 ${elenco(POSTI, (k) => ` (si vede da «${POSTI[k].inquadratura}»)`)}`;
@@ -134,14 +147,15 @@ export function validaMondo(grezzo: unknown, durata: number): { piano: Obj | nul
     .map((x) => { const r = (x ?? {}) as Obj; const id = str(r.id, 24).toLowerCase().replace(/[^a-z0-9_]/g, ""); const tipo = str(r.tipo, 20); const posto = str(r.posto, 20);
       const testo = tipo === "profilo" ? (() => { const h = str(r.testo, 31).replace(/\s+/g, "").toLowerCase(); return h ? (h.startsWith("@") ? h : "@" + h) : ""; })()
         : CON_TESTO.includes(tipo) ? str(r.testo, 14).toUpperCase() : "";
-      return id && DA_POSARE[tipo] && POSTI[posto] && !OGGETTI[id] ? { id, tipo, posto, ...(testo ? { testo } : {}) } : null; })
-    .filter((x): x is { id: string; tipo: string; posto: string; testo?: string } => !!x)
+      const disegno = CON_DISEGNO.includes(tipo) && DISEGNI[str(r.disegno, 24)] ? str(r.disegno, 24) : "";
+      return id && DA_POSARE[tipo] && POSTI[posto] && !OGGETTI[id] ? { id, tipo, posto, ...(testo ? { testo } : {}), ...(disegno ? { disegno } : {}) } : null; })
+    .filter((x): x is { id: string; tipo: string; posto: string; testo?: string; disegno?: string } => !!x)
     .filter((x, i, arr) => arr.findIndex((y) => y.id === x.id) === i)
     // il prompt chiede 12 oggetti e 40 azioni, ma un ritocco ne aggiunge a un piano già pieno: qui solo un tetto largo
     // (prima .slice(0, 12/40) tagliava in silenzio l'oggetto nuovo e l'ultima azione, il «segui» del profilo)
     .slice(0, 20);
-  const muti = oggetti.filter((x) => (x.tipo === "cartellino" || x.tipo === "cartello" || x.tipo === "profilo") && !x.testo).map((x) => x.id);
-  if (muti.length) errori.push(`${muti.join(", ")}: un cartellino o un cartello senza «testo» non si capisce senza audio, scrivi la cifra o la parola`);
+  const muti = oggetti.filter((x) => (x.tipo === "cartellino" || x.tipo === "cartello" || x.tipo === "profilo") && !x.testo && !x.disegno).map((x) => x.id);
+  if (muti.length) errori.push(`${muti.join(", ")}: un cartellino o un cartello senza «testo» né «disegno» non si capisce senza audio, scrivi la cifra o la parola`);
   const tipoDi = new Map(oggetti.map((x) => [x.id, x.tipo]));
   const azioni = (Array.isArray(o.azioni) ? o.azioni : [])
     .map((x) => { const r = (x ?? {}) as Obj; const t = num(r.t, 0, durata); const cosa = str(r.cosa, 24).toLowerCase(); const fa = str(r.fa, 16); const dove = str(r.dove, 20);
@@ -366,7 +380,7 @@ ${l.storia.map((x) => `- ${x}`).join("\n")}
 
 COSA FAI
 - Rifai SOLO il tratto da ${l.A} s a ${l.B} s: le scene nuove coprono esattamente quel tratto (la prima parte a ${l.A}, l'ultima finisce a ${l.B}); le azioni e i titoli del tratto sono quelli che scrivi tu (t e da dentro il tratto). Quello che c'è prima e dopo resta com'è: lega il tratto alla scena prima e a quella dopo.
-- Puoi aggiungere oggetti posati nuovi (con un id nuovo) o cambiare posto o testo di uno che c'è (stesso id, stesso tipo: mai trasformare un oggetto che c'è in un altro).
+- Puoi aggiungere oggetti posati nuovi (con un id nuovo) o cambiare posto, testo o disegno di uno che c'è (stesso id, stesso tipo: mai trasformare un oggetto che c'è in un altro).
 - Oggetti posati ancora in scena all'inizio del tratto: ${inScena.length ? inScena.join(", ") : "nessuno"}. Quelli che nel tratto non servono più: dagli «sparisce», così non coprono quelli nuovi.
 - Segui la richiesta alla lettera dove è chiara; dove è vaga («più chiaro», «più movimento») scegli tu come farlo dentro lo stile e il catalogo.
 - I tempi sono secondi del video; l'azione cade sulla parola che la nomina.
