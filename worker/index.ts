@@ -6,7 +6,7 @@ import { gestisciCorpo, type Sessione } from "./mcp/protocollo";
 const RUOLI_TEAM = ["admin", "staff", "staff_fatture"];
 
 /**
- * Worker del sito (upscales.wesleycaicedo.com). Tutto il resto lo servono gli static assets
+ * Worker del sito (upscale.wesleycaicedo.com; risponde anche il vecchio upscales.wesleycaicedo.com). Tutto il resto lo servono gli static assets
  * (SPA, wrangler.jsonc); qui passano solo le rotte in `assets.run_worker_first`:
  *   /mcp                                   → server MCP del Workflow (Claude del cliente)
  *   /.well-known/oauth-protected-resource  → dove Claude scopre il server OAuth (Supabase Auth)

@@ -77,12 +77,12 @@ Il token OAuth ha di suo gli stessi permessi di una sessione; lo si limita ricon
 ## Impostazioni di Supabase (dashboard)
 
 Authentication → **OAuth Server**: abilitato, *Authorization Path* `/oauth/consent`, **Allow Dynamic OAuth Apps**
-attivo. Authentication → URL Configuration: *Site URL* `https://upscales.wesleycaicedo.com` (la pagina di consenso
+attivo. Authentication → URL Configuration: *Site URL* `https://upscale.wesleycaicedo.com` (la pagina di consenso
 è Site URL + path). Le app registrate da Claude si vedono in Authentication → OAuth Apps.
 
 ## Provare
 
-- Senza token: `curl -i -X POST https://upscales.wesleycaicedo.com/mcp` → 401 con `WWW-Authenticate: Bearer resource_metadata=…`.
-- Metadati: `https://upscales.wesleycaicedo.com/.well-known/oauth-protected-resource/mcp`.
+- Senza token: `curl -i -X POST https://upscale.wesleycaicedo.com/mcp` → 401 con `WWW-Authenticate: Bearer resource_metadata=…`.
+- Metadati: `https://upscale.wesleycaicedo.com/.well-known/oauth-protected-resource/mcp`.
 - Server OAuth: `https://tcvftvvbheacsjbadtfg.supabase.co/.well-known/oauth-authorization-server/auth/v1`.
-- Claude Code: `claude mcp add --transport http workflow-wesley https://upscales.wesleycaicedo.com/mcp`, poi `/mcp`.
+- Claude Code: `claude mcp add --transport http workflow-wesley https://upscale.wesleycaicedo.com/mcp`, poi `/mcp`.
