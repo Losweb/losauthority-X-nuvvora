@@ -176,7 +176,7 @@ type Azione = { t: number; cosa: string; fa: string; dove?: string };
  *   la sveglia accanto al portatile di un'altra frase): fermo da 6 s, sparisce al primo cambio di scena;
  * - il popup del profilo arrivava 0,2 s prima di «segui», e il tasto blu non si vedeva: appare almeno 2,5 s prima.
  */
-function sistemaTempi(azioni: Azione[], oggetti: { id: string; tipo: string }[], scene: { a: number; inquadratura: string }[]) {
+function sistemaTempi(azioni: Azione[], oggetti: { id: string; tipo: string; posto?: string }[], scene: { a: number; inquadratura: string }[]) {
   for (const o of oggetti) {
     const az = azioni.filter((x) => x.cosa === o.id).sort((x, y) => x.t - y.t);
     if (o.tipo === "profilo") {
@@ -199,6 +199,25 @@ function sistemaTempi(azioni: Azione[], oggetti: { id: string; tipo: string }[],
     const via = az.find((x) => x.fa === "sparisce" && x.t > ultima.t);
     if (via && via.t <= confine + 0.01) continue;
     if (via) via.t = confine; else azioni.push({ t: confine, cosa: o.id, fa: "sparisce" });
+  }
+  // al massimo due oggetti posati nello stesso posto (metodo §4): quando ne entra un terzo, il più vecchio va via
+  const tratto = (id: string) => {
+    const az = azioni.filter((x) => x.cosa === id).sort((x, y) => x.t - y.t);
+    const via = az.find((x) => x.fa === "sparisce");
+    return { da: az[0]?.t ?? 0, a: via?.t ?? Infinity, ultima: Math.max(...az.filter((x) => x.fa !== "sparisce").map((x) => x.t), -1), via };
+  };
+  for (const posto of new Set(oggetti.map((o) => o.posto))) {
+    if (!posto || posto === "sopra_casa") continue;
+    const qui = oggetti.filter((o) => o.posto === posto).map((o) => ({ id: o.id, ...tratto(o.id) })).sort((x, y) => x.da - y.da);
+    for (const nuovo of qui) {
+      const accesi = qui.filter((x) => x.id !== nuovo.id && x.da <= nuovo.da && x.a > nuovo.da).sort((x, y) => x.da - y.da);
+      if (accesi.length < 2) continue;
+      const vecchio = accesi.find((x) => x.ultima < nuovo.da - 0.3);
+      if (!vecchio) continue;
+      const t = Math.round((nuovo.da - 0.1) * 100) / 100;
+      if (vecchio.via) vecchio.via.t = t; else azioni.push({ t, cosa: vecchio.id, fa: "sparisce" });
+      vecchio.a = t;
+    }
   }
   azioni.sort((x, y) => x.t - y.t);
 }
