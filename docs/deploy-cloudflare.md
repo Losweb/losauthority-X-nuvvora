@@ -6,9 +6,9 @@ El frontend (React + Vite 6) se publica como **Cloudflare Worker con static asse
 
 - Las dos variables públicas (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` = clave **publicable**) están en **`.env.production`**, versionado: no hace falta ponerlas en el panel. Nunca poner ahí claves secretas.
 - `wrangler.jsonc` tiene `build.command = "npm run build"`: `npx wrangler deploy` compila solo antes de publicar, aunque el **Build command** del panel esté vacío (si está puesto, compila dos veces: no pasa nada).
-- Cada push a `main` publica en https://upscales.wesleycaicedo.com (desde el 20/10/2026; repo `Losweb/losauthority-X-nuvvora`).
+- Cada push a `main` publica en https://upscale.wesleycaicedo.com (dominio principal desde el 06/12/2026; el viejo https://upscales.wesleycaicedo.com sigue siendo un custom domain del mismo Worker porque lo usan los conectores «Collega Claude» ya hechos, las PWA instaladas y los links enviados; desde el 20/10/2026; repo `Losweb/losauthority-X-nuvvora`).
 - **No desplegar desde el Mac**: el Worker `losauthority-x-nuvvora` está en la cuenta de Cloudflare conectada al repo, y `wrangler` en el Mac tiene sesión con otra cuenta (la de ignaciojaliff29), donde ese Worker no existe. `npm run deploy` crearía un Worker nuevo en la cuenta equivocada.
-- Para ver si un deploy ya está en línea: `https://upscales.wesleycaicedo.com/version.json` termina con los 7 primeros caracteres del último commit de `main`.
+- Para ver si un deploy ya está en línea: `https://upscale.wesleycaicedo.com/version.json` termina con los 7 primeros caracteres del último commit de `main`.
 
 ## Qué hay en el repo
 
