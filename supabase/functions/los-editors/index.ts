@@ -21,7 +21,9 @@
  *   { azione: "analisi_stato", analisi_id } | { azione: "analisi_elenco" }
  *   interna: { azione: "analisi_continua", analisi_id } con Authorization: Bearer CRON_SECRET (la fase dopo)
  * Immagini generate a crediti (04/12/2026, `genera.ts`), dalla CLI: genera | genera_stato | crediti
- * Limite: 60 chiamate al giorno tra piano e controlla (`los_uso`).
+ * Revisione di un video (05/12/2026, `revisione.ts`), dalla CLI `los revisione`: ritocca | impara | impara_salva |
+ *   video_carica | video_caricato; dalla pagina del sito: video_elenco | video_elimina («I miei video»)
+ * Limite: 60 chiamate al giorno tra piano, controlla, ritocchi e regole (`los_uso`).
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { gestisciErrore, HttpError, json, leggiBody, preflight } from "../_shared/http.ts";
@@ -34,16 +36,17 @@ import { elenco, pubblica, ultimo } from "./documenti.ts";
 import { controlla, faiPiano, listaStili, statoPiano } from "./regista.ts";
 import { avvia, continua, elencoAnalisi, elencoRicette, parti, rifai, segnaRicetta, statoAnalisi } from "./analisi.ts";
 import { genera, saldo, statoGenera } from "./genera.ts";
+import { impara, imparaSalva, ritocca, videoCarica, videoCaricato, videoElenco, videoElimina } from "./revisione.ts";
 
 const LIMITE_GIORNO = 60;
-type Azione = "inizia" | "mestiere" | "documenti" | "pubblica" | "piano" | "stato" | "controlla" | "stili" | "analisi_avvia" | "analisi_parti" | "analisi_stato" | "analisi_elenco" | "analisi_continua" | "analisi_rifai" | "ricette" | "ricetta_fatta" | "genera" | "genera_stato" | "crediti";
-const AZIONI: Azione[] = ["inizia", "mestiere", "documenti", "pubblica", "piano", "stato", "controlla", "stili", "analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco", "analisi_continua", "analisi_rifai", "ricette", "ricetta_fatta", "genera", "genera_stato", "crediti"];
+type Azione = "inizia" | "mestiere" | "documenti" | "pubblica" | "piano" | "stato" | "controlla" | "stili" | "analisi_avvia" | "analisi_parti" | "analisi_stato" | "analisi_elenco" | "analisi_continua" | "analisi_rifai" | "ricette" | "ricetta_fatta" | "genera" | "genera_stato" | "crediti" | "ritocca" | "impara" | "impara_salva" | "video_carica" | "video_caricato" | "video_elenco" | "video_elimina";
+const AZIONI: Azione[] = ["inizia", "mestiere", "documenti", "pubblica", "piano", "stato", "controlla", "stili", "analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco", "analisi_continua", "analisi_rifai", "ricette", "ricetta_fatta", "genera", "genera_stato", "crediti", "ritocca", "impara", "impara_salva", "video_carica", "video_caricato", "video_elenco", "video_elimina"];
 // Le azioni della PAGINA del sito (sessione normale); tutte le altre solo dalla CLI `los`.
-const DAL_SITO: Azione[] = ["analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco", "analisi_rifai"];
+const DAL_SITO: Azione[] = ["analisi_avvia", "analisi_parti", "analisi_stato", "analisi_elenco", "analisi_rifai", "video_elenco", "video_elimina"];
 // Si registrano in `los_uso` solo le chiamate che costano o cambiano qualcosa; le domande di stato no.
 const DA_REGISTRARE: Partial<Record<Azione, string>> = {
   inizia: "inizia", documenti: "documenti", mestiere: "mestiere", pubblica: "pubblica", piano: "piano", controlla: "controlla",
-  analisi_avvia: "analisi",
+  analisi_avvia: "analisi", ritocca: "ritocco", impara: "impara", impara_salva: "impara", video_carica: "video",
 };
 
 async function registra(admin: SupabaseClient, cliente: string, azione: Azione, ok: boolean, dettaglio?: string) {
@@ -54,9 +57,9 @@ async function registra(admin: SupabaseClient, cliente: string, azione: Azione, 
 
 async function controllaLimite(admin: SupabaseClient, cliente: string) {
   const da = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { count, error } = await admin.from("los_uso").select("id", { count: "exact", head: true }).eq("cliente_id", cliente).in("azione", ["piano", "controlla"]).gte("created_at", da);
+  const { count, error } = await admin.from("los_uso").select("id", { count: "exact", head: true }).eq("cliente_id", cliente).in("azione", ["piano", "controlla", "ritocco", "impara"]).gte("created_at", da);
   if (error) throw new Error(`los_uso: ${error.message}`);
-  if ((count ?? 0) >= LIMITE_GIORNO) throw new HttpError(429, `Limite di ${LIMITE_GIORNO} piani e controlli in 24 ore raggiunto.`);
+  if ((count ?? 0) >= LIMITE_GIORNO) throw new HttpError(429, `Limite di ${LIMITE_GIORNO} piani, controlli e ritocchi in 24 ore raggiunto.`);
 }
 
 Deno.serve(async (req) => {
@@ -105,6 +108,20 @@ Deno.serve(async (req) => {
       out = await statoGenera(admin, cliente, b);
     } else if (azione === "crediti") {
       out = { saldo: await saldo(admin, cliente) };
+    } else if (azione === "ritocca" || azione === "impara") {
+      if (!HAS_ANTHROPIC) throw new HttpError(503, "Il regista non è configurato (manca la chiave Anthropic).");
+      await controllaLimite(admin, cliente);
+      out = azione === "ritocca" ? await ritocca(admin, cliente, b) : await impara(admin, cliente, b);
+    } else if (azione === "impara_salva") {
+      out = await imparaSalva(admin, cliente, b);
+    } else if (azione === "video_carica") {
+      out = await videoCarica(admin, cliente, b);
+    } else if (azione === "video_caricato") {
+      out = await videoCaricato(admin, cliente, b);
+    } else if (azione === "video_elenco") {
+      out = await videoElenco(admin, cliente);
+    } else if (azione === "video_elimina") {
+      out = await videoElimina(admin, cliente, b);
     } else if (azione === "mestiere") {
       const d = typeof b.slug === "string" ? await ultimo(admin, b.slug) : null;
       if (!d || d.tipo !== "mestiere") throw new HttpError(404, "Documento non trovato o non consultabile.");

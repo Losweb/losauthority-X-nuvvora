@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Lock, Plug } from "lucide-react";
-import { AnalisiRecenti, CardStile, CreaStileDaVideo, type StileLos, useCollegamentoLosEditors, useLosEditorsAperto, useStiliLos } from "@/features/los-editors";
+import { AnalisiRecenti, CardStile, CreaStileDaVideo, IMieiVideo, type StileLos, useCollegamentoLosEditors, useLosEditorsAperto, useStiliLos } from "@/features/los-editors";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { ErroreCaricamento, SkeletonBlocco } from "@/shared/components/layout/StatoCaricamento";
 import { buttonVariants } from "@/shared/components/ui/button";
@@ -21,6 +21,8 @@ const SOTTOTITOLO = "Il tuo Claude Code collegato al sito: monta i video sul tuo
  * «I miei stili» (04/12/2026, Wesley: «la capacità di creare lo stile grazie a un video caricato… l'utente lo carica dal
  * sistema»): il cliente carica il video qui (`CreaStileDaVideo`), il sito fa l'analisi e lo stile diventa una riga di
  * `los_stili` con il suo `cliente_id`.
+ * «I miei video» (05/12/2026, Wesley: «una volta editato il video e soddisfatto il cliente potrà caricarlo nel mio
+ * store»): i video finiti caricati dalla revisione sul PC (`los revisione`), sopra gli stili.
  */
 export default function LosEditorsPage() {
   const { aperto, caricamento } = useLosEditorsAperto();
@@ -73,6 +75,8 @@ function LosEditorsAperto() {
           </Link>
         </section>
       )}
+
+      <IMieiVideo />
 
       <section className="grid gap-5" aria-labelledby="titolo-stili">
         <div className="flex flex-wrap items-end justify-between gap-3">
