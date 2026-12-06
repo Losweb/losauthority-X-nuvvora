@@ -137,7 +137,9 @@ export function validaMondo(grezzo: unknown, durata: number): { piano: Obj | nul
       return id && DA_POSARE[tipo] && POSTI[posto] && !OGGETTI[id] ? { id, tipo, posto, ...(testo ? { testo } : {}) } : null; })
     .filter((x): x is { id: string; tipo: string; posto: string; testo?: string } => !!x)
     .filter((x, i, arr) => arr.findIndex((y) => y.id === x.id) === i)
-    .slice(0, 12);
+    // il prompt chiede 12 oggetti e 40 azioni, ma un ritocco ne aggiunge a un piano già pieno: qui solo un tetto largo
+    // (prima .slice(0, 12/40) tagliava in silenzio l'oggetto nuovo e l'ultima azione, il «segui» del profilo)
+    .slice(0, 20);
   const muti = oggetti.filter((x) => (x.tipo === "cartellino" || x.tipo === "cartello" || x.tipo === "profilo") && !x.testo).map((x) => x.id);
   if (muti.length) errori.push(`${muti.join(", ")}: un cartellino o un cartello senza «testo» non si capisce senza audio, scrivi la cifra o la parola`);
   const tipoDi = new Map(oggetti.map((x) => [x.id, x.tipo]));
@@ -150,7 +152,7 @@ export function validaMondo(grezzo: unknown, durata: number): { piano: Obj | nul
       return { t, cosa, fa, ...(fa === "va" ? { dove } : {}) }; })
     .filter(Boolean)
     .sort((x, y) => (x as { t: number }).t - (y as { t: number }).t)
-    .slice(0, 40);
+    .slice(0, 70);
   const ancore = new Set([...Object.keys(OGGETTI), ...oggetti.map((x) => x.id), ...Object.keys(POSTI)]);
   const titoli = (Array.isArray(o.titoli) ? o.titoli : [])
     .map((x) => { const r = (x ?? {}) as Obj; const da = num(r.da, 0, durata), a = num(r.a, 0, durata); const testo = str(r.testo, 16).toUpperCase(); const su = str(r.su, 24).toLowerCase();
@@ -170,6 +172,14 @@ export function testiMondo(piano: Obj): string[] {
 }
 
 // ---------------------------------------------------------------------------- il piano (in sottofondo, come retention)
+/** L'@ di chi parla per il popup del profilo (Fondamenta → Brand); senza, il regista non usa «profilo». */
+async function handleDi(admin: SupabaseClient, utente: string): Promise<string> {
+  const { data } = await admin.from("brand_cliente").select("handle").eq("id", utente).maybeSingle();
+  const h = ((data as { handle: string | null } | null)?.handle ?? "").trim().replace(/\s+/g, "");
+  return h ? (h.startsWith("@") ? h : "@" + h).toLowerCase().slice(0, 31) : "";
+}
+const rigaProfilo = (handle: string) => handle ? `PROFILO DI CHI PARLA: ${handle} (è il «testo» del popup «profilo»)` : "PROFILO DI CHI PARLA: non lo sappiamo (non usare «profilo»: per l'invito usa un cartello)";
+
 async function metodo(admin: SupabaseClient, slugs: string[]): Promise<Documento[]> {
   const docs: Documento[] = [];
   for (const slug of slugs) {
@@ -188,10 +198,7 @@ export async function faiPianoMondo(admin: SupabaseClient, utente: string, b: Ob
   if (!Number.isFinite(durata) || durata < 5 || durata > 180) throw new HttpError(400, "durata: da 5 a 180 secondi");
   const nota = typeof b.nota === "string" ? b.nota.trim().slice(0, 1000) : "";
   const docs = await metodo(admin, conf.segreti);
-  // l'@ di chi parla per il popup del profilo (Fondamenta → Brand); senza, il regista non usa «profilo»
-  const { data: br } = await admin.from("brand_cliente").select("handle").eq("id", utente).maybeSingle();
-  const h = ((br as { handle: string | null } | null)?.handle ?? "").trim().replace(/\s+/g, "");
-  const handle = h ? (h.startsWith("@") ? h : "@" + h).toLowerCase().slice(0, 31) : "";
+  const handle = await handleDi(admin, utente);
   const { data: riga, error } = await admin.from("los_piani")
     .insert({ cliente_id: utente, stile, progetto, ingresso: { parole: parole.length, durata, nota, motore: "mondo3d", handle: handle || null }, documenti: docs.map((d) => ({ slug: d.slug, versione: d.versione })), modello: MODELLO })
     .select("id").single();
@@ -206,7 +213,7 @@ async function lavoro(admin: SupabaseClient, utente: string, pianoId: string, pr
     const sys = system(`Sei il «regista» di Los-editors, lo strumento di montaggio di Wesley Caicedo: ricevi le parole di un video di sola voce con i loro tempi e ne fai il piano nello stile «${nome}», un mondo 3D in miniatura, applicando il METODO.`, docs);
     const set = impronta(docs.map((d) => d.testo));
     const base = `PROGETTO: ${progetto}
-${nota ? `NOTA DI CHI MONTA: ${nota}\n` : ""}${handle ? `PROFILO DI CHI PARLA: ${handle} (è il «testo» del popup «profilo»)` : "PROFILO DI CHI PARLA: non lo sappiamo (non usare «profilo»: per l'invito usa un cartello)"}
+${nota ? `NOTA DI CHI MONTA: ${nota}\n` : ""}${rigaProfilo(handle)}
 <parole>
 ${paroleInTesto(parole)}
 </parole>
@@ -228,6 +235,136 @@ ${formaMondo(durata)}`;
       correzione = risposta === null ? "nessuna risposta." : trovate.length ? "contiene frasi copiate dal metodo: scrivi tutto con parole tue." : errori.join("; ");
     }
     await admin.from("los_piani").update({ stato: "errore", errore: `piano non valido: ${correzione}`.slice(0, 480) }).eq("id", pianoId);
+  } catch (e) {
+    await admin.from("los_piani").update({ stato: "errore", errore: (e instanceof Error ? e.message : "errore").slice(0, 480) }).eq("id", pianoId);
+  }
+}
+
+
+// ---------------------------------------------------------------------------- ritocco (revisione sul PC del cliente)
+/**
+ * La revisione a parole per il mondo 3D (06/12/2026): il cliente sceglie una o più scene di fila e dice cosa cambiare;
+ * il regista rifà SOLO quel tratto (scene, azioni e titoli che cadono dentro, oggetti nuovi o cambiati) e il resto
+ * resta com'è. Il piano intero ripassa da `validaMondo`; al PC torna il piano intero (scene, oggetti, azioni, titoli).
+ */
+export async function ritoccaMondo(admin: SupabaseClient, utente: string, b: Obj, stile: string, progetto: string, conf: { nome: string; segreti: string[] }) {
+  const piano = (b.piano && typeof b.piano === "object" ? b.piano : null) as Obj | null;
+  if (!piano || JSON.stringify(piano).length > 400_000) throw new HttpError(400, "piano mancante o troppo grande");
+  const scene = Array.isArray(piano.scene) ? (piano.scene as Obj[]) : [];
+  const durata = Number(piano.durata);
+  if (scene.length < 2 || scene.length > 80 || !Number.isFinite(durata) || durata < 5 || durata > 180) throw new HttpError(400, "piano: scene o durata non valide");
+  const da = Number(b.da), a = Number(b.a);
+  if (!Number.isInteger(da) || !Number.isInteger(a) || da < 0 || a < da || a >= scene.length || a - da > 11) throw new HttpError(400, "da/a: le scene da rifare (indici, al massimo 12 di fila)");
+  const richiesta = typeof b.richiesta === "string" ? b.richiesta.trim().slice(0, 1000) : "";
+  if (richiesta.length < 3) throw new HttpError(400, "richiesta: scrivi cosa cambiare");
+  const parole = leggiParole((piano.sottotitoli as Obj | undefined)?.parole ?? b.parole);
+  const storia = (Array.isArray(b.storia) ? b.storia : []).map((x) => (typeof x === "string" ? x.trim().slice(0, 400) : "")).filter(Boolean).slice(-12);
+  const docs = await metodo(admin, conf.segreti);
+  const handle = await handleDi(admin, utente);
+  const A = Number(scene[da].a), B = Number(scene[a].b);
+  const dentro = (t: unknown) => Number(t) >= A - 0.01 && Number(t) < B - 0.01;
+  const prima = { scene: scene.slice(da, a + 1), azioni: ((piano.azioni as Obj[] | undefined) ?? []).filter((x) => dentro(x.t)), titoli: ((piano.titoli as Obj[] | undefined) ?? []).filter((x) => dentro(x.da)) };
+  const { data: riga, error } = await admin.from("los_piani")
+    .insert({ cliente_id: utente, stile, progetto, ingresso: { tipo: "ritocco", motore: "mondo3d", da, a, tempo: [A, B], richiesta, prima }, documenti: docs.map((d) => ({ slug: d.slug, versione: d.versione })), modello: MODELLO })
+    .select("id").single();
+  if (error || !riga) throw new Error(`los_piani insert: ${error?.message}`);
+  const pianoId = (riga as { id: string }).id;
+  inSottofondo(lavoroRitocco(admin, utente, pianoId, { piano, scene, durata, da, a, A, B, richiesta, storia, parole, handle, docs, nome: conf.nome }));
+  return { piano_id: pianoId, stato: "in_corso" };
+}
+
+type LavoroRitocco = { piano: Obj; scene: Obj[]; durata: number; da: number; a: number; A: number; B: number; richiesta: string; storia: string[]; parole: ReturnType<typeof leggiParole>; handle: string; docs: Documento[]; nome: string };
+
+async function lavoroRitocco(admin: SupabaseClient, utente: string, pianoId: string, l: LavoroRitocco) {
+  try {
+    const sys = system(`Sei il «regista» di Los-editors, lo strumento di montaggio di Wesley Caicedo. Hai già fatto il piano di questo video nello stile «${l.nome}», un mondo 3D in miniatura; chi monta lo guarda e ti chiede di cambiare un tratto. Rifai solo quel tratto, applicando il METODO.`, l.docs);
+    const set = impronta(l.docs.map((d) => d.testo));
+    const azioni = (l.piano.azioni as Obj[] | undefined) ?? [];
+    const titoli = (l.piano.titoli as Obj[] | undefined) ?? [];
+    const oggetti = (l.piano.oggetti as Obj[] | undefined) ?? [];
+    const dentro = (t: unknown) => Number(t) >= l.A - 0.01 && Number(t) < l.B - 0.01;
+    // gli oggetti posati visibili quando comincia il tratto: l'ultima loro azione prima del tratto non è «sparisce»
+    const inScena = oggetti.map((o) => String(o.id)).filter((id) => {
+      const prima = azioni.filter((x) => String(x.cosa) === id && Number(x.t) < l.A - 0.01).sort((x, y) => Number(x.t) - Number(y.t));
+      return prima.length > 0 && prima[prima.length - 1].fa !== "sparisce";
+    });
+    const elenco = l.scene.map((x, i) => `[${i}]${i >= l.da && i <= l.a ? " ← DA RIFARE" : ""} ${JSON.stringify(x)}`).join("\n");
+    const base = `${rigaProfilo(l.handle)}
+<parole>
+${paroleInTesto(l.parole)}
+</parole>
+
+IL PIANO DI ADESSO
+scene (numerate):
+${elenco}
+oggetti posati: ${JSON.stringify(oggetti)}
+azioni: ${JSON.stringify(azioni)}
+titoli: ${JSON.stringify(titoli)}
+
+${l.storia.length ? `LE RICHIESTE DI PRIMA su questo video (già fatte: valgono ancora, non disfarle):
+${l.storia.map((x) => `- ${x}`).join("\n")}
+
+` : ""}LA RICHIESTA DI CHI MONTA ADESSO sulle scene da [${l.da}] a [${l.a}] (da ${l.A} s a ${l.B} s), con parole sue:
+«${l.richiesta}»
+
+COSA FAI
+- Rifai SOLO il tratto da ${l.A} s a ${l.B} s: le scene nuove coprono esattamente quel tratto (la prima parte a ${l.A}, l'ultima finisce a ${l.B}); le azioni e i titoli del tratto sono quelli che scrivi tu (t e da dentro il tratto). Quello che c'è prima e dopo resta com'è: lega il tratto alla scena prima e a quella dopo.
+- Puoi aggiungere oggetti posati nuovi (con un id nuovo) o cambiare posto o testo di uno che c'è (stesso id, stesso tipo: mai trasformare un oggetto che c'è in un altro).
+- Oggetti posati ancora in scena all'inizio del tratto: ${inScena.length ? inScena.join(", ") : "nessuno"}. Quelli che nel tratto non servono più: dagli «sparisce», così non coprono quelli nuovi.
+- Segui la richiesta alla lettera dove è chiara; dove è vaga («più chiaro», «più movimento») scegli tu come farlo dentro lo stile e il catalogo.
+- I tempi sono secondi del video; l'azione cade sulla parola che la nomina.
+
+Il catalogo è qui sotto; per questo ritocco la risposta è SOLO:
+{"scene":[ …le scene nuove del tratto… ], "oggetti":[ …solo gli oggetti nuovi o cambiati… ], "azioni":[ …tutte le azioni del tratto… ], "titoli":[ …i titoli del tratto… ], "cambiato":"<una frase semplice: cosa hai cambiato>"}
+
+${formaMondo(l.durata)}`;
+    let correzione = "";
+    for (let tentativo = 1; tentativo <= 2; tentativo++) {
+      const risposta = await streamAnthropicText({
+        system: sys,
+        user: correzione ? `${base}\n\nLa versione precedente non andava: ${correzione}\nRifai il tratto.` : base,
+        maxTokens: 6000, tag: "los-editors:ritocco-mondo3d", utente, model: MODELLO, effort: "medium", timeoutMs: 240_000, riserva: { model: ANTHROPIC_MODEL },
+      });
+      const r = risposta ? (estraiOggetto(risposta) as Obj | null) : null;
+      const nuove = (Array.isArray(r?.scene) ? (r!.scene as Obj[]) : [])
+        .filter((x) => x && typeof x === "object" && Number(x.a) >= l.A - 0.05 && Number(x.a) < l.B - 0.3)
+        .sort((x, y) => Number(x.a) - Number(y.a));
+      if (!nuove.length) { correzione = "nessuna scena nel tratto da rifare."; continue; }
+      nuove[0] = { ...nuove[0], a: l.A };
+      // oggetti: quelli di prima, sostituiti o aggiunti per id. Un id che c'era già non cambia tipo: nella prova del
+      // 06/12 il regista aveva trasformato il portatile «scelte» nel cartello SEGUIMI e la scena del portatile era saltata
+      const perId = new Map(oggetti.map((o) => [String(o.id).toLowerCase(), o]));
+      const riusati: string[] = [];
+      for (const o of (Array.isArray(r?.oggetti) ? (r!.oggetti as Obj[]) : [])) {
+        if (!o || typeof o !== "object" || !o.id) continue;
+        const id = String(o.id).toLowerCase(), prima = perId.get(id);
+        if (prima && String(prima.tipo) !== String(o.tipo)) riusati.push(`«${id}» è un ${prima.tipo}`);
+        perId.set(id, o);
+      }
+      if (riusati.length) { correzione = `hai cambiato tipo a oggetti che ci sono già (${riusati.join(", ")}): un oggetto nuovo ha un id nuovo.`; continue; }
+      const nuoveAzioni = (Array.isArray(r?.azioni) ? (r!.azioni as Obj[]) : []).filter((x) => x && dentro(x.t));
+      // un oggetto che il piano faceva sparire in questo tratto e che il regista non nomina più: resterebbe in scena
+      // fino alla fine (nella prova i cartelli dei loghi accanto a SEGUIMI). Il suo «sparisce» resta.
+      const nominati = new Set(nuoveAzioni.map((x) => String(x.cosa).toLowerCase()));
+      const restano = azioni.filter((x) => dentro(x.t) && x.fa === "sparisce" && !nominati.has(String(x.cosa).toLowerCase()));
+      const tutteAzioni = [...azioni.filter((x) => !dentro(x.t)), ...restano, ...nuoveAzioni];
+      // un oggetto senza nessuna azione resterebbe in scena da 0: fuori
+      const usati = new Set(tutteAzioni.map((x) => String(x.cosa).toLowerCase()));
+      const intero = {
+        scene: [...l.scene.slice(0, l.da), ...nuove, ...l.scene.slice(l.a + 1)],
+        oggetti: [...perId.values()].filter((o) => usati.has(String(o.id).toLowerCase())),
+        azioni: tutteAzioni,
+        titoli: [...titoli.filter((x) => !dentro(x.da)), ...(Array.isArray(r?.titoli) ? (r!.titoli as Obj[]) : []).filter((x) => x && dentro(x.da))],
+      };
+      const { piano: valido, errori } = validaMondo(intero, l.durata);
+      if (!valido) { correzione = errori.join("; "); continue; }
+      const cambiato = typeof r?.cambiato === "string" ? r.cambiato.trim().slice(0, 300) : "";
+      const tratto = (valido.scene as Obj[]).filter((x) => dentro(x.a));
+      if (fughe([...testiMondo({ scene: tratto }), cambiato], set).length) { correzione = "contiene frasi copiate dal metodo: scrivi tutto con parole tue."; continue; }
+      await admin.from("los_piani").update({ piano: { ...valido, cambiato, da: l.da, a: l.a, tempo: [l.A, l.B] }, stato: "pronto" }).eq("id", pianoId);
+      return;
+    }
+    await admin.from("los_piani").update({ stato: "errore", errore: `ritocco non valido: ${correzione}`.slice(0, 480) }).eq("id", pianoId);
   } catch (e) {
     await admin.from("los_piani").update({ stato: "errore", errore: (e instanceof Error ? e.message : "errore").slice(0, 480) }).eq("id", pianoId);
   }

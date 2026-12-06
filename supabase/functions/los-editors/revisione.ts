@@ -25,6 +25,7 @@ import { ultimo, type Documento } from "./documenti.ts";
 import { risolviStile, system } from "./regista.ts";
 import { formaRetention, leggiParole, paroleInTesto, testiRetention, validaRetention } from "./retention.ts";
 import { fughe, impronta } from "./fuga.ts";
+import { ritoccaMondo } from "./mondo3d.ts";
 
 const MODELLO = Deno.env.get("LOS_EDITORS_MODEL") || "claude-opus-5-5";
 const PROGETTO = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -72,7 +73,8 @@ export async function ritocca(admin: SupabaseClient, utente: string, b: Obj) {
   const stile = testo(b.stile, 61);
   const progetto = progettoDi(b.progetto);
   const conf = await risolviStile(admin, utente, stile);
-  if (conf.motore !== "retention") throw new HttpError(400, "La revisione è per i video (stili a motore retention).");
+  if (conf.motore === "mondo3d") return await ritoccaMondo(admin, utente, b, stile, progetto, conf);
+  if (conf.motore !== "retention") throw new HttpError(400, "La revisione è per i video (stili a motore retention o mondo 3D).");
   const piano = (b.piano && typeof b.piano === "object" ? b.piano : null) as Obj | null;
   if (!piano || JSON.stringify(piano).length > 400_000) throw new HttpError(400, "piano mancante o troppo grande");
   const battute = Array.isArray(piano.battute) ? (piano.battute as Obj[]) : [];
