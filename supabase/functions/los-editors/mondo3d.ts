@@ -343,7 +343,7 @@ ${formaMondo(durata)}`;
       const risposta = await streamAnthropicText({
         system: sys,
         user: correzione ? `${base}\n\nLa versione precedente non andava: ${correzione}\nRifalla tutta.` : base,
-        maxTokens: 12000, tag: "los-editors:piano-mondo3d", utente, model: MODELLO, effort: "medium", timeoutMs: 300_000, riserva: { model: ANTHROPIC_MODEL },
+        maxTokens: 24000, tag: "los-editors:piano-mondo3d", utente, model: MODELLO, effort: "medium", timeoutMs: 300_000, riserva: { model: ANTHROPIC_MODEL },
       });
       const { piano, errori, avvisi } = validaMondo(risposta ? estraiOggetto(risposta) : null, durata);
       const trovate = piano ? fughe(testiMondo(piano), set) : [];
