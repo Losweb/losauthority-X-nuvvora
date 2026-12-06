@@ -10,6 +10,7 @@ import { ultimo, type Documento } from "./documenti.ts";
 import { FORMA, leggiMateriali, testiDi, validaCarosello } from "./carosello.ts";
 import { formaRetention, leggiParole, paroleInTesto, testiRetention, validaPermessi, validaRetention, type Permessi } from "./retention.ts";
 import { fughe, impronta } from "./fuga.ts";
+import { faiPianoMondo } from "./mondo3d.ts";
 import { estraiOggetto } from "../_shared/json.ts";
 import { inSottofondo } from "../_shared/fondamenta-cliente.ts";
 
@@ -18,10 +19,14 @@ const MODELLO = Deno.env.get("LOS_EDITORS_MODEL") || "claude-opus-5-5";
 export const STILI: Record<string, { segreti: string[] }> = {
   carosello: { segreti: ["stile/carosello"] },
   retention: { segreti: ["logica", "stile/retention"] },
+  // il mondo 3D in miniatura (06/12/2026): sola voce, un plastico 3D dove gli oggetti fanno la frase (motore mondo3d)
+  "mondo-3d": { segreti: ["logica", "stile/mondo-3d"] },
 };
+/** Il motore di uno stile di Wesley. */
+const motoreDi = (slug: string): Conf["motore"] => (slug === "carosello" ? "carosello" : slug === "mondo-3d" ? "mondo3d" : "retention");
 const PROGETTO = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-type Conf = { motore: "carosello" | "retention"; nome: string; segreti: string[]; aspetto?: Record<string, unknown>; permessi?: Permessi | null };
+type Conf = { motore: "carosello" | "retention" | "mondo3d"; nome: string; segreti: string[]; aspetto?: Record<string, unknown>; permessi?: Permessi | null };
 
 /**
  * Lo stile chiesto: uno di Wesley (`STILI`) o uno del cliente creato da un video (`los_stili` con `cliente_id`,
@@ -29,7 +34,7 @@ type Conf = { motore: "carosello" | "retention"; nome: string; segreti: string[]
  */
 export async function risolviStile(admin: SupabaseClient, utente: string, stile: string): Promise<Conf> {
   const base = STILI[stile];
-  if (base) return { motore: stile === "carosello" ? "carosello" : "retention", nome: stile, segreti: base.segreti };
+  if (base) return { motore: motoreDi(stile), nome: stile, segreti: base.segreti };
   if (/^[a-z0-9][a-z0-9-]{1,60}$/.test(stile)) {
     const { data, error } = await admin.from("los_stili").select("nome, motore, documento, aspetto, permessi").eq("slug", stile).eq("cliente_id", utente).maybeSingle();
     if (error) throw new Error(`los_stili: ${error.message}`);
@@ -44,7 +49,7 @@ export async function risolviStile(admin: SupabaseClient, utente: string, stile:
 export async function listaStili(admin: SupabaseClient, utente: string) {
   const { data } = await admin.from("los_stili").select("slug, nome, motore, cliente_id, stato").eq("cliente_id", utente).order("created_at");
   return [
-    ...Object.keys(STILI).map((slug) => ({ slug, nome: slug, motore: slug === "carosello" ? "carosello" : "retention", proprio: false })),
+    ...Object.keys(STILI).map((slug) => ({ slug, nome: slug, motore: motoreDi(slug), proprio: false })),
     ...((data ?? []) as { slug: string; nome: string; motore: string }[]).map((s) => ({ slug: s.slug, nome: s.nome, motore: s.motore, proprio: true })),
   ];
 }
@@ -74,6 +79,7 @@ export async function faiPiano(admin: SupabaseClient, utente: string, b: Record<
   const stile = typeof b.stile === "string" ? b.stile : "";
   const conf = await risolviStile(admin, utente, stile);
   if (conf.motore === "retention") return await faiPianoRetention(admin, utente, b, stile, conf);
+  if (conf.motore === "mondo3d") return await faiPianoMondo(admin, utente, b, stile, conf);
   const progetto = typeof b.progetto === "string" ? b.progetto.trim() : "";
   const testo = typeof b.testo === "string" ? b.testo.trim() : "";
   if (!PROGETTO.test(progetto) || progetto.length > 120) throw new HttpError(400, "progetto: solo minuscole, numeri e trattini (es. brand-che-vendono)");
